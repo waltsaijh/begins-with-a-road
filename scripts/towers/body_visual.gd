@@ -15,6 +15,7 @@ static func create(definition: TowerDefinition, body: Array[Vector2i]) -> Node3D
 		var authored := definition.visual_model.instantiate()
 		if authored.has_method("supports_body") and authored.supports_body(definition.footprint if body.is_empty() else body):
 			authored.configure(definition,body)
+			set_level(authored,1)
 			return authored
 		authored.free()
 	if body.is_empty() or definition.deployment != null: return definition.model.instantiate()
@@ -53,6 +54,18 @@ static func _own(node: Node, root: Node) -> void:
 static func set_level(root: Node3D, level: int) -> void:
 	for node in root.find_children("Level*","Node3D",true,false):
 		node.visible = level >= int(String(node.name).trim_prefix("Level"))
+	# Parts an upgrade replaces (e.g. Art Slice G Lv.1 stone, swapped for dark stone at Lv.2).
+	for node in root.find_children("Below*","Node3D",true,false):
+		node.visible = level < int(String(node.name).trim_prefix("Below"))
+
+static func visible_bounds(root: Node3D, relative_to: Node3D) -> AABB:
+	var bounds := AABB()
+	var inverse := relative_to.global_transform.affine_inverse()
+	for piece: MeshInstance3D in root.find_children("*", "MeshInstance3D", true, false):
+		if piece.mesh == null or not piece.is_visible_in_tree(): continue
+		var box: AABB = (inverse * piece.global_transform) * piece.get_aabb()
+		bounds = bounds.merge(box) if bounds.has_surface() else box
+	return bounds
 
 static func group(parent: Node3D, title: String, position := Vector3.ZERO) -> Node3D:
 	var node := Node3D.new(); node.name = title; node.position = position; parent.add_child(node)

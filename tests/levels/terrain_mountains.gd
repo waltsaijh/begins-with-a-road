@@ -7,6 +7,7 @@ extends SceneTree
 const Artifacts = preload("res://tests/fixtures/test_artifacts.gd")
 const Layout = preload("res://scripts/map/terrain/terrain_layout.gd")
 const Planner = preload("res://scripts/levels/expansion/spawn_expansion_planner.gd")
+const Search = preload("res://scripts/map/tile/road_construction_search.gd")
 var failures := 0
 var checks := 0
 
@@ -83,14 +84,9 @@ func verify() -> void:
 			for point: Vector2i in route.paths[cell]:
 				if point in mountain_cells: crosses = true
 	check(path_count > 0 and not crosses, "Spawn expansion paths avoid mountain cells (%d candidate paths)" % path_count)
-	# Without the mountain reservation, the same flood would cross a mountain.
-	towers.obstacles = {}
-	var unreserved := false
-	for route: Dictionary in Planner.generate(portal, 12, 6):
-		for cell: Vector2i in route.paths:
-			for point: Vector2i in route.paths[cell]:
-				if point in mountain_cells: unreserved = true
-	check(unreserved, "The avoidance check is meaningful: unreserved paths would cross a mountain")
+	# The reservation itself: entrance searches treat every mountain cell as protected.
+	var context: Dictionary = Search.capture(portal, 12)
+	check(mountain_cells.all(func(c): return context.protected.has(c)), "Entrance road search reserves every mountain cell")
 	if DisplayServer.get_name() != "headless":
 		root.get_texture().get_image().save_png(Artifacts.path("levels/mountains/frontier.png"))
 	await close(scene)

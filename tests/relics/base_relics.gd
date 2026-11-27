@@ -160,7 +160,7 @@ func verify() -> void:
 	check(is_equal_approx(total_before-total_after, 415.0), "60 ticks: 41 hits × 10 across every enemy, 3 slides × 6 ticks without damage (%.1f, expected 415)" % (total_before-total_after))
 	await frames(2)
 	var bar_icon: TextureRect = null
-	for button in scene.relic_choice.get_node("RelicBar/Items").get_children():
+	for button in scene.relic_choice.get_node("RelicBar/Scroll/Items").get_children():
 		if button.tooltip_text.begins_with(tr("relic.focus_beam.name")): bar_icon = button.get_child(0)
 	check(bar_icon != null and bar_icon.modulate.a < 0.5 and bar_icon.material != null, "Spent focus_beam icon is masked and dimmed on the relic bar")
 	if not headless:

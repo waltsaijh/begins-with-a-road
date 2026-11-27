@@ -32,10 +32,16 @@ static func apply_light(session: Node) -> void:
 	var relics: Node = session.get("relic_choice")
 	if relics != null:
 		relics.count_color = TEXT
-		for count in relics.find_children("*", "Label", true, false):
-			if count.get_parent().get_parent() == relics.get_node_or_null("RelicBar/Items"): count.add_theme_color_override("font_color", TEXT)
+		_text(relics.get_node("RelicBar/Toggle"))
+		for count in relics.get_node("RelicBar/Scroll/Items").find_children("*", "Label", true, false):
+			count.add_theme_color_override("font_color", TEXT)
 	var intel: Node = session.get("enemy_intelligence")
-	if intel != null: _text(intel.get_node_or_null("Screen/Toggle"))
+	if intel != null:
+		var toggle := intel.get_node("Screen/Toggle") as Button
+		var ink := Color("#426f70")
+		var bright := Color(TEXT.r / ink.r, TEXT.g / ink.g, TEXT.b / ink.b)
+		for key in ["icon_normal_color", "icon_focus_color", "icon_hover_color", "icon_pressed_color"]:
+			toggle.add_theme_color_override(key, bright)
 
 static func _text(control: Control) -> void:
 	if control == null: return

@@ -145,6 +145,8 @@ func has_tag(tag: StringName) -> bool:
 @export_group("Model")
 ## Drag an imported .glb/.gltf scene or a local .tscn here. Empty uses the built-in grunt.
 @export var model: PackedScene
+## Optional high-detail scene for the progress catalog / inspection preview only. Empty uses Model.
+@export var detail_model: PackedScene
 ## Optional offline bake; only used while it matches Model and the selected clip.
 @export var gpu_model: EnemyGpuModel
 @export var model_scale := Vector3.ONE
@@ -237,6 +239,7 @@ func prefers_new_roads() -> bool:
 func route_description() -> String:
 	var en := TranslationServer.get_locale().begins_with("en")
 	var text: String
+	if has_tag(&"boss"): return GameText.text("enemy.route.boss",{},en)
 	if only_shortest():
 		text = GameText.text("text.troop.1",{},en)
 		if has_tag(&"flying"): text += GameText.text("text.troop.2",{},en)

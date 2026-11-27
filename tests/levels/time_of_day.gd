@@ -77,6 +77,8 @@ func verify() -> void:
 		if preset.hud_light_text:
 			check(timeline.label_color == HudTextPalette.TEXT and timeline.current_color == HudTextPalette.TEXT and amount.get_theme_color("font_color") == HudTextPalette.TEXT, name+" switches the top HUD to light text")
 			check((scene.get_node("RunStatus/Integrity") as Button).get_theme_color("icon_normal_color") == HudTextPalette.INTEGRITY_ICON, name+" brightens the integrity icon")
+			check(scene.relic_choice.get_node("RelicBar/Toggle").get_theme_color("font_color") == HudTextPalette.TEXT, name+" brightens the collapsed relic count")
+			check(scene.enemy_intelligence.get_node("Screen/Toggle").get_theme_color("icon_normal_color").r > 1.0, name+" brightens the intelligence icon")
 		else:
 			check(timeline.label_color == Color("244c52") and timeline.current_color == Color("202c2d"), name+" keeps the authored dark HUD text")
 		if name == "noon":

@@ -1,12 +1,46 @@
 # Agent 工作共識
 
-- 2026-11-27 本次 Git 授權：使用者要求「git pull origin main」，因 18 個本機未提交檔案與遠端重疊而先停下；使用者再要求「commit」，授權在 feat/life-quality-changes 提交本聊天累積的基地遺物、3×3 石柱、散落文字翻譯盤點及相關資源／測試／文件，之後合併 origin/main。不 push；.claude/、tests/_tmp/ 為本機檔不提交。下方「本輪未 commit／push」為授權前快照。
+- 2026-11-27 本次 Git 授權：使用者要求「git pull origin main」，因 18 個本機未提交檔案與遠端重疊而先停下；使用者再要求「commit」，授權在 feat/life-quality-changes 提交本聊天累積的基地遺物、3×3 石柱、散落文字翻譯盤點及相關資源／測試／文件，之後合併 origin/main（b08b532）。合併時石柱阻擋併入上游的 blocked_occupancy()／入口搜尋保留格（road_construction_search 的 protected 加入 TowerMap.obstacles），升級錯誤沿用上游 ignore_limit 並保留翻譯 key，翻譯表兩邊新增 key 都保留；上游的點擊基地開店只在非戰鬥時，集中光束只在有敵人時，不衝突。tests/levels/level_flow 的 17 項手牌收合／hover 失敗在 origin/main 原樣存在（既有）。不 push；.claude/、tests/_tmp/ 為本機檔不提交。下方「本輪未 commit／push」為授權前快照。
 
 - 2026-11-27 基地遺物：使用者要求新增三件作用於基地的遺物，圖示為使用者提供的 assets/sprites/relics/shockbase.png／rebuild.png／focus_beam.png（白色遮罩）。RelicDefinition.base_relic=true、tower=null，併入三選一第一格通用池；卡面用自己的藍灰 accent_color (0.32,0.56,0.72)，圖示以 ui_icon_mask 上色（masked_icon()），使用情境顯示「基地」（ui.relic.usage.base）。shockbase：防線上限 −5（取得時把目前防線夾到新上限），每名敵人抵達基地時放出交叉火力式衝擊波（沿用迫擊砲落地特效），對基地 4 格內其他敵人造成 20 傷害。rebuild：波次結束且未敗北時防線 +2，不超過上限。focus_beam：只在場上有敵人時可用，此時基地上方顯示 Label3D 提示，左鍵點擊基地發射持續 1 秒遊戲時間、60 tick、每 tick 10 傷害的光束，打離基地最近的敵人；依後續要求光束視為基地到終點的一條線，目標死亡時終點以 6 tick（0.1 秒，SLEW_TICKS）從原位置快速滑到下一名最近敵人，滑動的 tick 照常消耗但不造成傷害（第一次鎖定直接貼上）；每局一次，RunRelics.spent 記錄已用，遺物列圖示變暗為 35%。依後續要求，光束發射期間基地水晶（goal 模型 CrystalCyan＋兩個 ConeCyan，共用的 emission 青色 StandardMaterial3D）變成純白且不受明暗／陰影影響：複製同一材質作 material_override，只把 albedo 與 emission 推到白色、emission 能量 1.2，使所有受光／陰影像素飽和成白，不改功能旗標、不新增材質組合；0.08 秒亮起、光束結束後 0.3 秒淡回並移除 override。執行邏輯在 scripts/relics/base_relics.gd（LevelSession 持有，加在 unit_inspection 之後以先處理點擊），LevelSession.max_base_health() 提供上限。目錄共 24 件（17 專屬、4 通用、3 基地）。回歸 tests/relics/base_relics.gd。本輪未 commit／push。
 
 - 2026-11-27 散落文字盤點：使用者要求所有文字都用 translation 定義並有 en 與 zh_TW。翻譯表原有 key 與程式動態組出的 key（關卡標題／描述、兵種故事／情報、入口方向、卡牌速度／射程、教學標題等）都存在且兩語齊全。修正玩家可見但寫死的文字：ActDefinition.title 改存 ui.act.N（Frontier／教學資料、預設值與波次編輯器同步，時間軸以 tr() 顯示，中英皆為 ACT I～VIII，畫面不變）；升級失敗提示改用 tower.upgrade.*；F1／F2 除錯面板改用 ui.debug.*；場景中寫死中文／英文的佔位文字（卡面、塔提示、入口方向介面、結算重新開始、遺物關閉、暫停選項、時間軸 ACT、設定列）改填既有 key。共新增 25 個 key，用 4.7.2 重新匯入 .translation。開發者用的設定錯誤、編輯器／試驗場工具、語言名稱與兵種 ability_text 備援刻意不納入，詳見 assets/translations/README.md。tests/editor/text_document_check.gd 原本依賴已存在的 .godot/text-editor 資料夾，改為寫檔前自行建立。本輪未 commit／push。
 
 - 2026-11-27 3×3 地形石柱（原「大山」）：使用者要求從雲海下探出、最高點比建築高約 2，定義為「已經擺好的塔」：不能疊塔、道路經過會被消除，展示放進 Frontier。依後續要求改為頂部比底部小的石柱：不用錐體、底面不只四方形、側面多段岩層而非單一平滑面、岩體底部約 2.0（3×3 占格內每邊留約 0.5）、頂部約 0.75～1.25 見方、頂面不平、不可有浮空石塊；捨棄柱狀節理款，以層疊款延伸三個變種，以高度、削角與裝飾區分：stone_pillar_tall（頂 3.6、少削角、頂上小岩石）、stone_pillar_grove（頂 2.7、多削角、頂上方塊樹）、stone_pillar_ruin（頂 3.1、不規則削角、頂上斷石門）。tools/assets/build_stone_pillars.gd 產生，沿用 pillar_stone.tres，不新增材質；裝飾依頂面傾斜高度落地，扶壁從雲海下長上來。TerrainMountain 節點（類別名保留）由 TerrainLayout 讀取並檢查空格／重疊，LevelSession 以 TowerMap.add_obstacle() 寫進 occupied 與 obstacles，沿用塔的占格裁切／阻擋，但不是 DefenseTower（upgrade_target 用 as、remove_tower 拒絕、不在 towers）；入口擴張把 obstacles 視為保留格。Frontier 改用繼承 tile_map.tscn 的 scenes/maps/frontier.tscn（tall (9,-3)、ruin (16,3)），tile_map.tscn 仍為共用基底不放石柱。選圖預覽取景納入地形可見模型在雲面以上的外框。level_selection 在重建網格後數秒內曾偶發失敗，之後連續四次通過。詳見 docs/systems.md。本輪未 commit／push。
+
+- 2026-11-25 整合 origin/main 的固定時段光源、色階著色與場景美術。Frontier 使用黃昏光源並保留基地東側入口限制。夜間 HUD 配色支援現行可收合遺物列與敵情圖示。已用 headless 驗證時段、材質資料、平衡流程、指揮官法術、首領登場與特殊事件；實際 GPU 畫面尚待核對。
+
+- 爆破手投擲時，目標塔一旦離開場景樹或已排入刪除，立即停止顯示投擲動作，技能依既有取消規則重算冷卻。金幣按筆入帳並通知 HUD，商店關閉期間只記錄餘額與刷新價，開店時同步購買狀態。
+
+- 首領從可達基地且防線密集的道路延伸段登場。單格接道與 3×3 空地只在該波顯示，邊角可重疊，地面震動、碎屑與首領落地同步。開場地塊由基地向外依序落下，新放置地塊亦錯開落下並輕彈；非法放塔時預覽塔身泛紅、短暫晃動。
+
+- 基地升級頁只顯示當級已解鎖的方案。下一波入口的驚嘆號置於正菱形框中，兵種清單向上展開，各行維持相同外觀，點清單或標記均開啟下一波。
+
+- 首次達到 5／10／15 座實體塔時，各自記錄當下塔種，鎖定該級可選升級。準備期點基地直接進入獨立升級頁，補給箱也有入口。手牌扇形外側傾角為 4°，弧高 8px。
+
+- 手牌使用弧形扇排、動態間距、選牌避讓與逐張展開。相同法術與數值共用牌堆，左上角顯示數量，右下角顯示快捷鍵。戰鬥中閒置收合，點空白可收牌，移回或點擊牌堆展開；拿牌瞄準時保留展開。點放與拖放共用放置／施法判定，拖曳牌面與命中區分開。此規格取代早期手牌平行同高的配置。
+
+- 指揮官法術與基地升級：射擊每波一張，半徑 1 格、70 傷害。準備期從基地／補給箱按場上實體塔數 5／10／15 免費選一次該級升級，依塔種組合開放選項。Lv.2／3 從下波發牌，Lv.4 立即給一張一次性決戰法術。已發的牌保留原數值。前線兵站及快速應變各每波增加一張援軍，每張召喚兩名臨時士兵。齊射對空地皆造成 140 傷害。法術資源在 assets/data/spells/，回歸入口 tests/cards/commander_spells.tscn。
+
+- 2026-11-24 Event UI Art Slice A：特殊事件使用置中的暖白桌遊牌視窗及淡遮罩，單卡含共用 SVG 圖集插畫、名稱、原效果、資料驅動的代價／收益及停用原因。視覺容器可排三卡，現有九事件仍二選一；短視窗可捲動。固定按鈕命中區，卡面以實際時間錯開進場、hover、按壓和離場。事件仍由原管理器即時驗證與結算，需要選塔時沿用高亮與點選。詳見 docs/special_events.md 與 tests/events/README.md。
+
+- 2026-11-20 視覺更新：防禦塔成功升級時，塔身短暫發光並向上散出金色粒子。敵人效果與塔癱瘓以透明無框符號輕微浮動。下一波入口常駐字形「!」，維持固定 40×44 命中區與滑入清單。
+
+- 2026-11-20 Enemy Art Slice A 第二輪：九種普通敵人使用 `assets/models/enemies/slice_a/` 的 Blender GLB 與 GPU 動作。獵犬沿用 `quickfeet`；鼠群每員顯示一隻，五員各自有生命與選取並共享路線；血法師成功治療後駐足 0.55 秒，爆破手投擲時沿用既有前搖駐足，結束接回原路點；飛行高度仍由既有 waypoints 加入。戰鬥姿勢與拾取共用離線剛體動畫，每個實例以 enemy_id 錯相並跟隨遊戲時鐘。原始檔、尺寸與重建見 `tools/assets/blender/enemy_slice_a/model-spec.md`，同場檢視見 `tests/enemies/enemy_art_gallery.tscn`。
+
+- 2026-11-19 底部部署UI／商店入口：只改手牌與商店入口，不重排上方基本HUD／時間軸／倍速暫停。手牌改平行同高、淡米白SVG細框／輕角飾、低飽和分類，選中才加強框線且搖動縮至±0.15°；三條右側書籤仍顯示傷害／攻速／描述，紙色及陰影柔化。關閉商店時Root商品區完全隱藏，原右下常駐牌堆取消；ShopView/Entry為32px補給箱按鈕，正式HUD放在既有操作群之後，倍速／暫停位置不變，工具場景右上。按鈕反覆開關／基地點擊共用Shop原有交易及階段守衛；基地拾取沿用UnitPick模型射線，相機拖曳、持牌、單位檢視、暫停／開波／事件鎖優先。教學焦點同步改為補給箱；正式關卡Esc在開店時先收回商店。四商品／價格／刷新／金幣／放置核心及商店卡面保留。本輪不commit／push；開始HEAD=bc668e8，原有project.godot畫質調整保留。
+
+- 2026-11-19 本次 Git 授權：使用者要求「git更新並推送到遠端」，授權提交本聊天累積的敵人無血條／死亡資訊快照、驚嘆號與Hover兵種清單、未讀Badge／遺物收合、玩家直接放置入口／上次區域排除、共用建路／新舊路口銜接、第二關禁止基地東側入口，以及相關雙語資源、測試與文件；正常推送 origin/experiment/routing-sandbox，包含先前尚未推送的 Special Events 提交及既有 main／Art Slice G 整合歷史。開始HEAD=1f097a6，fetch後本分支領先追蹤分支5筆、沒有落後，本次不再合併其他分支、不操作其他worktree、不強制推送、不動三份stash。下方未commit／push為授權前實作快照，build／bin／.godot／匯出與日誌維持忽略。
+
+- 2026-11-19 道路銜接／第二關東側修正：生成道路的接口限制改為可由玩家後續施工開啟，普通塔牌、事件道路卡與地塊建造共用 ConstructionLayout 的雙向接點處理；不讓未施工的相鄰平行路自動合流、不繞過手動配方的封口或塔／特殊地塊障礙。port_overrides 的低四位仍是出口，bit4僅標記生成道路來源，不傳入 native 道路遮罩。LevelDefinition 新增 Expansion Blocked Goal Sides；第二關 frontier 只勾 East（2），基地以東半平面含東北／東南角落不提供入口候選，提交亦驗證。其他關卡預設0；保持玩家直接選落點、上次區域排除及原分流。本輪不 commit／push。
+
+- 2026-11-19 使用者修正入口放置：新入口必須由玩家自由選擇地圖候選格，系統不得自動選區或落點；只移除先選北／西／南等方向的步驟。一次顯示全部允許區域，Hover 預覽入口與自動建路，點擊才提交並記錄方位。上次放南方，下一次南方整區候選不提供；只排除上一次，較早區域會重新允許。沒有替代區域時仍沿用原防卡死回退。此修正取代11月18日自動落點實作與測試；其餘UI、獨立建路及Level／ACT時機保留。
+
+- 2026-11-18 UI/UX 與入口擴張：基於 HEAD=1f097a6，四項優化已接入正式關卡；本輪不 commit／push，不動 stash／其他 worktree。敵人頭頂不再提交生命值條，保留護盾／技能／效果；選中敵人死亡時解除 Node 參照並保留純數值快照、0 HP 與「已擊殺」，切換或空白取消。入口擴張仍依 Level／ACT 原時機，但取消方位按鈕，玩家直接在全部允許區域的候選格中自由點選落點；按目前地圖邊界分類四區，只排除上次成功擴張的區域，沒有替代才同區回退。共用 RoadConstructionSearch 決定幾何，供擴張與偵查兵事件使用，優先獨立通基地附近、受路長上限約束，必要才提早合流；經原 ConstructionLayout 驗證提交，未修改 native 導航／分流。每入口改為固定點擊區的鐘擺驚嘆號，Hover 顯示最終排程名稱×數量直列；情報單一圖示左上未讀 Badge，只讀真正顯示的敵人條目；遺物列可收合成圖示＋總件數，窄視窗於下方展開。此段取代舊的方位按鈕、常駐開波文字／兵種圖示、死亡即取消及遺物不可收合描述；完整規則／參數／驗證見 docs/ui_ux_expansion.md 與 docs/HANDOFF.md。
+
+- 2026-11-18 本次 Git 授權：使用者要求「更新git」，授權提交本聊天的 Special Events V1、九事件／五種特殊卡、時間軸圖示、中英文本、相關測試與文件；本次不 push。開始 HEAD=852bd5b、branch=experiment/routing-sandbox，工作目錄乾淨，已存在先前完成的 origin/main 快進。上述事件變更位於當日合併前的最新 stash 3ca45e0，本次以 apply 恢復，沒有衝突；三份 stash 全數保留，不操作其他 worktree、不再合併其他分支。恢復後 Windows Godot 4.7.2 事件回歸284 checks／failures=[]，import exit0；保留既有退出清理警告。先前未commit註記為實作快照，本次依授權提交；build／bin／.godot／匯出與日誌仍不提交。
+
+- 2026-11-17 Special Events V1：正式 LevelSession 每完成五波、且還有下一波時抽一次九事件二選一；15 波於 5／10 觸發、15 直接勝利。順序為在途攻擊收尾→ACT 遺物→新增入口→特殊事件→準備，過程共用鎖並防連點。事件及五張特殊牌資料在 assets/data/events/，Level 可指定 catalog；event.* 中英文本納入遊戲文本編輯器。沿用 BuildCard／手牌／TowerMap 驗證、預覽、旋轉、動畫及音效，特殊牌不進商店；特殊地塊占格獨立但與塔合併阻路。藥劑只於該次升級忽略上限；徵兵停火下一波、波後恢復。增援只加入下一波 WaveDefinition 複本、每入口分別追加 fixed_start 群組，仍由原排程／分流處理；原路線算法未改。新路先搜尋驗證相對獨立支線，再用原 ConstructionLayout 提交。寶石／碎石按同批卡牌實際放置達標，集中刷新塔與友軍真實傷害，小寶石走正常清波 reward。未指定的增援預設鼠群12、飛翼獸6、重裝兵5，皆從入口1、可編輯。說明與所有預設見 docs/special_events.md；人工入口 tests/events/playground.tscn。本輪不 commit／push。
 
 - 2026-11-24 本次 Git 授權：使用者要求「commit」，指定從 main（852bd5b）開新分支 feat/life-quality-changes 提交本聊天累積的時段光源／雲色／環境光／夜晚淡色 HUD、遠方島嶼閃爍修正、色塊式明暗、路面石英色與橋頭、塔模型接縫、弩砲弓弦及相關資源／測試／文件；未追蹤的 scenes/maps/splitline.tscn 依使用者要求捨棄。不 push；.claude/、tests/_tmp/ 為本機檔不提交。下方「本輪未 commit／push」為授權前快照。
 
@@ -316,6 +350,8 @@
 - 使用、驗證與限制見 [tower_tile_editor](docs/tower_tile_editor.md)。Windows 直接 runtime 已驗證，Editor 的 SAC DLL 封鎖仍屬已知環境限制；未修改系統安全設定。待人工驗收，未 commit／merge／push，也未執行 Web／release／效能／Frontier 全長局驗收。
 
 ## 維護、建置與驗證
+
+- Web 測試匯出在獨立副本中修改設定。五塔原型轉換產生待比對的候選檔。批次回歸以程序退出碼與逐案報告一起表示結果。
 
 - 結構責任見 [architectures](docs/architectures.md)。依功能放置腳本、場景、測試及報告；詳細索引保留在各目錄，不塞入架構導覽。
 - `scripts/` 的功能根目錄保留主要協調器；關卡／卡牌 Resource 型別放各自 `definitions/`，出生排程與敵群放 `enemies/spawning/`，地形端點放 `map/terrain/`，地塊資料集合放 `map/tile/`，候選與配額放 `navigation/routes/`。敵人的螢幕 UI 使用 `presentation/`，3D 模型與避讓使用 `rendering/`；小型功能保留平面結構。目錄與協作細節見架構文件的 scripts 章節。
