@@ -209,13 +209,13 @@ func milestone_tooltip(index: int, reward: bool) -> String:
 	var english := TranslationServer.get_locale().begins_with("en")
 	var act := _act_for(index)
 	if reward:
-		return (GameText.text("text.wave_timeline.7",{},english)) % act.act.title
+		return (GameText.text("text.wave_timeline.7",{},english)) % tr(act.act.title)
 	var wave: WaveDefinition = act.act.waves[act.local]
 	var population := 0
 	for group in wave.groups: population += group.enemy_count
 	var complete := index < wave_index or reward_active and index == wave_index
 	var status := (GameText.text("text.wave_timeline.8",{},english)) if complete else ((GameText.text("text.wave_timeline.9",{},english)) if index == wave_index and running else (GameText.text("text.wave_timeline.10",{},english)))
-	return (GameText.text("text.wave_timeline.11",{},english)) % [act.act.title,act.local+1,index+1,level.wave_count(),status,population,wave.reward]
+	return (GameText.text("text.wave_timeline.11",{},english)) % [tr(act.act.title),act.local+1,index+1,level.wave_count(),status,population,wave.reward]
 
 func _get_tooltip(at_position: Vector2) -> String:
 	if level == null or level.wave_count() == 0: return ""
@@ -314,7 +314,7 @@ func _refresh_labels() -> void:
 	var schedule := events()
 	var current := clampi(int(floor(event_cursor+0.001)),0,schedule.size()-1)
 	var act := _act_for(schedule[current].wave)
-	label.text = act.act.title
+	label.text = tr(act.act.title)
 	label.position.x = 0
 	label.size.x = size.x
 	label.add_theme_font_size_override("font_size",font_size)

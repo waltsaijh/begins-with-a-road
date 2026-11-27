@@ -111,6 +111,8 @@ MeshLibrary ID：石地 0、直路 1、轉角 2、獨立道路地塊 3、道路�
 
 tests/maps/tile_variants.gd 包含配置、接口不變、起終點、模型高度、動態刷新與雲海高度驗證。
 
+3×3 地形石柱的網格由 `tools/assets/build_stone_pillars.gd` 離線產生（依使用者要求由「大山」改為頂部比底部小的石柱，不用錐體、底面不只四方形；之後捨棄柱狀節理款，以層疊款延伸出三個變種）。共用造型：4～7 邊不規則石塊逐層微縮堆疊（底約 2.0、頂約 1.0），每層略偏轉與漂移，雲下只用一段，雲上每層側面切成兩段抖動岩層、每面不同石色；扶壁石柱一律從雲海下長上來貼著主體，裝飾只放在頂面上並依頂面傾斜高度下沉 0.03，不允許浮空石塊。頂面依使用者要求不平：沿隨機方向傾斜（斜率 0.12～0.32），沒有裝飾的較寬頂面約六成機率沿對角折成兩斜面（不是錐體）。三個變種以高度、削角（每個角以機率換成沿兩鄰邊截去的兩點）與裝飾區分：`stone_pillar_tall` 頂約 3.6、削角少而尖、頂上散落小岩石；`stone_pillar_grove` 頂約 2.7、大量削角、頂上一棵方塊樹（木幹＋兩層收分 0.85／0.8 的樹冠，含樹約 3.6）；`stone_pillar_ruin` 頂約 3.1、不規則削角、頂上兩根石柱加橫樑的斷石門與一截石樁（約 3.64）。頂部實測約 1.01×0.94、0.87×0.89、0.98×1.01（要求 0.75～1.25）；三角形約 565／774／640。沿用 `pillar_stone.tres`（色塊明暗與雲霧漸變），不新增材質或 shader。原點為中心格表面，岩體在 ±1.0 內（3×3 占格內每邊留約 0.5），底部到 -4.8 沒入雲海，最高點比最高的塔（兵營約 1.62）高約 2。修改後用 Godot 4.7.2 執行 `godot --headless --path . --script res://tools/assets/build_stone_pillars.gd` 重建。
+
 遠方裝飾島嶼（Art Slice G）由 `scripts/environment/distant_islands.gd` 依地圖邊界在 CloudLayer 下環狀擺放，網格是 `tools/assets/build_distant_islands.gd` 離線產生的 `assets/models/environment/distant_island_0～2.res`。建模工具的 `face()` 翻轉朝外法線時必須同時反轉頂點順序：Godot 依繞向（順時針為正面）剔除，只改法線會讓面內外顛倒，原本會被剔除的背面就露出來。疊放的部件不可共用平面，草地與土層、土層與第一塊岩石、石柱／石塊／樹幹與草地之間一律互相嵌入 `SINK`（0.02），避免島嶼上下浮動時兩面搶深度而閃爍。修改工具後用 Godot 4.7.2 執行 `godot --headless --path . --script res://tools/assets/build_distant_islands.gd` 重建三個 .res。
 
 ## 操作
@@ -437,6 +439,7 @@ F5 先完成啟動顯示預熱並進入開始選單，經選圖與本局設定�
 介面場景是 `scenes/levels/level_hud.tscn`，包含頂部金幣、時間線、倍速與暫停，以及 `WorldActions/EarlyStart` 起點對話框；已實例化於 `level.tscn` 的 `LevelHUD`。時間線本身是 `scenes/levels/wave_timeline.tscn`，可直接在 2D 編輯器預覽。選取 WaveTimeline 後，可在 Inspector 的 Preview 調整波次索引、準備進度與戰鬥狀態，Appearance 可調字型、字級與顏色；執行時由關卡進度接管。時間線的節點數與 ACT 名稱來自 Level 資源。
 
 - `LevelDefinition`：穩定 ID、前置關卡 ID、必含端點的地形 GridMap 場景、ACT 列表與 Phase 5 的 base_health／starting_gold／opening_shop／reward_final_act。標題／描述 key 由 ID 推導為 `ui.maps.title.<id>`／`ui.maps.description.<id>`，不保存額外名稱、翻譯 key、起終點座標、來源開關或 Marker Height。高度由 TerrainEndpoint.height_offset 控制，ACT 新入口及其預覽沿用第一個地形入口在 GridMap 局部座標中的高度偏移。準備時間、自動開始、開波額外獎勵與全局 ACT 擴張欄位已移除；各波完成獎勵仍由 WaveDefinition.reward 設定。新增 expansion_wave_interval：正整數覆蓋 ACT 旗標，按全局已完成波數觸發入口擴張，0 沿用各 ACT 的規則；最後一波一律不擴張。正式流程與時間軸共用 LevelDefinition.expands_after。
+- 地形石柱（TerrainMountain 類別）：地形 GridMap 場景可放 `assets/models/environment/stone_pillar_tall.tscn`、`stone_pillar_grove.tscn` 或 `stone_pillar_ruin.tscn` 作為子節點，節點位於中心格、占該格 ±1 的 3×3。TerrainLayout 與端點一起讀取，石柱必須放在空格上，不可蓋住地塊、起終點或另一座石柱，否則回報設定錯誤。LevelSession 把它們複製進關卡，於 `_ready` 以 `TowerMap.add_obstacle()` 寫進 `occupied`（另記於 `obstacles`），因此行為等同一座預先蓋好的塔：防禦塔與地基不能疊上去（提示「被山擋住」），卡牌道路經過的格子會被 `card_ground` 裁掉，導航阻擋、兵營駐點與輔助設施檢查都直接沿用；它不是 DefenseTower，不進 `towers`，不能升級或移除，不參與遺物鄰塔、爆破手目標或單位檢視。入口擴張規劃把石柱格與輔助設施一起視為保留格。Frontier 使用 `scenes/maps/frontier.tscn`（繼承 `tile_map.tscn`，加上高塔石柱 (9,-3) 與旋轉 90° 的遺跡石柱 (16,3)；苔木石柱目前沒有放進正式關卡）；`tile_map.tscn` 本身仍是 main.tscn／所有關卡共用的基底，不放石柱。選圖預覽取景會納入地形中可見模型在雲面以上的外框，避免石柱蓋到下方文字。
 - `ActDefinition`：ACT 名稱、有順序的波次列表與 `add_start_after_completion`（預設 true）。完成這個 ACT 後若還有下一個 ACT，勾選才進入新增出生點流程；取消則直接進入不限時、手動開始的下一波準備。最後 ACT 直接完成關卡，即使選項勾選也不額外擴張。不同 ACT 各自保存設定。
 - `WaveDefinition`：出生群組列表、共用移動速度與完成獎勵。
 - `WaveSpawnGroup`：兵種、開始刻度、總數、每批隻數、批次間隔刻度與入口索引。
@@ -737,7 +740,17 @@ TutorialDirector 保存本局五步進度。鏡頭步驟觀察實際 focus、siz
 
 遺物三槽依序為通用、場上塔種弱關聯專屬、任意專屬；後兩槽不以通用補位，專屬不足就減少選項。熟客優惠每局只能取得一次，取得後成功付費刷新 3 次，下一次免費，免費使用後重新累積；計次跨波次保留，由 CardShop 保存。重算塔效果不清除計次，移除遺物或建立新局才重置；失敗、暫停、規則拒絕、候選池空白及一般開店發牌不計次。reroll_price 保留基礎費用，current_reroll_price() 提供本次實付價格給扣款與介面，免費時零金幣仍可刷新；交易與動畫守衛防止連點或 signal 重入重複消耗。
 
-完整資料、每級倍率、21 件遺物參數、三槽抽取、協同、巡航射程聯集與迫擊砲新時序見 [Phase 3 系統](phase3.md)，驗證入口見 [tests/relics](../tests/relics/README.md)。ACT 完成先等待既有投射物；第 3／6／9／12 波後選遺物，最後 ACT 直接結算；準備與交易鎖定覆蓋整個過渡。舊的迫擊砲開火即傷害規則已被取代。
+完整資料、每級倍率、21 件塔／通用遺物參數、三槽抽取、協同、巡航射程聯集與迫擊砲新時序見 [Phase 3 系統](phase3.md)，驗證入口見 [tests/relics](../tests/relics/README.md)。ACT 完成先等待既有投射物；第 3／6／9／12 波後選遺物，最後 ACT 直接結算；準備與交易鎖定覆蓋整個過渡。舊的迫擊砲開火即傷害規則已被取代。
+
+### 基地遺物
+
+shockbase／rebuild／focus_beam 的 RelicDefinition.base_relic 為 true、tower 為 null：抽取時落在三選一第一格（通用槽），卡面使用自己的 accent_color，圖示是白色遮罩並以 ui_icon_mask 上色，使用情境顯示「基地」。執行邏輯集中在 `scripts/relics/base_relics.gd`（BaseRelics），由 LevelSession 建立並加在 UnitInspection 之後，左鍵點擊基地時先於單位檢視處理。
+
+- shockbase（`max_health_penalty`=5、`damage`=20、`radius`=4）：LevelSession.max_base_health() 回傳 base_health − 5×份數（至少 1；base_health≤0 的舊測試關卡不受影響）。取得時把目前防線夾到新上限。每次漏敵在 LevelSession 判定敗北前呼叫 on_enemy_leaked：在基地播放迫擊砲落地衝擊波，對以格為單位水平距離 ≤ radius 的其他存活敵人造成傷害，不含漏進來的那名。
+- rebuild（`heal`=2）：_finish_wave_transition 開頭（波次結束且未敗北）回復防線，不超過上限。
+- focus_beam（`damage`=10、`ticks`=60、`duration`=1）：場上有存活敵人、未暫停、未結算、未用過時，基地上方顯示 Label3D「點擊基地：集中光束」，滑鼠射線打在基地平面上 0.85 格內即發射。以遊戲時間每 duration/ticks 秒結算一 tick，慢幀以迴圈補足；每 tick 對目前目標造成傷害。光束是基地到終點的一條線：目標失效時改選離基地最近的敵人，終點從上一個位置（beam_end）沿直線在 SLEW_TICKS=6 個 tick（0.1 秒）內滑到新目標，滑動的 tick 照常從 60 tick 中扣除但不造成傷害；第一次鎖定直接貼上目標。光束沿用 combat.visuals.add_beam，不新增材質。RunRelics.spend() 記錄已用（RunRelics.spent），遺物仍持有但失效，遺物列圖示 modulate.a=0.35；移除最後一份時一併清除。發射期間基地水晶發光：BaseRelics 找出 goal 模型中使用同一個 emission 青色材質的三個零件（稜柱與上下圓錐），複製該材質作 material_override，依 glow（0～1）把 albedo／emission 插值到白色、emission 能量 0.25→1.2；白色 albedo 加白色 emission 讓受光與陰影面都飽和成白，所以「不受陰影影響」不需要 unshaded 旗標或新 shader。0.08 秒亮起、結束後 0.3 秒淡回，glow 歸零即移除 override。
+
+回歸 tests/relics/base_relics.gd（含卡面、提示、光束與遺物列截圖）。
 
 ## 敵軍協同與專用路線（Phase 4）
 

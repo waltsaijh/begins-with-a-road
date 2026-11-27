@@ -1,5 +1,7 @@
 # 測試
 
+地形石柱：`godot --path . --script res://tests/levels/terrain_mountains.gd`（`--headless` 只驗資料）。驗證 Frontier 兩座石柱各占 3×3 並寫入占格／導航阻擋、不是塔（不能升級或移除）、塔體疊上被拒、道路被裁切、入口擴張避開（含拿掉保留格的反證）、教學關不受影響，以及蓋住地塊或互相重疊的設定錯誤；截圖 `.godot/test-results/levels/mountains/`。
+
 時段光源：`godot --path . --script res://tests/levels/time_of_day.gd`（實際渲染；`--headless` 只驗資料）。以 Frontier 套用早上／中午／黃昏／夜晚，驗證 Sun 顏色／強度／角度、複製後的 Environment、雲色全域參數、陰影與預熱 key 不變、離場與交疊換場的雲色還原、頂列沒有底色、夜晚切換淡色文字與圖示、其他時段維持原深色字、中午等於原設定及四時段畫面不同；截圖 `.godot/test-results/levels/time_of_day/`。
 
 單位檢視：`godot --path . --script res://tests/levels/unit_inspection.gd`（可加 `--headless`）。驗證真實滑鼠／鏡頭 click 仲裁、六塔與方向／多格原點、升級／加成即時數值、選取不暫停、敵人血量／護盾／主堡傷害、正常移動、UI 不穿透、持牌優先、Esc 與暫停、空白／死亡／離場清除、重疊的深度優先、固定資料不重建、準備期避讓手牌及 800×600 英文。截圖 `.godot/test-results/levels/inspection_*.png`。
@@ -42,7 +44,7 @@ Web 啟動頁交接回歸：`node tests/menus/web_loading_shell.cjs`，依環境
 | `cards/` | 卡牌命名、配置、放置、輸入、商店與旋轉提示 |
 | `construction/` | 獨立複合地塊、批次預擺、幾何加成、真輸入及 A／B／C 對照；見 [原型說明](../docs/construction_prototype.md) |
 | `tower_tile_editor/` | 自由多格塔編輯器及即時試玩；rules 為資料／占位／路線回歸，input 必須真渲染；見 [工具說明](../docs/tower_tile_editor.md) |
-| `relics/` | Phase 3 疊加升級、21 件遺物、抽取、協同、真實迫擊砲與實際拖放／三選一 |
+| `relics/` | Phase 3 疊加升級、24 件遺物（含 base_relics 基地遺物）、抽取、協同、真實迫擊砲與實際拖放／三選一 |
 | `traffic/` | Phase 2 三種臨時設施、選路倍率、壽命、預覽差異及商店 |
 | `synergy/` | Phase 4 六新兵、群體分配、硬性選路、敵軍能力及 A–D 可玩場景 |
 | `balance/` | Phase 5 十五波、Boss、勝敗／重開、七策略、獨立帳本、參考場與預留驗證；見 [量測入口](balance/README.md) |

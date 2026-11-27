@@ -163,7 +163,7 @@ theme_override_constants/line_spacing = 4
 [node name="Restart" parent="ResultLayer/Result/Center/Panel/Margin/Column" instance=ExtResource("result_action")]
 layout_mode = 2
 custom_minimum_size = Vector2(0, 42)
-text = "重新開始"
+text = "text.run_status.2"
 [node name="TutorialActions" type="HBoxContainer" parent="ResultLayer/Result/Center/Panel/Margin/Column"]
 visible = false
 theme = ExtResource("result_theme")

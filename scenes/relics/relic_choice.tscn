@@ -136,4 +136,4 @@ layout_mode = 2
 size_flags_horizontal = 8
 custom_minimum_size = Vector2(100,36)
 theme_override_colors/font_color = Color(0.20, 0.32, 0.32, 1)
-text = "關閉"
+text = "text.relic_choice.global_1"

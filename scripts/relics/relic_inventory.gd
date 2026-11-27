@@ -38,7 +38,7 @@ func _refresh() -> void:
 		icon.texture = relic.icon
 		icon.tooltip_text = "%s\n%s" % [tr(relic.name_key),relic.localized_description()]
 		icon.set_meta("relic_id",id)
-		if relic.tower != null:
+		if relic.masked_icon():
 			var mask := ShaderMaterial.new()
 			mask.shader = IconMask
 			icon.material = mask

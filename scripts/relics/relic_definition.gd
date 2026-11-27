@@ -9,6 +9,9 @@ extends Resource
 ## Generic icon palette; tower relics share the corresponding tower card color.
 @export var accent_color := Color("798c86")
 @export var tower: TowerDefinition
+## Base relics act on the goal (integrity, leaks, base skills). They share the
+## generic offer slot but use their own card colour, masked icon and usage label.
+@export var base_relic := false
 @export var parameters: Dictionary = {}
 @export var repeatable := false
 @export_range(1, 20) var max_stacks := 1
@@ -16,13 +19,19 @@ extends Resource
 func presentation_color() -> Color:
 	return tower.accent_color if tower != null else accent_color
 
+## Tower and base art are white alpha masks tinted by icon_color(); generic
+## relics keep their icon's own colours.
+func masked_icon() -> bool:
+	return tower != null or base_relic
+
 ## Darkened like the tower icons, so it stays readable on pale cards.
 func icon_color() -> Color:
 	return presentation_color().darkened(0.45)
 
 ## Where the relic applies: a tower, or any build.
 func usage_text() -> String:
-	return TranslationServer.translate(tower.name_key if tower != null else "ui.relic.usage.generic")
+	if tower != null: return TranslationServer.translate(tower.name_key)
+	return TranslationServer.translate("ui.relic.usage.base" if base_relic else "ui.relic.usage.generic")
 
 ## One formatted source for rewards, progress, tooltips and owned relic details.
 func description_values() -> Dictionary:

@@ -188,8 +188,8 @@ func add_act() -> void:
 	if level == null: return
 	var act := ActDefinition.new()
 	var number := level.acts.size()+1
-	while level.acts.any(func(existing): return existing != null and existing.title == "ACT %d" % number): number += 1
-	act.title = "ACT %d" % number
+	while level.acts.any(func(existing): return existing != null and existing.title == "ui.act.%d" % number): number += 1
+	act.title = "ui.act.%d" % number
 	act.waves = [_new_wave()]
 	var next := level.acts.duplicate()
 	next.append(act)
@@ -309,7 +309,7 @@ func _refresh() -> void:
 		level.repair_missing_defaults()
 		for i in level.acts.size():
 			var entry := level.acts[i]
-			%ActPicker.add_item(entry.title if entry != null else "ACT %d（未設定）" % (i+1))
+			%ActPicker.add_item(GameText.text(entry.title, {}, false) if entry != null else "ACT %d（未設定）" % (i+1))
 	selected_act = clampi(selected_act, 0, maxi(0, level.acts.size()-1)) if level != null else 0
 	var act := current_act()
 	if level != null and not level.acts.is_empty(): %ActPicker.select(selected_act)

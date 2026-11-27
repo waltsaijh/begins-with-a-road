@@ -39,6 +39,8 @@ required_to_complete_levels = PackedStringArray("tutorial", "bridge", "forest")
 
 預覽使用共用 `scenes/menus/components/map_preview.tscn`；只在選中時實例化該 Level 的地形，切換時釋放舊地形，不同時建立所有地圖。沿 Z 較長的地形會旋轉展示相機，使長軸水平；維持正交、45° 俯角、Zoom 1.0、Bottom Clearance 280px。節點腳本在進入場景樹前移除，停用處理及碰撞；不載入 LevelSession、波次、導航或商店，不修改原始地形資源。
 
+地形場景也可以放 3×3 石柱障礙：把 `assets/models/environment/stone_pillar_tall.tscn`（高塔、頂上小岩石）、`stone_pillar_grove.tscn`（較矮、頂上一棵樹）或 `stone_pillar_ruin.tscn`（頂上斷石門）加為 GridMap 的子節點並移到中心格（編輯器會自動對齊格心，可旋轉）。石柱占中心格 ±1 的 3×3 空格，不能蓋住地塊、起終點或另一座石柱；遊戲中它像一座預先蓋好的塔，不能建塔，經過它的道路會被裁掉。
+
 起終點只在地形場景編輯，Level 不保存 Starts／Goal、端點來源開關或 Marker Height。端點自己的 `Height Offset` 控制模型相對格子表面的高度，預設 0.0305；ACT 新增入口與預覽沿用第一個地形入口在 GridMap 局部座標中的高度偏移。缺少端點會回報設定錯誤，不使用隱含座標備援。
 
 所有地圖都透過共用 `scenes/level.tscn` 執行，選中資料在新場景進樹前一次性交接；不改寫 PackedScene、預設 Frontier 或原始 Resource。重新開始保留所選關卡，回主選單清除待交接資料。

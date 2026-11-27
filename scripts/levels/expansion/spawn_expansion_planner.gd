@@ -100,9 +100,14 @@ static func valid(controller: Node, cell: Vector2i, path: Array) -> bool:
 	terminals.append(cell)
 	return Snapshot.connects_terminals(Snapshot.capture(controller.map, controller.blocked_cells, additions), terminals)
 
+## Cells a new entrance path may not use: traffic structures and terrain mountains
+## (mountains stand on empty sky cells, so the empty-cell test alone misses them).
 static func _traffic_cells(controller: Node) -> Dictionary:
 	var towers := controller.get_node_or_null("../TowerMap")
-	return towers.traffic.occupied if towers != null and towers.traffic != null else {}
+	if towers == null: return {}
+	var reserved: Dictionary = towers.traffic.occupied.duplicate() if towers.traffic != null else {}
+	reserved.merge(towers.obstacles)
+	return reserved
 
 static func _distance(a: Vector2i, b: Vector2i) -> int:
 	return absi(a.x-b.x)+absi(a.y-b.y)

@@ -109,8 +109,8 @@ func _color_card(card: Button, relic: RelicDefinition) -> void:
 	card.get_node("Contents/Heading/Title").add_theme_color_override("font_color",accent.darkened(0.65))
 	card.get_node("Contents/Heading/Usage").add_theme_color_override("font_color",relic.icon_color())
 	var icon: TextureRect = card.get_node("Contents/Icon")
-	if relic.tower != null:
-		# Tower art is an alpha mask; use the same tint as hand/shop tower icons.
+	if relic.masked_icon():
+		# Tower/base art is an alpha mask; use the same tint as hand/shop tower icons.
 		var material := ShaderMaterial.new()
 		material.shader = IconMask
 		icon.material = material
@@ -164,11 +164,12 @@ func _refresh_collection() -> void:
 		icon.size = Vector2(28,28)
 		icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		if relic.tower != null:
+		if relic.masked_icon():
 			var material := ShaderMaterial.new()
 			material.shader = IconMask
 			icon.material = material
 			icon.self_modulate = relic.icon_color()
+		if relics.spent.has(id): icon.modulate.a = 0.35
 		button.add_child(icon)
 		if relics.held[id] > 1:
 			var count := Label.new()
@@ -197,7 +198,7 @@ func _show_relic() -> void:
 	icon.texture = _inspected.icon
 	icon.material = null
 	icon.self_modulate = Color.WHITE
-	if _inspected.tower != null:
+	if _inspected.masked_icon():
 		var material := ShaderMaterial.new()
 		material.shader = IconMask
 		icon.material = material

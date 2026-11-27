@@ -9,6 +9,7 @@ func check(ok: bool, message: String) -> void:
 		failures += 1
 		push_error(message)
 func write(path: String, text: String) -> void:
+	DirAccess.make_dir_recursive_absolute(path.get_base_dir())
 	var file := FileAccess.open(path,FileAccess.WRITE)
 	file.store_string(text)
 	file.close()

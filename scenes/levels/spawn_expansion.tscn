@@ -123,14 +123,14 @@ layout_mode = 2
 theme_override_colors/font_color = Color(0.19, 0.36, 0.38, 1)
 theme_override_fonts/font = ExtResource("3")
 theme_override_font_sizes/font_size = 19
-text = "選擇新入口的方向"
+text = "ui.expansion.choose_direction"
 horizontal_alignment = 1
 
 [node name="Note" type="Label" parent="Interface/Root/Panel/Margin/Content"]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.3, 0.44, 0.46, 0.85)
 theme_override_font_sizes/font_size = 13
-text = "選擇期間無法放置防禦塔"
+text = "ui.expansion.placement_disabled"
 horizontal_alignment = 1
 
 [node name="Directions" type="HBoxContainer" parent="Interface/Root/Panel/Margin/Content"]
@@ -141,20 +141,20 @@ alignment = 1
 [node name="First" type="Button" parent="Interface/Root/Panel/Margin/Content/Directions"]
 custom_minimum_size = Vector2(136, 38)
 layout_mode = 2
-text = "← 西方"
+text = "ui.expansion.west"
 
 [node name="Second" type="Button" parent="Interface/Root/Panel/Margin/Content/Directions"]
 custom_minimum_size = Vector2(136, 38)
 layout_mode = 2
-text = "↑ 北方"
+text = "ui.expansion.north"
 
 [node name="Third" type="Button" parent="Interface/Root/Panel/Margin/Content/Directions"]
 custom_minimum_size = Vector2(136, 38)
 layout_mode = 2
-text = "↓ 南方"
+text = "ui.expansion.south"
 
 [node name="Back" type="Button" parent="Interface/Root/Panel/Margin/Content"]
 visible = false
 custom_minimum_size = Vector2(0, 38)
 layout_mode = 2
-text = "← 重選方向"
+text = "ui.expansion.back"

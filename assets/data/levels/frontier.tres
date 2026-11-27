@@ -3,7 +3,7 @@
 [ext_resource type="Script" uid="uid://cfka2isrnffdy" path="res://scripts/levels/definitions/act_definition.gd" id="act"]
 [ext_resource type="Script" uid="uid://cahlwhgvymd6c" path="res://scripts/levels/definitions/wave_spawn_group.gd" id="group"]
 [ext_resource type="Script" uid="uid://4q4c3cox24l5" path="res://scripts/levels/definitions/level_definition.gd" id="level"]
-[ext_resource type="PackedScene" uid="uid://catog0p872s0v" path="res://scenes/maps/tile_map.tscn" id="terrain"]
+[ext_resource type="PackedScene" path="res://scenes/maps/frontier.tscn" id="terrain"]
 [ext_resource type="Script" uid="uid://cvef4d4fr1kg7" path="res://scripts/levels/definitions/wave_definition.gd" id="wave"]
 [ext_resource type="Resource" path="res://assets/data/rendering/time_of_day/dusk.tres" id="time_of_day"]
 
@@ -160,7 +160,7 @@ reward = 40
 
 [sub_resource type="Resource" id="A2"]
 script = ExtResource("act")
-title = "ACT II"
+title = "ui.act.2"
 add_start_after_completion = false
 waves = Array[ExtResource("wave")]([SubResource("W4"), SubResource("W5"), SubResource("W6")])
 
@@ -250,7 +250,7 @@ reward = 20
 
 [sub_resource type="Resource" id="A3"]
 script = ExtResource("act")
-title = "ACT III"
+title = "ui.act.3"
 add_start_after_completion = false
 waves = Array[ExtResource("wave")]([SubResource("W7"), SubResource("W8"), SubResource("W9")])
 
@@ -350,7 +350,7 @@ reward = 5
 
 [sub_resource type="Resource" id="A4"]
 script = ExtResource("act")
-title = "ACT IV"
+title = "ui.act.4"
 add_start_after_completion = false
 waves = Array[ExtResource("wave")]([SubResource("W10"), SubResource("W11"), SubResource("W12")])
 
@@ -486,7 +486,7 @@ move_speed = 1.55
 
 [sub_resource type="Resource" id="A5"]
 script = ExtResource("act")
-title = "ACT V"
+title = "ui.act.5"
 add_start_after_completion = false
 waves = Array[ExtResource("wave")]([SubResource("W13"), SubResource("W14"), SubResource("W15")])
 

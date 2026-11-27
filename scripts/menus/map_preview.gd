@@ -55,15 +55,25 @@ func _measure() -> void:
 		_center = terrain.global_position
 		_span = Vector2(4,5)
 		return
-	var bounds := AABB(terrain.to_global(terrain.map_to_local(cells[0])), Vector3.ZERO)
-	for cell in cells: bounds = bounds.expand(terrain.to_global(terrain.map_to_local(cell)))
+	var points: Array[Vector3] = []
+	for cell in cells: points.append(terrain.to_global(terrain.map_to_local(cell)))
+	# Scene-authored models (terrain mountains, endpoints) count above the clouds,
+	# so a tall mountain beside the road is framed instead of covering the UI.
+	var floor_y := terrain.to_global(Vector3.ZERO).y-1.0
+	for visual: VisualInstance3D in terrain.find_children("*", "VisualInstance3D", true, false):
+		var box := visual.global_transform*visual.get_aabb()
+		for i in 8:
+			var corner := box.get_endpoint(i)
+			if corner.y >= floor_y: points.append(corner)
+	var bounds := AABB(points[0], Vector3.ZERO)
+	for point in points: bounds = bounds.expand(point)
 	# Keep long Z-oriented terrain horizontal too, without changing its data.
 	camera.rotation_degrees = Vector3(-45,-90 if bounds.size.z > bounds.size.x else 0,0)
 	_center = bounds.get_center()
 	var minimum := Vector2(INF, INF)
 	var maximum := Vector2(-INF, -INF)
-	for cell in cells:
-		var point := terrain.to_global(terrain.map_to_local(cell))-_center
+	for world in points:
+		var point := world-_center
 		var projected := Vector2(point.dot(camera.global_basis.x), point.dot(camera.global_basis.y))
 		minimum = minimum.min(projected)
 		maximum = maximum.max(projected)

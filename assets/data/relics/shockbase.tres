@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="RelicDefinition" format=3]
+
+[ext_resource type="Texture2D" path="res://assets/sprites/relics/shockbase.png" id="1_icon"]
+[ext_resource type="Script" path="res://scripts/relics/relic_definition.gd" id="script"]
+
+[resource]
+script = ExtResource("script")
+id = &"shockbase"
+name_key = "relic.shockbase.name"
+description_key = "relic.shockbase.description"
+icon = ExtResource("1_icon")
+accent_color = Color(0.32, 0.56, 0.72, 1)
+base_relic = true
+parameters = {
+"max_health_penalty": 5,
+"damage": 20.0,
+"radius": 4.0
+}

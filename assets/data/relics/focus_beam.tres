@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="RelicDefinition" format=3]
+
+[ext_resource type="Texture2D" path="res://assets/sprites/relics/focus_beam.png" id="1_icon"]
+[ext_resource type="Script" path="res://scripts/relics/relic_definition.gd" id="script"]
+
+[resource]
+script = ExtResource("script")
+id = &"focus_beam"
+name_key = "relic.focus_beam.name"
+description_key = "relic.focus_beam.description"
+icon = ExtResource("1_icon")
+accent_color = Color(0.32, 0.56, 0.72, 1)
+base_relic = true
+parameters = {
+"damage": 10.0,
+"ticks": 60,
+"duration": 1.0
+}
