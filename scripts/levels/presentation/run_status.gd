@@ -30,7 +30,7 @@ func setup(value: Node3D) -> void:
 func refresh() -> void:
 	var english := TranslationServer.get_locale().begins_with("en")
 	$Integrity.text = str(session.base_health)
-	$Integrity.tooltip_text = (GameText.text("text.run_status.1",{},english)) % [session.base_health,session.level.base_health]
+	$Integrity.tooltip_text = (GameText.text("text.run_status.1",{},english)) % [session.base_health,session.max_base_health()]
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_TRANSLATION_CHANGED and is_node_ready() and session != null:

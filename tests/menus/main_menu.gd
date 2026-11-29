@@ -58,10 +58,8 @@ func verify() -> void:
 	check(not paused and Engine.time_scale == 1.0 and menu.home.visible, "Menu inherited gameplay pause state")
 	check(not menu.map_previews.visible and menu.get_node_or_null("PortalMap") == null and menu.get_node_or_null("EnemyWave") == null, "Menu booted gameplay systems or exposed the map preview")
 	var bridge := menu.get_node("Stage/Bridge")
-	var roads := 0
-	for child in bridge.get_children():
-		if child.name.begins_with("Road"): roads += 1
-	check(roads == 58 and bridge.get_child(0).scene_file_path.begins_with("res://assets/models/tiles/"), "Scenic bridge is not made from explicit local scene instances")
+	var tiles := bridge.get_node_or_null("Tiles") as GridMap
+	check(tiles != null and tiles.get_used_cells().size() == 58 and tiles.mesh_library.resource_path == "res://assets/models/menu/menu_bridge_library.res", "Scenic bridge is not the scene-saved 58-cell road-surface GridMap")
 	check(menu.start_button.get_parent().get_child_count() == 4, "Start menu lacks its four explicit actions")
 	var hover := InputEventMouseMotion.new()
 	hover.position = menu.start_button.get_global_transform_with_canvas()*(menu.start_button.size*0.5)

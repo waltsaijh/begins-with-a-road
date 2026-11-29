@@ -4,7 +4,7 @@
 [ext_resource type="Script" uid="uid://cfka2isrnffdy" path="res://scripts/levels/definitions/act_definition.gd" id="act"]
 [ext_resource type="Script" uid="uid://cahlwhgvymd6c" path="res://scripts/levels/definitions/wave_spawn_group.gd" id="group"]
 [ext_resource type="Script" uid="uid://4q4c3cox24l5" path="res://scripts/levels/definitions/level_definition.gd" id="level"]
-[ext_resource type="PackedScene" uid="uid://catog0p872s0v" path="res://scenes/maps/tile_map.tscn" id="terrain"]
+[ext_resource type="PackedScene" path="res://scenes/maps/frontier.tscn" id="terrain"]
 [ext_resource type="Resource" path="res://assets/data/rendering/time_of_day/dusk.tres" id="time_of_day"]
 [ext_resource type="Script" uid="uid://cvef4d4fr1kg7" path="res://scripts/levels/definitions/wave_definition.gd" id="wave"]
 
@@ -19,6 +19,8 @@ script = ExtResource("wave")
 groups = Array[ExtResource("group")]([SubResource("W1G1")])
 move_speed = 1.25
 reward = 80
+boss_min_goal_distance = null
+boss_min_route_length = null
 
 [sub_resource type="Resource" id="W2G0"]
 script = ExtResource("group")
@@ -44,6 +46,8 @@ script = ExtResource("wave")
 groups = Array[ExtResource("group")]([SubResource("W2G0"), SubResource("W2G1"), SubResource("W2G2")])
 move_speed = 1.25
 reward = 60
+boss_min_goal_distance = null
+boss_min_route_length = null
 
 [sub_resource type="Resource" id="W3G0"]
 script = ExtResource("group")
@@ -70,6 +74,8 @@ script = ExtResource("wave")
 groups = Array[ExtResource("group")]([SubResource("W3G0"), SubResource("W3G1"), SubResource("W3G2")])
 move_speed = 1.25
 reward = 40
+boss_min_goal_distance = null
+boss_min_route_length = null
 
 [sub_resource type="Resource" id="A1"]
 script = ExtResource("act")
@@ -100,6 +106,8 @@ script = ExtResource("wave")
 groups = Array[ExtResource("group")]([SubResource("W4G0"), SubResource("W4G1"), SubResource("W4G2")])
 move_speed = 1.35
 reward = 40
+boss_min_goal_distance = null
+boss_min_route_length = null
 
 [sub_resource type="Resource" id="W5G0"]
 script = ExtResource("group")
@@ -126,6 +134,8 @@ script = ExtResource("wave")
 groups = Array[ExtResource("group")]([SubResource("W5G0"), SubResource("W5G1"), SubResource("W5G2")])
 move_speed = 1.35
 reward = 30
+boss_min_goal_distance = null
+boss_min_route_length = null
 
 [sub_resource type="Resource" id="W6G0"]
 script = ExtResource("group")
@@ -158,10 +168,12 @@ script = ExtResource("wave")
 groups = Array[ExtResource("group")]([SubResource("W6G0"), SubResource("W6G1"), SubResource("W6G2"), SubResource("W6G3")])
 move_speed = 1.35
 reward = 40
+boss_min_goal_distance = null
+boss_min_route_length = null
 
 [sub_resource type="Resource" id="A2"]
 script = ExtResource("act")
-title = "ACT II"
+title = "ui.act.2"
 add_start_after_completion = false
 waves = Array[ExtResource("wave")]([SubResource("W4"), SubResource("W5"), SubResource("W6")])
 
@@ -190,6 +202,8 @@ script = ExtResource("wave")
 groups = Array[ExtResource("group")]([SubResource("W7G0"), SubResource("W7G1"), SubResource("W7G2")])
 move_speed = 1.45
 reward = 30
+boss_min_goal_distance = null
+boss_min_route_length = null
 
 [sub_resource type="Resource" id="W8G0"]
 script = ExtResource("group")
@@ -216,6 +230,8 @@ script = ExtResource("wave")
 groups = Array[ExtResource("group")]([SubResource("W8G0"), SubResource("W8G1"), SubResource("Resource_nxu0v")])
 move_speed = 1.45
 reward = 20
+boss_min_goal_distance = null
+boss_min_route_length = null
 
 [sub_resource type="Resource" id="W9G0"]
 script = ExtResource("group")
@@ -248,10 +264,12 @@ script = ExtResource("wave")
 groups = Array[ExtResource("group")]([SubResource("W9G0"), SubResource("W9G1"), SubResource("W9G2"), SubResource("W9G3")])
 move_speed = 1.45
 reward = 20
+boss_min_goal_distance = null
+boss_min_route_length = null
 
 [sub_resource type="Resource" id="A3"]
 script = ExtResource("act")
-title = "ACT III"
+title = "ui.act.3"
 add_start_after_completion = false
 waves = Array[ExtResource("wave")]([SubResource("W7"), SubResource("W8"), SubResource("W9")])
 
@@ -280,6 +298,8 @@ script = ExtResource("wave")
 groups = Array[ExtResource("group")]([SubResource("W10G0"), SubResource("W10G1"), SubResource("W10G2")])
 move_speed = 1.5
 reward = 5
+boss_min_goal_distance = null
+boss_min_route_length = null
 
 [sub_resource type="Resource" id="W11G0"]
 script = ExtResource("group")
@@ -307,6 +327,8 @@ script = ExtResource("wave")
 groups = Array[ExtResource("group")]([SubResource("W11G0"), SubResource("W11G1"), SubResource("W11G2")])
 move_speed = 1.5
 reward = 5
+boss_min_goal_distance = null
+boss_min_route_length = null
 
 [sub_resource type="Resource" id="W12G0"]
 script = ExtResource("group")
@@ -348,10 +370,12 @@ script = ExtResource("wave")
 groups = Array[ExtResource("group")]([SubResource("W12G0"), SubResource("W12G1"), SubResource("W12G2"), SubResource("W12G3"), SubResource("W12G4")])
 move_speed = 1.5
 reward = 5
+boss_min_goal_distance = null
+boss_min_route_length = null
 
 [sub_resource type="Resource" id="A4"]
 script = ExtResource("act")
-title = "ACT IV"
+title = "ui.act.4"
 add_start_after_completion = false
 waves = Array[ExtResource("wave")]([SubResource("W10"), SubResource("W11"), SubResource("W12")])
 
@@ -386,6 +410,8 @@ interval_ticks = 6
 script = ExtResource("wave")
 groups = Array[ExtResource("group")]([SubResource("W13G0"), SubResource("W13G1"), SubResource("W13G2"), SubResource("W13G3")])
 move_speed = 1.55
+boss_min_goal_distance = null
+boss_min_route_length = null
 
 [sub_resource type="Resource" id="W14G0"]
 script = ExtResource("group")
@@ -425,6 +451,8 @@ interval_ticks = 20
 script = ExtResource("wave")
 groups = Array[ExtResource("group")]([SubResource("W14G0"), SubResource("W14G1"), SubResource("W14G2"), SubResource("W14G3"), SubResource("Resource_6ru0y")])
 move_speed = 1.55
+boss_min_goal_distance = null
+boss_min_route_length = null
 
 [sub_resource type="Resource" id="W15G0"]
 script = ExtResource("group")
@@ -484,10 +512,12 @@ interval_ticks = 15
 script = ExtResource("wave")
 groups = Array[ExtResource("group")]([SubResource("W15G0"), SubResource("W15G1"), SubResource("W15G2"), SubResource("W15G3"), SubResource("W15G4"), SubResource("W15G6"), SubResource("W15G7"), SubResource("Resource_pntgv")])
 move_speed = 1.55
+boss_min_goal_distance = null
+boss_min_route_length = null
 
 [sub_resource type="Resource" id="A5"]
 script = ExtResource("act")
-title = "ACT V"
+title = "ui.act.5"
 add_start_after_completion = false
 waves = Array[ExtResource("wave")]([SubResource("W13"), SubResource("W14"), SubResource("W15")])
 

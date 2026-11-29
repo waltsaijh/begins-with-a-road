@@ -21,18 +21,18 @@ mouse_filter = 2
 layout_mode = 2
 focus_mode = 0
 toggle_mode = true
-text = "F1 路徑／Vertex"
+text = "ui.debug.routes"
 
 [node name="Threat" type="Button" parent="Panel/Column/Actions"]
 layout_mode = 2
 focus_mode = 0
 toggle_mode = true
-text = "F2 威脅"
+text = "ui.debug.threat"
 
 [node name="Origin" type="Button" parent="Panel/Column/Actions"]
 layout_mode = 2
 focus_mode = 0
-text = "起點 1/2 (R)"
+text = "ui.debug.origin"
 
 [node name="Legend" type="RichTextLabel" parent="Panel/Column"]
 custom_minimum_size = Vector2(240, 0)
@@ -41,7 +41,7 @@ mouse_filter = 2
 bbcode_enabled = true
 fit_content = true
 scroll_active = false
-text = "本波路徑"
+text = "ui.debug.wave_routes"
 
 [node name="TileDetails" type="Label" parent="Panel/Column"]
 layout_mode = 2

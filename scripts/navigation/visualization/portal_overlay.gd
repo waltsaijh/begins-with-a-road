@@ -238,7 +238,7 @@ func _inspect_cell(cell: Vector3i) -> void:
 	var tile: Resource = controller.tile_parameters.get_tile(Vector2i(cell.x, cell.z))
 	_tooltip.visible = tile != null
 	if tile != null:
-		_tooltip.text = "地塊 (%d,%d)\nthreat %.2f　num_towers_around %d\nterrain_id %d　movement_multiplier %.2f\ndamage_per_second %.2f　cover %.2f" % [cell.x, cell.z, tile.threat, tile.num_towers_around, tile.terrain_id, tile.movement_multiplier, tile.damage_per_second, tile.cover]
+		_tooltip.text = tr("ui.debug.tile") % [cell.x, cell.z, tile.threat, tile.num_towers_around, tile.terrain_id, tile.movement_multiplier, tile.damage_per_second, tile.cover]
 
 func _update_ui() -> void:
 	if _legend == null:
@@ -246,17 +246,17 @@ func _update_ui() -> void:
 	for i in 2:
 		_buttons[i].set_pressed_no_signal([show_routes, show_parameters][i])
 	_origin.visible = controller.start_nodes.size() > 1 and (_wave == null or _wave.definition == null)
-	_origin.text = "起點 %d/%d (R)" % [controller.active_start+1, controller.start_nodes.size()]
+	_origin.text = tr("ui.debug.origin") % [controller.active_start+1, controller.start_nodes.size()]
 	var hints := PackedStringArray()
 	if show_routes:
-		hints.append("深色圓點／V 編號＝目前路網 vertex")
+		hints.append(tr("ui.debug.vertex_hint"))
 		for troop_name in _troop_names:
 			hints.append("[color=#%s]■ %s[/color]" % [_troop_colors[troop_name].to_html(false), troop_name.replace("[", "[lb]")])
-		if not _troop_names.is_empty(): hints.append("共用路段以並排色線顯示")
-	if show_parameters: hints.append("越紅＝threat 越高")
+		if not _troop_names.is_empty(): hints.append(tr("ui.debug.shared_hint"))
+	if show_parameters: hints.append(tr("ui.debug.threat_hint"))
 	_legend.text = "\n".join(hints)
 	_legend.visible = not hints.is_empty()
-	_error.text = "路網不可用：%s" % controller.graph.get("error", "") if not controller.computing and not controller.graph.is_empty() and not controller.graph.get("valid", false) else ""
+	_error.text = tr("ui.debug.graph_unavailable") % controller.graph.get("error", "") if not controller.computing and not controller.graph.is_empty() and not controller.graph.get("valid", false) else ""
 	if _error.text.is_empty():
 		_error.text = _placement_error
 	_error.visible = not _error.text.is_empty()

@@ -30,7 +30,7 @@ func click_control(control: Control) -> void:
 	await frames()
 func select_manual_relic(index: int) -> void:
 	await click_control(picker)
-	check(relic_list.visible and relic_list.item_count == 21, "Real picker click expands all 21 relics")
+	check(relic_list.visible and relic_list.item_count == session.get_node("TowerMap").relics.catalog.entries.size(), "Real picker click expands every catalog relic")
 	var cursor := relic_list.get_global_rect().get_center()
 	motion(cursor)
 	# Exercise wheel scrolling as well as a row click, without programmatic select.
@@ -121,8 +121,9 @@ func verify() -> void:
 	check(not manager.held.has(&"protagonist") and not sentry.unlimited_levels and remove_button.disabled and not remove_selected_relic(), "Manual remove click retracts unique effect and prevents empty removal")
 	await click_control(grant_button)
 	check(sentry.unlimited_levels, "Removed exclusive can be acquired again")
-	await select_manual_relic(20)
-	check(picker.text.contains("熟客優惠"), "Last relic is reachable through real scrolling")
+	var last: RelicDefinition = manager.catalog.entries[-1]
+	await select_manual_relic(manager.catalog.entries.size()-1)
+	check(picker.text.contains(tr(last.name_key)), "Last relic is reachable through real scrolling")
 	await select_manual_relic(0)
 	check(picker.text.contains("冰霜射線"), "First relic remains reachable after scrolling back")
 	await select_manual_relic(manager.catalog.entries.find(manager.catalog.find(&"gold")))

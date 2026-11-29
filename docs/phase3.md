@@ -27,7 +27,7 @@
 
 已持有圖示使用 `scenes/relics/relic_choice.tscn` 的 RelicBar/Items，由 HUD 集中置中；每種類型一個 38px 按鈕，重複份數顯示數字，與 Hand/Cards 沒有節點或定位依賴。管理器 changed 事件刷新圖示與 tooltip，不修改持有量、效果或 RNG；移除、重開同步清理。專屬圖示使用 alpha mask 與塔色，通用保留原 SVG 顏色。點擊 Collection 顯示名稱、份數、使用情境與說明，向 LevelHUD 借用暫停，與圖鑑／設定／進度頁互斥，關閉恢復原狀態。main 的獨立 relic_inventory 場景及取得順序呈現 API 保留供工具使用，正式關卡不重複顯示。
 
-`assets/data/relics/` 包含 17 專屬、4 通用及 catalog；RelicDefinition 保存 ID、雙語名稱／描述 key、圖示、TowerDefinition 適用身分、參數與重複限制。17 件專屬的 icon 各自引用 `assets/sprites/relics/<id>.png`，4 件通用保留同目錄的 SVG。所有專屬 `repeatable=false / max_stacks=1`。
+`assets/data/relics/` 包含 17 專屬、4 通用、3 基地遺物及 catalog（基地遺物見 [系統說明](systems.md)「基地遺物」）；RelicDefinition 保存 ID、雙語名稱／描述 key、圖示、TowerDefinition 適用身分、參數與重複限制。17 件專屬的 icon 各自引用 `assets/sprites/relics/<id>.png`，4 件通用保留同目錄的 SVG。所有專屬 `repeatable=false / max_stacks=1`。
 
 TowerMap 持有 `RunRelics`，其持有數及 RNG 只屬當局。建造／移除更新鄰塔支援與孤立條件，取得遺物立即重新計算現有塔；後建塔在提交後接上相同效果。重開、離場會整體釋放，不存在 Autoload 持有狀態或修改塔 Resource 的殘留。
 
@@ -94,4 +94,4 @@ Debug 版本在卡列下方提供「重新隨機抽選（Debug）」按鈕；rel
 
 測試入口及人工步驟見 [驗收說明](../tests/relics/README.md)。Phase 3 歷史驗收在 `.godot/test-results/relics/acceptance.md`；後續回歸以各次 log／完成標記及 HANDOFF 的日期為準，不視為永久通過承諾。MVP 未做長局平衡、極限塔量效能或 Web 瀏覽器驗收；專屬圖示已改為各遺物自己的 PNG。所有 17 件機制均有實作，沒有以純數值替代巡航、處決、貫穿、擊退或遠程友軍。
 
-獨立 playground 右上提供可收合的「自由增添／移除遺物」面板，不需要先完成 ACT。點名稱展開同一 viewport 內可捲動的 21 項清單，不使用原生 PopupMenu；選取後可查看效果、持有數／上限，透過 RunRelics.acquire／remove 逐份增減。刷新只更新項目文字，不在選取事件中清空重建清單。唯一專屬及通用上限照常生效，移除後可再取得，暫停禁止增減。移除會重新計算現有塔及重刷價格、停止巡航並復位模型、取消未發出的齊射及移除增援第三槽位並釋放接戰；移除主角不降級但恢復上限。已發放金幣、既有命中狀態及在途攻擊快照保留。面板固定於視窗右側，展開清單及移除按鈕在 800×600 亦可完整顯示；補齊缺少的塔牌使用 B 或面板按鈕，只依手牌 TowerDefinition 判斷六種塔中缺少的種類，每種補一張；忽略 TilePreset 差異，原牌及重複牌保留，齊全時不加牌，按住不連續觸發，暫停禁止補牌；F8 保留給 Godot 的停止執行。正式關卡不載入此工具。
+獨立 playground 右上提供可收合的「自由增添／移除遺物」面板，不需要先完成 ACT。點名稱展開同一 viewport 內可捲動的目錄全部項目清單，不使用原生 PopupMenu；選取後可查看效果、持有數／上限，透過 RunRelics.acquire／remove 逐份增減。刷新只更新項目文字，不在選取事件中清空重建清單。唯一專屬及通用上限照常生效，移除後可再取得，暫停禁止增減。移除會重新計算現有塔及重刷價格、停止巡航並復位模型、取消未發出的齊射及移除增援第三槽位並釋放接戰；移除主角不降級但恢復上限。已發放金幣、既有命中狀態及在途攻擊快照保留。面板固定於視窗右側，展開清單及移除按鈕在 800×600 亦可完整顯示；補齊缺少的塔牌使用 B 或面板按鈕，只依手牌 TowerDefinition 判斷六種塔中缺少的種類，每種補一張；忽略 TilePreset 差異，原牌及重複牌保留，齊全時不加牌，按住不連續觸發，暫停禁止補牌；F8 保留給 Godot 的停止執行。正式關卡不載入此工具。

@@ -611,6 +611,57 @@ ui.run.construction.challenge,This feature is still under construction (〒︿�
 ui.maps.construction.prefix,This level is ,關卡還
 ui.maps.construction.word,unfinished,未完成
 ui.maps.construction.suffix, because I bombed my midterms ( ºΔº ), 因為我期中考炸了( ºΔº )
+ui.act.1,ACT I,ACT I
+ui.act.2,ACT II,ACT II
+ui.act.3,ACT III,ACT III
+ui.act.4,ACT IV,ACT IV
+ui.act.5,ACT V,ACT V
+ui.act.6,ACT VI,ACT VI
+ui.act.7,ACT VII,ACT VII
+ui.act.8,ACT VIII,ACT VIII
+tower.upgrade.gone,This tower is gone,防禦塔已不存在
+tower.upgrade.max_level,Max level Lv.%d,已達最高等級 Lv.%d
+tower.upgrade.level_overflow,Level is out of range,等級超出可表示範圍
+tower.upgrade.growth_overflow,Upgrade values are out of range,成長數值超出可表示範圍
+tower.upgrade.interval_overflow,Attack interval is out of range,攻擊間隔超出可表示範圍
+tower.upgrade.wrong_tower,Needs a card of the same tower,需要同種類防禦塔卡牌
+tower.upgrade.locked,Cannot upgrade right now,目前不能升級
+tower.upgrade.batch_max,Planned upgrades exceed the max level,預擺升級超過最高等級
+ui.debug.routes,F1 Routes / Vertex,F1 路徑／Vertex
+ui.debug.threat,F2 Threat,F2 威脅
+ui.debug.origin,Start %d/%d (R),起點 %d/%d (R)
+ui.debug.wave_routes,Wave routes,本波路徑
+ui.debug.vertex_hint,Dark dots / V numbers = current graph vertices,深色圓點／V 編號＝目前路網 vertex
+ui.debug.shared_hint,Shared segments show side-by-side colour lines,共用路段以並排色線顯示
+ui.debug.threat_hint,Redder = higher threat,越紅＝threat 越高
+ui.debug.graph_unavailable,Road graph unavailable: %s,路網不可用：%s
+ui.debug.tile,"Tile (%d,%d)
+threat %.2f  num_towers_around %d
+terrain_id %d  movement_multiplier %.2f
+damage_per_second %.2f  cover %.2f","地塊 (%d,%d)
+threat %.2f　num_towers_around %d
+terrain_id %d　movement_multiplier %.2f
+damage_per_second %.2f　cover %.2f"
+ui.relic.usage.base,Base,基地
+relic.shockbase.name,Shock Base,震波基地
+relic.shockbase.description,"Base max integrity -{max_health_penalty}.
+
+Whenever an enemy reaches the base, it releases a shockwave dealing {damage} damage to every enemy within {radius} tiles.","防線上限 -{max_health_penalty}。
+
+每當敵人抵達基地，基地放出衝擊波，對 {radius} 格內所有敵人造成 {damage} 傷害。"
+relic.rebuild.name,Rebuild,重建
+relic.rebuild.description,"After every wave you hold, restore {heal} base integrity.
+
+Cannot exceed the maximum.","每成功守住一波，防線回復 {heal} 點。
+
+不會超過防線上限。"
+relic.focus_beam.name,Focus Beam,集中光束
+relic.focus_beam.description,"Click the base while enemies are on the field to fire a giant beam for {duration} s: {ticks} ticks of {damage} damage to the nearest enemy, when it falls the beam sweeps to the next one, dealing no damage while it moves.
+
+Once per run.","敵人在場時點擊基地，發射持續 {duration} 秒的巨大光束：共 {ticks} tick，每 tick 對最近的敵人造成 {damage} 傷害，目標倒下時光束掃向下一名，移動期間不造成傷害。
+
+每局限用一次。"
+relic.focus_beam.ready,Click the base: Focus Beam,點擊基地：集中光束
 event.scouts.title,Enemy Scouts,敵人偵查兵
 event.scouts.description,Your troops have discovered enemy scouts.,你的手下發現了敵人的偵察部隊。
 event.scouts.a.name,Ambush on the Road,埋伏在道路上

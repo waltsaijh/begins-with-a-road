@@ -2,13 +2,15 @@
 extends RefCounted
 ## Read scene-local endpoint transforms without entering the SceneTree.
 const Endpoint = preload("res://scripts/map/terrain/terrain_endpoint.gd")
+const Mountain = preload("res://scripts/map/terrain/terrain_mountain.gd")
 
 static func empty(error: String) -> Dictionary:
-	return {"error": error, "starts": [], "goal": {}, "start_cells": [], "goal_cell": Vector2i.ZERO}
+	return {"error": error, "starts": [], "goal": {}, "start_cells": [], "goal_cell": Vector2i.ZERO, "mountains": []}
 
 static func read(map: GridMap) -> Dictionary:
 	var points: Array[Dictionary] = []
-	_collect(map, map, Transform3D.IDENTITY, points)
+	var mountains: Array[Dictionary] = []
+	_collect(map, map, Transform3D.IDENTITY, points, mountains)
 	var result := empty("")
 	var goals := 0
 	var occupied := {}
@@ -35,18 +37,35 @@ static func read(map: GridMap) -> Dictionary:
 		return result
 	for point: Dictionary in result.starts: result.start_cells.append(point.cell)
 	result.goal_cell = result.goal.cell
+	# Mountains stand on empty sky cells, like a pre-built 3×3 tower.
+	var taken := {}
+	for mountain in mountains:
+		var cell := map.local_to_map(mountain.transform.origin)
+		mountain.transform.origin = map.map_to_local(Vector3i(cell.x, 0, cell.z))
+		mountain.cells = Mountain.footprint(Vector2i(cell.x, cell.z))
+		for pos: Vector2i in mountain.cells:
+			if map.get_cell_item(Vector3i(pos.x, 0, pos.y)) != GridMap.INVALID_CELL_ITEM or occupied.has(pos):
+				result.error = "山 %s 的 3×3 範圍必須是空格，不能蓋住地塊或起終點" % mountain.path
+				return result
+			if taken.has(pos):
+				result.error = "山不可重疊：%s" % pos
+				return result
+			taken[pos] = true
+		result.mountains.append(mountain)
 	if not _connected(map, result.start_cells, result.goal_cell):
 		result.error = "地形場景中有入口無法沿道路通往終點"
 	return result
 
-static func _collect(map: GridMap, parent: Node, relative: Transform3D, result: Array[Dictionary]) -> void:
+static func _collect(map: GridMap, parent: Node, relative: Transform3D, result: Array[Dictionary], mountains: Array[Dictionary]) -> void:
 	for child in parent.get_children():
 		var transform := relative
 		if child is Node3D: transform *= child.transform
 		if child is Endpoint:
 			result.append({"path": map.get_path_to(child), "transform": transform})
+		elif child is Mountain:
+			mountains.append({"path": map.get_path_to(child), "transform": transform, "cells": []})
 		else:
-			_collect(map, child, transform, result)
+			_collect(map, child, transform, result, mountains)
 
 static func _connected(map: GridMap, starts: Array, goal: Vector2i) -> bool:
 	var visited := {goal: true}

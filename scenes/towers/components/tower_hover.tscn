@@ -43,7 +43,7 @@ theme_override_constants/separation = 12
 layout_mode = 2
 size_flags_horizontal = 3
 mouse_filter = 2
-text = "哨塔"
+text = "tower.sentry.name"
 
 [node name="Level" type="Label" parent="TowerHover/Margin/Content"]
 layout_mode = 2

@@ -12,7 +12,7 @@ func _ready() -> void: run.call_deferred()
 func run() -> void:
 	var manager := RunRelics.new()
 	add_child(manager)
-	check(manager.catalog.entries.size() == 21, "Exactly 17 exclusive and 4 generic relics")
+	check(manager.catalog.entries.size() == 24, "Exactly 17 exclusive, 4 generic and 3 base relics")
 	var unique := {}
 	for relic in manager.catalog.entries:
 		check(relic.configuration_error().is_empty() and not unique.has(relic.id), "Valid unique relic: "+str(relic.id))

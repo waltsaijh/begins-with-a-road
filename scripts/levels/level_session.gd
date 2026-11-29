@@ -34,7 +34,12 @@ var total_kills := 0
 var victory := false
 var run_status: CanvasLayer
 var unit_inspection: Node3D
+## Base relic effects (shockbase / rebuild / focus_beam); added after
+## unit_inspection so its base click is handled before unit picking.
+var base_relics: BaseRelics
 var _owns_balance_trace := false
+## Terrain mountains copied from the level terrain: [{node, cells}].
+var _mountains: Array[Dictionary] = []
 var _balance_seed := -1
 @onready var expansion: Node3D = $SpawnExpansion
 
@@ -86,6 +91,13 @@ func _enter_tree() -> void:
 		var marker := _install_endpoint(source, layout.starts[i], marker_name, map)
 		paths.append(NodePath("../"+str(marker.name)))
 	_install_endpoint(source, layout.goal, "Goal", map)
+	for i in layout.mountains.size():
+		var item: Dictionary = layout.mountains[i]
+		var mountain := source.get_node(item.path).duplicate() as Node3D
+		mountain.name = "Mountain%d" % (i+1)
+		mountain.transform = map.transform*item.transform
+		add_child(mountain)
+		_mountains.append({"node": mountain, "cells": item.cells})
 	get_node("TileVisuals").opening_drop = true
 	source.free()
 	get_node("PortalMap").start_paths = paths
@@ -119,6 +131,7 @@ func _ready() -> void:
 		set_process(false)
 		return
 	_hud = get_node("LevelHUD")
+	for mountain: Dictionary in _mountains: get_node("TowerMap").add_obstacle(mountain.node, mountain.cells)
 	base_health = level.base_health
 	run_status = preload("res://scenes/levels/run_status.tscn").instantiate()
 	add_child(run_status)
@@ -145,6 +158,10 @@ func _ready() -> void:
 	unit_inspection = preload("res://scenes/levels/unit_inspection.tscn").instantiate()
 	add_child(unit_inspection)
 	unit_inspection.setup(self)
+	base_relics = BaseRelics.new()
+	base_relics.name = "BaseRelics"
+	add_child(base_relics)
+	base_relics.setup(self)
 	expansion.completed.connect(_on_start_added)
 	if _wave.controls != null:
 		# Formal levels own the opening transition; standalone maps start immediately.
@@ -309,7 +326,12 @@ func _on_wave_finished() -> void:
 		return
 	_finish_wave_transition()
 
+## Maximum integrity, after base relic penalties.
+func max_base_health() -> int:
+	return base_relics.max_health() if is_instance_valid(base_relics) else level.base_health
+
 func _finish_wave_transition() -> void:
+	if is_instance_valid(base_relics): base_relics.on_wave_held()
 	if current_wave+1 < _waves.size() or level.reward_final_act: GameAudio.play_default()
 	_settling_wave = false
 	set_process(false)
@@ -414,6 +436,7 @@ func _on_start_added(index: int) -> void:
 func _on_enemy_leaked(enemy: Node3D) -> void:
 	if finished: return
 	total_leaks += 1
+	if is_instance_valid(base_relics): base_relics.on_enemy_leaked(enemy)
 	if level.base_health <= 0: return
 	base_health = maxi(0,base_health-enemy.base_damage)
 	run_status.refresh()
