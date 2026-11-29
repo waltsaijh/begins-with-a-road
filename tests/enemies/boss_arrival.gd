@@ -32,6 +32,7 @@ func run() -> void:
 	var start := Vector3i.ZERO
 	var goal := Vector3i(13,0,0)
 	check(visual.jobs.has(start) and visual.jobs.has(goal) and visual.jobs[start].age < visual.jobs[goal].age,"Opening tiles fall outward from base")
+	check(preload("res://tests/maps/tile_enclosure.gd").sealed(visual.jobs[goal].model.mesh),"Opening drop uses an enclosed foundation")
 	visual.finish()
 	var controller: Node = scene.get_node("PortalMap")
 	var defended := Vector2i(6,0)
@@ -46,6 +47,7 @@ func run() -> void:
 	var enemy: Node3D = wave.visuals.units[0]
 	check(enemy.global_position.y > enemy.waypoints[0].y+4.0 and enemy.waypoints[0] != scene.get_node("Start").global_position,"Boss starts above the clearing")
 	check(wave._boss_ground.get_child_count() == 10 and controller.map.get_used_cells().size() == original_tiles,"Connector and nine tiles leave ordinary navigation intact")
+	check(preload("res://tests/maps/tile_enclosure.gd").sealed(wave._boss_ground.get_child(0).mesh),"Boss clearing also falls as an enclosed tile")
 	if DisplayServer.get_name() != "headless":
 		await enemy.landed
 	else:

@@ -31,6 +31,12 @@ var _wave: Node
 var _rng := RandomNumberGenerator.new()
 var _round := 0
 var _rewarded_round := 0
+const BASE_CLICK_WINDOW_MS := 5000
+const BASE_CLICK_COUNT := 5
+const BASE_BURST_COOLDOWN_MS := 2000
+var _base_clicks: Array[int] = []
+var _base_burst_ready := 0
+var _base_confetti: Control
 ## Optional per-session geometry pools. Keys are the original TowerDefinition
 ## objects; these never replace the combat definitions or alter shared assets.
 var tile_preset_overrides: Dictionary = {}
@@ -53,8 +59,17 @@ func setup(placement: Node3D, wave: Node) -> void:
 	view.close_requested.connect(close_shop)
 	view.purchase_requested.connect(buy)
 	view.reroll_requested.connect(reroll)
-	view.get_node("Root/BaseUpgrade").pressed.connect(open_base_page)
-	view.get_node("BasePage/Center/Panel/Rows/Back").pressed.connect(close_shop)
+	view.get_node("Root/BaseUpgrade").pressed.connect(open_base_upgrades)
+	view.get_node("BaseUpgrades").close_requested.connect(close_shop)
+	view.get_node("BaseUpgrades").upgrade_requested.connect(upgrade_base)
+	view.base_click_handler = try_open_from_world
+	_base_confetti = preload("res://scripts/levels/presentation/base_confetti.gd").new()
+	_base_confetti.name = "BaseConfetti"
+	_base_confetti.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	view.add_child(_base_confetti)
+	var session := _placement.get_parent()
+	if session.has_signal("run_finished"):
+		session.run_finished.connect(func(_won): _base_confetti.clear(); _base_clicks.clear())
 	_placement.towers.towers_changed.connect(_refresh_upgrades)
 	_refresh_upgrades()
 	if _wave != null:
@@ -172,32 +187,53 @@ func open_shop() -> void:
 	view.set_open(true)
 	if is_instance_valid(_wave.controls): _wave.controls.visible = false
 
-func open_base_page() -> void:
+func open_base_upgrades() -> void:
 	if not can_open() or not _placement.commander_enabled or purchase_rule.is_valid(): return
 	open_shop()
-	view.get_node("BasePage").show()
+	var goal := _placement.get_node_or_null("../Goal") as Node3D
+	if goal == null:
+		close_shop()
+		return
+	view.get_node("BaseUpgrades").open_for(goal)
 	view.get_node("Root").hide()
 
 func can_open() -> bool:
 	return available and not _placement.pause_locked and not _placement.entry_selection_active and not _placement._wave_start_pending and not get_tree().paused and not ScreenTransition.active and not (_wave != null and _wave.active)
 
 func upgrade_base(id: String) -> bool:
-	if not view.get_node("BasePage").visible: return false
+	if not can_open() or not view.opened or not view.get_node("BaseUpgrades").visible: return false
 	if not _placement.accept_upgrade(id): return false
 	_refresh_upgrades()
+	GameAudio.play_effect(&"placement")
+	close_shop()
 	return true
 
 func try_open_from_world(camera: Camera3D, point: Vector2) -> bool:
-	if not can_open() or _placement.selected >= 0 or _placement.hand.is_dragging(): return false
+	if camera == null or _placement.selected >= 0 or _placement.hand.is_dragging(): return false
+	if _placement.pause_locked or _placement.entry_selection_active or _placement._wave_start_pending or get_tree().paused or ScreenTransition.active: return false
+	if not can_open() and not (_wave != null and _wave.active): return false
 	var goal := _placement.get_node_or_null("../Goal") as Node3D
 	if goal == null: return false
 	var distance := Picker.hit_distance(camera.project_ray_origin(point),camera.project_ray_normal(point),Picker.mesh_parts(goal))
 	if not is_finite(distance): return false
 	# Units retain inspection priority when projected over the base.
 	if _wave != null and Picker.pick(camera,point,_placement.towers,_wave.visuals) != null: return false
-	if _placement.commander_enabled and not purchase_rule.is_valid(): open_base_page()
+	_record_base_click(goal)
+	if view.opened or not can_open(): return true
+	if _placement.commander_enabled and not purchase_rule.is_valid(): open_base_upgrades()
 	else: open_shop()
 	return view.opened
+
+func _record_base_click(goal: Node3D) -> void:
+	var now := Time.get_ticks_msec()
+	if now < _base_burst_ready or _base_confetti.is_processing(): return
+	while not _base_clicks.is_empty() and now-_base_clicks.front() > BASE_CLICK_WINDOW_MS:
+		_base_clicks.pop_front()
+	_base_clicks.append(now)
+	if _base_clicks.size() < BASE_CLICK_COUNT: return
+	_base_clicks.clear()
+	_base_burst_ready = now+BASE_BURST_COOLDOWN_MS
+	_base_confetti.burst_from_base(goal)
 
 func close_shop() -> void:
 	_placement.set_shop_open(false)
@@ -205,7 +241,7 @@ func close_shop() -> void:
 	if is_instance_valid(_wave.controls): _wave.controls.visible = true
 
 func buy(index: int) -> bool:
-	if _placement.pause_locked or _placement.entry_selection_active or get_tree().paused or not available or not view.opened or view.get_node("BasePage").visible or _wave.active or index < 0 or index >= offers.size() or sold[index] != 0 or offers[index] == null:
+	if _placement.pause_locked or _placement.entry_selection_active or get_tree().paused or not available or not view.opened or view.get_node("BaseUpgrades").visible or _wave.active or index < 0 or index >= offers.size() or sold[index] != 0 or offers[index] == null:
 		return false
 	if purchase_rule.is_valid() and not purchase_rule.call(offers[index]): return false
 	if coins < prices[index]:
@@ -237,7 +273,7 @@ func current_reroll_price() -> int:
 	return 0 if loyalty_free_ready() else maxi(0,reroll_price)
 
 func reroll() -> bool:
-	if _reroll_in_progress or _placement.pause_locked or _placement.entry_selection_active or get_tree().paused or not available or not view.opened or view.get_node("BasePage").visible or _wave.active or view.rerolling:
+	if _reroll_in_progress or _placement.pause_locked or _placement.entry_selection_active or get_tree().paused or not available or not view.opened or view.get_node("BaseUpgrades").visible or _wave.active or view.rerolling:
 		return false
 	if reroll_rule.is_valid() and not reroll_rule.call(): return false
 	var cost := current_reroll_price()
@@ -272,23 +308,16 @@ func _refresh_upgrades() -> void:
 	var count := int(counts.values().reduce(func(a,b): return a+b, 0))
 	var ready_to_upgrade: bool = _placement.milestone_counts.has(level)
 	notice.visible = ready_to_upgrade
-	var rows := view.get_node("BasePage/Center/Panel/Rows")
-	rows.get_node("Progress").text = tr("spell.base_max") if level == 4 else tr("spell.base_upgrade").format({"level":level, "count":count, "need":level*5})
-	rows.get_node("Rule").visible = level < 4
-	rows.get_node("Rule").text = tr("spell.base_locked") if ready_to_upgrade else tr("spell.base_threshold").format({"need":level*5})
-	var options := rows.get_node("Options")
-	for old in options.get_children():
-		options.remove_child(old)
-		old.queue_free()
-	if not ready_to_upgrade: return
-	for id: String in Catalog.TIERS[level-1]:
-		if not Catalog.eligible(id, _placement.milestone_counts[level]): continue
-		var choice := Button.new()
-		choice.name = id
-		choice.text = tr("upgrade."+id)+"  ·  "+tr("upgrade."+id+".detail")
-		choice.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		choice.pressed.connect(upgrade_base.bind(id))
-		options.add_child(choice)
+	var progress: String = tr("spell.base_max") if level == 4 else tr("spell.base_upgrade").format({"level":level,"count":count,"need":level*5})
+	if ready_to_upgrade: progress = tr("spell.base_level").format({"level":level})
+	var hint: String = "" if level == 4 or ready_to_upgrade else tr("spell.base_threshold").format({"need":level*5})
+	var options: Array[Dictionary] = []
+	if ready_to_upgrade:
+		for id: String in Catalog.TIERS[level-1]:
+			if not Catalog.eligible(id,_placement.milestone_counts[level]): continue
+			var spell: CommanderSpell = Catalog.SPELLS.get(id,preload("res://assets/data/spells/shot.tres"))
+			options.append({"id":id,"title":tr("upgrade."+id),"detail":Catalog.description(id,_placement.starting_spell),"icon":spell.icon,"color":spell.accent_color})
+	view.get_node("BaseUpgrades").set_options(options,progress,hint)
 
 func _refresh(insert_offers := false) -> void:
 	view.show_offers(offers, prices, sold, coins, current_reroll_price(), insert_offers)

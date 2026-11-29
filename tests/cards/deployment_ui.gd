@@ -100,7 +100,7 @@ func run() -> void:
 	point = camera.unproject_position(goal.global_position+Vector3.UP*0.5)
 	await click(point)
 	settle()
-	check(view.opened and view.get_node("BasePage").visible and not view.get_node("Root").visible,"Clicking the base opens its upgrade page")
+	check(view.opened and view.get_node("BaseUpgrades").visible and not view.get_node("Root").visible,"Clicking the base opens its upgrade coins")
 	var escape := InputEventKey.new()
 	escape.keycode = KEY_ESCAPE
 	escape.pressed = true

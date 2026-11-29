@@ -66,7 +66,7 @@ func run() -> void:
 	for i in 4: await get_tree().process_frame
 	cards.select_card(starting_count)
 	check(cards.selected == -1, "Saved spell cannot be cast during preparation")
-	shop.open_base_page()
+	shop.open_base_upgrades()
 	var coins: int = shop.coins
 	var towers: Node = cards.towers
 	for i in 5:
@@ -76,12 +76,12 @@ func run() -> void:
 		cards.placement.add_cells(support)
 		check(towers.place_tower(where) != null, "Deploy tower for upgrade")
 	check(not shop.upgrade_base("wizard"), "Tower composition checked")
-	check(not shop.view.has_node("BasePage/Center/Panel/Rows/Options/wizard"), "Ineligible upgrades are hidden")
+	check(not shop.view.has_node("BaseUpgrades/Options/wizard"), "Ineligible upgrades are hidden")
 	shop.view.finish_animation()
-	check(shop.view.get_node("BasePage").visible and not shop.view.get_node("Root").visible, "Independent base page")
+	check(shop.view.get_node("BaseUpgrades").visible and not shop.view.get_node("Root").visible, "World-anchored base coins")
 	check(towers.remove_tower(Vector3i(19,0,5)), "Remove fifth tower")
-	check(not shop.view.get_node("BasePage/Center/Panel/Rows/Options/marksman").disabled, "Recorded options survive tower loss")
-	shop.view.get_node("BasePage/Center/Panel/Rows/Options/marksman").pressed.emit()
+	check(not shop.view.get_node("BaseUpgrades/Options/marksman").disabled, "Recorded options survive tower loss")
+	shop.view.get_node("BaseUpgrades/Options/marksman").pressed.emit()
 	check(towers.place_tower(Vector3i(19,0,5)) != null, "Restore fifth tower")
 	check(cards.base_level == 2 and shop.coins == coins and not shop.upgrade_base("marksman"), "Select exactly one upgrade without gold")
 	for i in 90:
@@ -141,13 +141,14 @@ func run() -> void:
 	else: check(false, "Expected three enemies")
 	for enemy in wave.living_enemies(): enemy.take_damage(1000)
 	for i in 4: await get_tree().process_frame
-	shop.open_base_page()
+	shop.open_base_upgrades()
 	for i in range(5,15):
 		var where := Vector3i(15+i,0,5)
 		var support: Array[Vector3i] = [where]
 		cards.placement.add_cells(support)
 		check(towers.place_tower(where) != null, "Deploy additional tower")
 		if i == 9: check(shop.upgrade_base("response"), "Rapid Response unlocks at ten towers")
+	shop.open_base_upgrades()
 	check(shop.upgrade_base("last") and cards.base_level == 4, "Fifteen towers grant one final spell")
 	check(cards.cards.back().spell.kind == &"last" and not shop.upgrade_base("last"), "Only one final reward")
 	shop.close_shop()

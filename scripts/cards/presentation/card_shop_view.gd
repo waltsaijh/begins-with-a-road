@@ -21,6 +21,7 @@ const RerollIcon = preload("res://assets/sprites/cards/reroll_icon.png")
 		card_back_texture = value
 		_refresh_artwork()
 var opened := false
+var base_click_handler: Callable
 var available := false
 var slots: Array[Control] = []
 var _motion: Tween
@@ -54,7 +55,7 @@ func _ready() -> void:
 	_refresh_entry()
 
 func set_entry_locked(value: bool) -> void:
-	if value and $BasePage.visible: close_requested.emit()
+	if value and $BaseUpgrades.visible: close_requested.emit()
 	_entry_locked = value
 	_refresh_entry()
 
@@ -79,7 +80,7 @@ func price_view(index: int) -> HBoxContainer:
 	return slot.get_node("Face/Back/Price") if index == 0 else slot.get_node("Face/Card").get_node("%Price")
 
 func _input(event: InputEvent) -> void:
-	if opened and not $BasePage.visible and not _animating and event is InputEventMouseMotion:
+	if opened and not $BaseUpgrades.visible and not _animating and event is InputEventMouseMotion:
 		_set_hover(CardFanLayout.pick(slots, event.position, 0, _hovered))
 
 func _set_hover(index: int) -> void:
@@ -92,6 +93,9 @@ func _set_hover(index: int) -> void:
 
 func _unhandled_input(event: InputEvent) -> void:
 	if opened and event is InputEventMouseButton and event.pressed and event.button_index in [MOUSE_BUTTON_LEFT, MOUSE_BUTTON_RIGHT]:
+		if event.button_index == MOUSE_BUTTON_LEFT and base_click_handler.is_valid() and base_click_handler.call(get_viewport().get_camera_3d(),event.position):
+			get_viewport().set_input_as_handled()
+			return
 		# No full-screen Control or overlay: GUI cards handle their own clicks.
 		# Consume only the closing click, so it cannot also place a world tile.
 		get_viewport().set_input_as_handled()
@@ -137,7 +141,7 @@ func show_offers(offers: Array[BuildCard], prices: PackedInt32Array, sold: Packe
 func update_balance(coins: int, reroll_price: int) -> void:
 	_coins = coins
 	_reroll_price = reroll_price
-	if opened and not $BasePage.visible:
+	if opened and not $BaseUpgrades.visible:
 		_update_purchase_controls()
 
 func _update_purchase_controls() -> void:
@@ -171,7 +175,7 @@ func _stop_reroll_animation() -> void:
 	if not slots.is_empty(): slots[0].get_node("Face/Back/Icon").rotation = 0.0
 
 func set_open(value: bool) -> void:
-	if not value: $BasePage.hide()
+	if not value: $BaseUpgrades.dismiss()
 	if value == opened or (value and not available): return
 	opened = value
 	_hovered = -1
@@ -183,7 +187,7 @@ func set_open(value: bool) -> void:
 func set_available(value: bool) -> void:
 	if available == value: return
 	available = value
-	$BasePage.hide()
+	$BaseUpgrades.dismiss()
 	opened = false
 	_hovered = -1
 	_fresh.clear()
@@ -235,7 +239,7 @@ func _layout(animate: bool, entering: bool, flip := true) -> void:
 	if not opened:
 		_close_presentation(animate)
 		return
-	$Root.visible = not $BasePage.visible
+	$Root.visible = not $BaseUpgrades.visible
 	$Root/ShopArea.mouse_filter = Control.MOUSE_FILTER_STOP
 	if not animate:
 		_fresh.clear()
@@ -313,6 +317,7 @@ func _layout(animate: bool, entering: bool, flip := true) -> void:
 
 ## Useful for scene previews and deterministic UI checks; normal play uses Tweens.
 func finish_animation() -> void:
+	$BaseUpgrades.finish_animation()
 	if _motion != null: _motion.kill()
 	_animating = false
 	_fresh.clear()
