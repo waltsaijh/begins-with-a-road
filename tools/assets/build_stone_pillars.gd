@@ -5,7 +5,8 @@ extends SceneTree
 ## the stack, and every top is tilted or folded. Variants differ in:
 ##   tall:  highest summit (~3.6), few sharp corner cuts, loose boulders on top.
 ##   grove: lower summit (~2.7), heavy corner chamfers, a blocky tree on top.
-##   ruin:  mid summit (~3.1), irregular corner cuts, a broken stone gate on top.
+##   ruin:  mid summit (~3.1), irregular corner cuts, a bare folded stone top.
+## Every summit's top face is moss green.
 ## No cones: every piece is a prism whose top is smaller than its base; nothing
 ## floats (decorations sit on the summit plane, buttresses start below clouds).
 ## Sides are broken into irregular strata bands (ring scale/offset jitter and
@@ -165,7 +166,7 @@ func stack(cfg: Dictionary) -> Dictionary:
 		var half: float = spec[2]
 		var last := i == blocks.size()-1
 		if i > 0: drift += Vector2(rng.randf_range(-0.03, 0.04), rng.randf_range(-0.04, 0.03))
-		var top: Color = MOSS[i % 2] if spec[1] < 1.5 else LIGHT[i % 2]
+		var top: Color = MOSS[i % 2] if spec[1] < 1.5 or last else LIGHT[i % 2]
 		var outline := polygon([4, 5, 6, 7, 5, 6][rng.randi() % 6], half, half*rng.randf_range(0.82, 1.0), 45.0+rng.randf_range(-15, 30))
 		outline = chamfer(outline, cut[0], cut[1], cut[2])
 		# A decorated summit keeps one tilted plane (no fold) so props sit flush.
@@ -205,27 +206,8 @@ func grove() -> void:
 		prop(summit, summit.offset+item[0], chamfer(polygon(5, item[1], item[1]*0.8, 20), 0.6, 0.2, 0.3), 0.06, 0.8, MOSS[0], MOSS)
 
 func ruin() -> void:
-	var summit := stack({"height": 3.1, "chamfer": [0.5, 0.08, 0.36], "decorated": true,
+	stack({"height": 3.1, "chamfer": [0.5, 0.08, 0.36], "decorated": false,
 		"buttresses": [[Vector2(-0.58, 0.42), 0.24, 0.35], [Vector2(0.54, 0.44), 0.22, 1.4], [Vector2(-0.3, -0.54), 0.24, 0.95]]})
-	# A broken stone gate: two posts carrying a lintel, plus a toppled stub.
-	var centre: Vector2 = summit.offset
-	var posts: Array[Vector2] = [centre+Vector2(-0.22, -0.02), centre+Vector2(0.22, 0.04)]
-	var post_shape := polygon(4, 0.065, 0.065, 8)
-	var bases: Array[float] = []
-	for at: Vector2 in posts:
-		var base := INF
-		for p in post_shape: base = minf(base, plane_y(summit, at+p))
-		bases.append(base)
-	var level := maxf(bases[0], bases[1])+0.42
-	for k in 2:
-		body(post_shape, bases[k]-0.03, level, 0.95, posts[k], LIGHT[0], 1, 0.0, false, LIGHT, false, false)
-	var mid: Vector2 = (posts[0]+posts[1])*0.5
-	var span := (posts[1]-posts[0]).length()*0.5+0.09
-	var lintel := PackedVector2Array([Vector2(-span, -0.07), Vector2(span, -0.07), Vector2(span, 0.07), Vector2(-span, 0.07)])
-	var angle := (posts[1]-posts[0]).angle()
-	for i in lintel.size(): lintel[i] = lintel[i].rotated(angle)
-	body(lintel, level-0.01, level+0.08, 0.96, mid, LIGHT[1], 1, 0.0, false, LIGHT, false, false)
-	prop(summit, centre+Vector2(0.08, 0.28), polygon(4, 0.07, 0.07, 30), 0.16, 0.9, LIGHT[1], LIGHT)
 
 func build() -> void:
 	var seeds := {"tall": 7410, "grove": 7420, "ruin": 7430}

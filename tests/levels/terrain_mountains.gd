@@ -1,9 +1,12 @@
 extends SceneTree
-## 3×3 terrain mountains behave like pre-built towers: Frontier registers both,
+## 3×3 terrain mountains behave like pre-built towers. The formal Frontier has no
+## mountains (removed on request); a test copy of its terrain with the original two
+## pillars (tests/levels/fixtures/frontier_mountains.tscn) checks that both register,
 ## towers cannot overlap them, card roads crossing them are clipped, they are not
 ## towers (no upgrade/removal), expansion paths avoid them, authoring errors are
 ## reported, and other levels sharing the base TileMap stay mountain-free.
 ## Rendered run saves .godot/test-results/levels/mountains/frontier.png.
+const FIXTURE := "res://tests/levels/fixtures/frontier_mountains.tscn"
 const Artifacts = preload("res://tests/fixtures/test_artifacts.gd")
 const Layout = preload("res://scripts/map/terrain/terrain_layout.gd")
 const Planner = preload("res://scripts/levels/expansion/spawn_expansion_planner.gd")
@@ -20,9 +23,9 @@ func check(value: bool, message: String) -> void:
 		failures += 1
 		push_error(message)
 
-func open(path: String) -> Node:
+func open(level: LevelDefinition) -> Node:
 	var scene: Node = load("res://scenes/level.tscn").instantiate()
-	scene.level = load(path)
+	scene.level = level
 	root.add_child(scene)
 	current_scene = scene
 	for i in 40: await process_frame
@@ -35,10 +38,13 @@ func close(scene: Node) -> void:
 
 func verify() -> void:
 	root.size = Vector2i(1152, 648)
-	var frontier: LevelDefinition = load("res://assets/data/levels/frontier.tres")
+	var formal: LevelDefinition = load("res://assets/data/levels/frontier.tres")
+	check(formal.endpoint_layout().mountains.is_empty(), "The formal Frontier terrain has no mountains")
+	var frontier: LevelDefinition = formal.duplicate()
+	frontier.terrain = load(FIXTURE)
 	var layout := frontier.endpoint_layout()
-	check(frontier.configuration_error().is_empty() and layout.mountains.size() == 2, "Frontier terrain authors two mountains without errors")
-	var scene := await open("res://assets/data/levels/frontier.tres")
+	check(frontier.configuration_error().is_empty() and layout.mountains.size() == 2, "Fixture terrain authors two mountains without errors")
+	var scene := await open(frontier)
 	var towers: Node = scene.get_node("TowerMap")
 	var portal: Node = scene.get_node("PortalMap")
 	var mountain_cells: Array[Vector2i] = []
@@ -90,16 +96,16 @@ func verify() -> void:
 	if DisplayServer.get_name() != "headless":
 		root.get_texture().get_image().save_png(Artifacts.path("levels/mountains/frontier.png"))
 	await close(scene)
-	# Other levels share the base TileMap and must not inherit Frontier's mountains.
-	var tutorial := await open("res://assets/data/levels/tutorial.tres")
+	# Other levels share the base TileMap and must not inherit the fixture's mountains.
+	var tutorial := await open(load("res://assets/data/levels/tutorial.tres"))
 	check(tutorial.get_node("TowerMap").obstacles.is_empty() and tutorial.find_children("*", "TerrainMountain", true, false).is_empty(), "Tutorial has no mountains")
 	await close(tutorial)
 	# Authoring errors: a mountain over an existing tile, and overlapping mountains.
-	var map := load("res://scenes/maps/frontier.tscn").instantiate() as GridMap
+	var map := load(FIXTURE).instantiate() as GridMap
 	map.set_cell_item(Vector3i(centre.x, 0, centre.y), 1)
 	check(Layout.read(map).error.contains("空格"), "A mountain over a tile is reported")
 	map.free()
-	map = load("res://scenes/maps/frontier.tscn").instantiate() as GridMap
+	map = load(FIXTURE).instantiate() as GridMap
 	var extra := load("res://assets/models/environment/stone_pillar_tall.tscn").instantiate() as Node3D
 	extra.position = map.map_to_local(Vector3i(centre.x+1, 0, centre.y))
 	map.add_child(extra)

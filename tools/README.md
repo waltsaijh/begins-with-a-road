@@ -12,7 +12,6 @@
 ./tools/build/build_native.ps1 -Platform windows -Target template_debug
 ./tools/build/build_native.ps1 -Platform web -Target template_release
 python tools/web/serve_web.py --port 8765
-godot --headless --path . --script res://tools/assets/build_tile_library.gd
 godot --headless --path . --script res://tools/assets/build_sentry_shot.gd
 ```
 

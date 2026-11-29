@@ -73,7 +73,7 @@
 
 - `assets/models/towers/`：六塔 `.tscn`，Sentry 另用 `sentry_base_mesh.res`、`sentry_weapon_mesh.res`；其他分類含 tiles／traffic／endpoints／enemies／allies；MeshLibrary 為 `assets/models/mesh_library.tres`。
 - `assets/data/towers/`：模型引用、accent、攻擊、成長；`assets/data/tower_tiles/`／`tile_presets/`：道路與占格。這些不是可為美術重設的資料。
-- `tools/assets/`：既有離線產生與烘焙；`restore_towers.gd` 會重建五塔且可能蓋掉手工變更；`build_tile_library.gd --demo` 會重設地圖，不能作新模型匯入流程。
+- `tools/assets/`：既有離線產生與烘焙；`restore_towers.gd` 會重建五塔且可能蓋掉手工變更；地塊模型庫 `mesh_library.tres` 是固定資產（產生工具已移除），新路面由 RoadSurface 產生。
 - `assets/materials/solid_color.tres` 與 `assets/shaders/solid_color*` 是現有不透明純色顯示管線。body_visual 色盤為 WOOD #846b55、DECK #c2aa80、IRON #405763、LIGHT #e8dcc0；RoadSurface 為道路 #bca77b、石面 #d2c6aa、側面 #60768a。可沿用色系，不要求全部同時使用。
 - 開始時全 repo（含隱藏路徑、排除 Git／快取／外部SDK）未發現既有 SKILL.md；現有追蹤資產未見 `.blend`／`.glb`／`.gltf`。本次為新增 GLB 工作規範，沒有聲稱已完成 GLB 接入。
 - 專案共識為 Godot 4.7.2、Compatibility、Windows／單執行緒 Web；`project.godot` 宣告4.7與 gl_compatibility，未以此證明本機執行檔版本。

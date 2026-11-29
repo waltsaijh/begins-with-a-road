@@ -1,4 +1,5 @@
 extends Node3D
+const RoadSurface = preload("res://scripts/map/tile/appearance/road_surface.gd")
 ## One lazily populated terrain preview. No LevelSession is loaded.
 @export_range(0.0, 400.0, 1.0) var top_clearance := 135.0
 @export_range(0.0, 400.0, 1.0) var bottom_clearance := 280.0
@@ -7,6 +8,9 @@ extends Node3D
 @onready var camera: Camera3D = $Camera3D
 var definition: MenuMapDefinition
 var terrain: GridMap
+## Render-only copy of the in-game road surface (the terrain's own MeshLibrary is
+## an editor aid; gameplay hides it behind TileVisuals' RoadSurface meshes).
+var surface_tiles: GridMap
 var _center := Vector3.ZERO
 var _span := Vector2.ONE
 
@@ -19,6 +23,8 @@ func configure(value: MenuMapDefinition) -> bool:
 		remove_child(terrain)
 		terrain.queue_free()
 	terrain = null
+	if is_instance_valid(surface_tiles): surface_tiles.queue_free()
+	surface_tiles = null
 	definition = value
 	if value == null or value.level == null or value.level.terrain == null: return false
 	var source := value.level.terrain.instantiate()
@@ -26,15 +32,40 @@ func configure(value: MenuMapDefinition) -> bool:
 		source.free()
 		return false
 	terrain = source
+	# Endpoints decide which roads are live (grey dead ends), as in gameplay.
+	var layout: Dictionary = value.level.endpoint_layout(terrain)
 	# Sanitize the private instance before gameplay tree callbacks can run.
 	_sanitize(terrain)
 	terrain.process_mode = Node.PROCESS_MODE_DISABLED
 	terrain.collision_layer = 0
 	terrain.collision_mask = 0
 	add_child(terrain)
+	_build_surface(layout)
 	_measure()
 	_fit()
 	return true
+
+func _build_surface(layout: Dictionary) -> void:
+	var terminals: Array[Vector2i] = []
+	if layout.get("error", "") == "":
+		terminals.append(layout.goal_cell)
+		terminals.append_array(layout.start_cells)
+	var surface: RefCounted = RoadSurface.new()
+	surface.prepare(terrain, {}, terminals)
+	surface_tiles = GridMap.new()
+	surface_tiles.name = "SurfaceTiles"
+	surface_tiles.mesh_library = surface.library
+	surface_tiles.cell_size = terrain.cell_size
+	surface_tiles.cell_center_x = terrain.cell_center_x
+	surface_tiles.cell_center_y = terrain.cell_center_y
+	surface_tiles.cell_center_z = terrain.cell_center_z
+	surface_tiles.collision_layer = 0
+	surface_tiles.collision_mask = 0
+	for cell in terrain.get_used_cells():
+		surface_tiles.set_cell_item(cell, surface.item(terrain, cell, terrain.get_cell_item(cell)), 0)
+	# Hide the editor tiles only; endpoints and mountains stay as terrain children.
+	terrain.add_child(surface_tiles)
+	terrain.mesh_library = null
 
 func _sanitize(node: Node) -> void:
 	if node.get_script() != null: node.set_script(null)

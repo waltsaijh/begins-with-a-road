@@ -1,5 +1,5 @@
 // Cel lighting shared by every world shader (solid_color, pillar_fade,
-// distant_island). Direct light, including the directional shadow carried in
+// distant_island, enemy_muted). Direct light, including the directional shadow carried in
 // ATTENUATION, is quantised into three flat bands instead of a smooth ramp.
 // Ambient / emission are untouched. Same code in every including shader, so it
 // adds no material variants or WebGL programs; tune all worlds here.
