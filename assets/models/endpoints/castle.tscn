@@ -1,0 +1,71 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/map/terrain/endpoint_visual.gd" id="1_5chji"]
+[ext_resource type="ArrayMesh" path="res://assets/models/endpoints/castle_part_00.res" id="2_25dpb"]
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_c723y"]
+resource_name = "cyan"
+vertex_color_use_as_albedo = true
+albedo_color = Color(0.56078434, 0.827451, 0.85882354, 1)
+metallic_specular = 0.12
+roughness = 0.98
+emission_enabled = true
+emission = Color(0.56078434, 0.827451, 0.85882354, 1)
+emission_energy_multiplier = 0.25
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_0nkb4"]
+material = SubResource("StandardMaterial3D_c723y")
+top_radius = 0.12
+bottom_radius = 0.12
+height = 0.12
+radial_segments = 6
+rings = 1
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_plq73"]
+material = SubResource("StandardMaterial3D_c723y")
+top_radius = 0.0
+bottom_radius = 0.12
+height = 0.34
+radial_segments = 6
+rings = 1
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_go6du"]
+material = SubResource("StandardMaterial3D_c723y")
+top_radius = 0.0
+bottom_radius = 0.12
+height = 0.2
+radial_segments = 6
+rings = 1
+
+[node name="Castle" type="Node3D" unique_id=1077465597]
+script = ExtResource("1_5chji")
+
+[node name="castle" type="Node3D" parent="." unique_id=1672405084]
+
+[node name="BWAR_G_castle__Model" type="Node3D" parent="castle" unique_id=1315743773]
+
+[node name="GateTorchm1Lamp" type="Node3D" parent="castle/BWAR_G_castle__Model" unique_id=1381620999]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.66, 0.6, -1.665)
+
+[node name="GateTorch1Lamp" type="Node3D" parent="castle/BWAR_G_castle__Model" unique_id=2122567743]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.66, 0.6, -1.665)
+
+[node name="KeepTorchLamp" type="Node3D" parent="castle/BWAR_G_castle__Model" unique_id=341099566]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.3, 0.6, -0.525)
+
+[node name="StaticAssembly" type="MeshInstance3D" parent="castle/BWAR_G_castle__Model" unique_id=133386305]
+mesh = ExtResource("2_25dpb")
+
+[node name="Crystal" type="Node3D" parent="castle" unique_id=105683007]
+
+[node name="CrystalCyan" type="MeshInstance3D" parent="castle/Crystal" unique_id=115619412]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.8, 0)
+mesh = SubResource("CylinderMesh_0nkb4")
+
+[node name="ConeCyan" type="MeshInstance3D" parent="castle/Crystal" unique_id=336248192]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.03, 0)
+mesh = SubResource("CylinderMesh_plq73")
+
+[node name="ConeCyan2" type="MeshInstance3D" parent="castle/Crystal" unique_id=989711903]
+transform = Transform3D(1, 0, 0, 0, -1, 8.742278e-08, 0, -8.742278e-08, -1, 0, 1.64, 0)
+mesh = SubResource("CylinderMesh_go6du")
