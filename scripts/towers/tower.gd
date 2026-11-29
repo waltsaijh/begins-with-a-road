@@ -226,14 +226,14 @@ func _ready() -> void:
 	# The complete footprint already has a flush foundation in TileVisuals.
 
 func upgrade_error(ignore_limit := false) -> String:
-	if definition == null or health <= 0 or is_queued_for_deletion(): return "防禦塔已不存在"
-	if not ignore_limit and not unlimited_levels and level >= definition.growth.max_level: return "已達最高等級 Lv.%d" % level
-	if level == 9223372036854775807: return "等級超出可表示範圍"
+	if definition == null or health <= 0 or is_queued_for_deletion(): return tr("tower.upgrade.gone")
+	if not ignore_limit and not unlimited_levels and level >= definition.growth.max_level: return tr("tower.upgrade.max_level") % level
+	if level == 9223372036854775807: return tr("tower.upgrade.level_overflow")
 	for value in growth_values(level+1):
-		if not is_finite(value) or value <= 0: return "成長數值超出可表示範圍"
+		if not is_finite(value) or value <= 0: return tr("tower.upgrade.growth_overflow")
 	for value in effective_values(level+1).values():
-		if not is_finite(value) or value < 0: return "成長數值超出可表示範圍"
-	if effective_values(level+1).interval <= 0: return "攻擊間隔超出可表示範圍"
+		if not is_finite(value) or value < 0: return tr("tower.upgrade.growth_overflow")
+	if effective_values(level+1).interval <= 0: return tr("tower.upgrade.interval_overflow")
 	return ""
 
 func growth_values(at_level: int) -> Array[float]:

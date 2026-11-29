@@ -56,7 +56,7 @@ groups = Array[ExtResource("3_l2lal")]([SubResource("Group3"), SubResource("Reso
 
 [sub_resource type="Resource" id="Resource_cto5j"]
 script = ExtResource("1_hpbpm")
-title = "ACT 1"
+title = "ui.act.1"
 add_start_after_completion = false
 waves = Array[ExtResource("2_0h6qf")]([SubResource("Resource_l3y68"), SubResource("Wave2"), SubResource("Wave3")])
 

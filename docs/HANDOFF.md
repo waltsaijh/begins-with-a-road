@@ -1,5 +1,13 @@
 # Routing Sandbox — Phase 5 交接
 
+## 2026-11-30 main／sandbox 整合
+
+以 sandbox `91c1c86` 合併 main `635b73b`，保留兩邊功能及使用者已提交的 Highroad 波表。三個文字／二進位衝突為 AGENTS 與中英 translation：工作紀錄合併保留，翻譯以合併後 CSV 重新匯入；雙方 key 無遺失，1114 個語言值逐項相符。程式自動合併後另驗證基地遺物、障礙與新敵人／卡牌流程。
+
+本次 Godot 4.7.2 headless 通過：`tests/levels/build_undo.tscn` 19、`tests/levels/tower_pointer_input.tscn` 11、`tests/relics/base_relics.gd` 160、`tests/levels/terrain_mountains.gd` 14、`tests/enemies/elite_enemies.tscn` 89；`tests/enemies/intelligence_playground.tscn -- --verify` 通過。SceneTree 腳本使用 `--script`，其餘以場景啟動，皆加 `--headless --path . --max-fps 60 --quit-after 900`，APPDATA 隔離於 `.godot/spell-feel/user`。Frontier 15 波的 Boss 距基地／路長限制實際讀值仍是 6／8。
+
+匯入 exit 0，保留 Safe save 及部分行程的 ObjectDB／resource 退出警告。`tests/menus/main_menu.gd` 在 headless 等待 `frame_post_draw`，1800 幀上限結束但沒有完成標記，不能算通過；主選單新路面、色階及其他 GPU／Web 外觀尚待實際驗收。原始日誌 `.godot/merge-main-*.log` 留本機。同步兩個遠端分支與本工作目錄，不修改另外的 main 工作樹或三份 stash。以下未提交等措辭屬各輪歷史快照。
+
 ## 精銳與支援敵人第一版
 
 已新增精銳士兵、精銳重裝兵、大型飛翼獸、號角手與老鼠收藏家；鼠群移速改為 1.125。兵種會出現在波次編輯器，正式波表留待試玩後調整。從 `tests/enemies/elite_playground.tscn` 按 F6 可直接觀察／建造實戰，四組配方、隔離進度；完整數值、參數入口、模型來源及驗證紀錄在 [精銳敵人](elite_enemies.md)。本輪僅實作，沒有 commit／push。

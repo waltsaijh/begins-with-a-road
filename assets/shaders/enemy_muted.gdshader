@@ -1,5 +1,7 @@
 shader_type spatial;
 render_mode diffuse_lambert, specular_disabled;
+// Same three-band cel lighting as every other world shader (light() below).
+#include "res://assets/shaders/cel_light.gdshaderinc"
 // Art Slice G enemies: vertex colours graded toward the tower palette
 // (dusty, low contrast, slightly cool). Tweak here to retone every enemy.
 uniform float saturation = 0.45;

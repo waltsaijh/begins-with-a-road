@@ -1,42 +1,14 @@
 extends SceneTree
-## Bake editable variant sources, adapted from the prototype's bridge_detail
-## and terrain_mass rings. Run before tools/assets/build_tile_library.gd.
+## Bake the editable pillar support source (prototype terrain_mass rings). The
+## in-game road surface (RoadSurface) instances it under pillar tiles. The old
+## wood bridge source and tile library builder were removed; the editor-only
+## assets/models/mesh_library.tres is now a fixed asset.
 
 const DESTINATION := "res://assets/models/tiles/variants/"
-const WOOD = preload("res://assets/materials/wood.tres")
-const LIGHT_WOOD = preload("res://assets/materials/wood_light.tres")
-const DARK_WOOD = preload("res://assets/materials/wood_dark.tres")
 const PILLAR = preload("res://assets/materials/pillar_stone.tres")
 
 func _initialize() -> void:
-	if not _save(_wood_bridge(), "wood_straight.tscn"):
-		quit(1)
-		return
 	quit(0 if _save(_pillar(), "pillar_support.tscn") else 1)
-
-func _wood_bridge() -> Node3D:
-	var root := Node3D.new()
-	root.name = "WoodStraight"
-	# Prototype bridge_detail has its travel axis along X; ours is along Z.
-	for i in 6:
-		_box(root, "Plank%d" % i, Vector3(0.63, 0.022, 0.15), Vector3(0, 0.04, -0.42 + i * 0.167), LIGHT_WOOD if i % 2 == 0 else WOOD)
-	for side in [-1.0, 1.0]:
-		_box(root, "Handrail", Vector3(0.035, 0.035, 0.98), Vector3(side * 0.43, 0.23, 0), DARK_WOOD)
-		_box(root, "Beam", Vector3(0.075, 0.12, 1.0), Vector3(side * 0.245, -0.04, 0), DARK_WOOD)
-		for z in [-0.39, 0.39]:
-			_box(root, "Post", Vector3(0.04, 0.26, 0.04), Vector3(side * 0.43, 0.10, z), WOOD)
-	return root
-
-func _box(root: Node3D, title: String, size: Vector3, at: Vector3, material: Material) -> void:
-	var node := MeshInstance3D.new()
-	node.name = title
-	var mesh := BoxMesh.new()
-	mesh.size = size
-	mesh.material = material
-	node.mesh = preload("res://tools/assets/solid_mesh_baker.gd").mesh(mesh)
-	node.position = at
-	root.add_child(node, true)
-	node.owner = root
 
 func _pillar() -> Node3D:
 	var root := Node3D.new()

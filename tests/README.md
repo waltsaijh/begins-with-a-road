@@ -1,5 +1,7 @@
 # 測試
 
+地形石柱：`godot --path . --script res://tests/levels/terrain_mountains.gd`（`--headless` 只驗資料）。驗證 Frontier 兩座石柱各占 3×3 並寫入占格／導航阻擋、不是塔（不能升級或移除）、塔體疊上被拒、道路被裁切、入口擴張避開（含拿掉保留格的反證）、教學關不受影響，以及蓋住地塊或互相重疊的設定錯誤；截圖 `.godot/test-results/levels/mountains/`。
+
 時段光源：`godot --path . --script res://tests/levels/time_of_day.gd`（實際渲染；`--headless` 只驗資料）。以 Frontier 套用早上／中午／黃昏／夜晚，驗證 Sun 顏色／強度／角度、複製後的 Environment、雲色全域參數、陰影與預熱 key 不變、離場與交疊換場的雲色還原、頂列沒有底色、夜晚切換淡色文字與圖示、其他時段維持原深色字、中午等於原設定及四時段畫面不同；截圖 `.godot/test-results/levels/time_of_day/`。
 
 底部部署UI：`godot --path . res://tests/cards/deployment_ui.tscn`。檢查淺弧扇形手牌、懸停置頂放大與離開後回位、無常駐商店牌堆、無 HUD 商店按鈕／基地模型開店、相機拖曳與持牌／單位優先、階段鎖、Esc收回、反覆開關不交易、書籤及繁中／英文兩種尺寸。截圖在`.godot/test-results/deployment/`。原`cards/card_shop`保留購買／刷新／庫存回歸，`tutorial/intro` 的開店焦點追蹤基地模型。`cards/base_upgrade_coins.tscn` 另驗證從基地逐張發牌、購買／刷新與升級共存、塔形進度、硬幣選取及五連點彩蛋。
@@ -48,7 +50,7 @@ Web 啟動頁交接回歸：`node tests/menus/web_loading_shell.cjs`，依環境
 | `cards/` | 卡牌命名、配置、放置、輸入、商店與旋轉提示 |
 | `construction/` | 獨立複合地塊、批次預擺、幾何加成、真輸入及 A／B／C 對照；見 [原型說明](../docs/construction_prototype.md) |
 | `tower_tile_editor/` | 自由多格塔編輯器及即時試玩；rules 為資料／占位／路線回歸，input 必須真渲染；見 [工具說明](../docs/tower_tile_editor.md) |
-| `relics/` | Phase 3 疊加升級、21 件遺物、抽取、協同、真實迫擊砲與實際拖放／三選一 |
+| `relics/` | Phase 3 疊加升級、24 件遺物（含 base_relics 基地遺物）、抽取、協同、真實迫擊砲與實際拖放／三選一 |
 | `traffic/` | Phase 2 三種臨時設施、選路倍率、壽命、預覽差異及商店 |
 | `synergy/` | Phase 4 六新兵、群體分配、硬性選路、敵軍能力及 A–D 可玩場景 |
 | `balance/` | Phase 5 十五波、Boss、勝敗／重開、七策略、獨立帳本、參考場與預留驗證；見 [量測入口](balance/README.md) |
