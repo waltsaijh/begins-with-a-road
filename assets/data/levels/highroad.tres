@@ -1,24 +1,39 @@
-[gd_resource type="Resource" script_class="LevelDefinition" format=3]
+[gd_resource type="Resource" script_class="LevelDefinition" format=3 uid="uid://d3yjph4dq3v2h"]
 
-[ext_resource type="Script" path="res://scripts/levels/definitions/act_definition.gd" id="1_4wuye"]
-[ext_resource type="Script" path="res://scripts/levels/definitions/wave_definition.gd" id="2_ln8wr"]
-[ext_resource type="Script" path="res://scripts/levels/definitions/wave_spawn_group.gd" id="3_xdshe"]
-[ext_resource type="Script" path="res://scripts/levels/definitions/level_definition.gd" id="4_1wnvs"]
+[ext_resource type="Script" uid="uid://cfka2isrnffdy" path="res://scripts/levels/definitions/act_definition.gd" id="1_4wuye"]
+[ext_resource type="Script" uid="uid://cvef4d4fr1kg7" path="res://scripts/levels/definitions/wave_definition.gd" id="2_ln8wr"]
+[ext_resource type="Script" uid="uid://cahlwhgvymd6c" path="res://scripts/levels/definitions/wave_spawn_group.gd" id="3_xdshe"]
+[ext_resource type="Script" uid="uid://4q4c3cox24l5" path="res://scripts/levels/definitions/level_definition.gd" id="4_1wnvs"]
 [ext_resource type="Resource" path="res://assets/data/events/catalog.tres" id="5_v22cl"]
 [ext_resource type="PackedScene" path="res://scenes/maps/highroad.tscn" id="6_dcxvl"]
 [ext_resource type="Resource" path="res://assets/data/rendering/time_of_day/noon.tres" id="7_5qudo"]
 
-[sub_resource type="Resource" id="Resource_2umb5"]
+[sub_resource type="Resource" id="Resource_4wuye"]
 script = ExtResource("3_xdshe")
-troop_path = "res://assets/data/troops/soldier.tres"
+troop_path = "res://assets/data/troops/rat_collector.tres"
+start_tick = 1
+enemy_count = 1
+
+[sub_resource type="Resource" id="Resource_ln8wr"]
+script = ExtResource("3_xdshe")
+troop_path = "res://assets/data/troops/large_winged.tres"
+start_tick = 22
 enemy_count = 5
-interval_ticks = 10
+interval_ticks = 2
 
 [sub_resource type="Resource" id="Resource_gp5tt"]
 script = ExtResource("2_ln8wr")
-groups = Array[ExtResource("3_xdshe")]([SubResource("Resource_2umb5")])
-move_speed = 1.25
+groups = Array[ExtResource("3_xdshe")]([SubResource("Resource_4wuye"), SubResource("Resource_ln8wr")])
+move_speed = 1.3
 reward = 60
+
+[sub_resource type="Resource" id="Resource_xdshe"]
+script = ExtResource("3_xdshe")
+troop_path = "res://assets/data/troops/soldier.tres"
+
+[sub_resource type="Resource" id="Resource_1wnvs"]
+script = ExtResource("2_ln8wr")
+groups = Array[ExtResource("3_xdshe")]([SubResource("Resource_xdshe")])
 
 [sub_resource type="Resource" id="Resource_mq52t"]
 script = ExtResource("3_xdshe")
@@ -104,7 +119,7 @@ reward = 40
 [sub_resource type="Resource" id="Resource_jbsln"]
 script = ExtResource("1_4wuye")
 add_start_after_completion = false
-waves = Array[ExtResource("2_ln8wr")]([SubResource("Resource_gp5tt"), SubResource("Resource_5dwyv"), SubResource("Resource_eymtp"), SubResource("Resource_k0tud"), SubResource("Resource_50d1p")])
+waves = Array[ExtResource("2_ln8wr")]([SubResource("Resource_gp5tt"), SubResource("Resource_1wnvs"), SubResource("Resource_5dwyv"), SubResource("Resource_eymtp"), SubResource("Resource_k0tud"), SubResource("Resource_50d1p")])
 
 [resource]
 script = ExtResource("4_1wnvs")

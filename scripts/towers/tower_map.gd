@@ -21,7 +21,8 @@ var special_occupied := {}
 var _settings := {}
 var last_error := ""
 var input_enabled := true
-var manual_input_allowed := true
+## Legacy single-tower editing is opt-in for isolated tools/tests, never player input.
+var manual_input_allowed := false
 ## Optional scenario constraint, applied to preview and authoritative commit.
 var placement_rule: Callable
 ## Optional session-specific allowlist. Formal levels leave this empty.

@@ -42,7 +42,7 @@ func check_compact(view: CanvasLayer) -> void:
 				check(gap > slot.size.x*slot.scale.x*0.8 and gap < slot.size.x*slot.scale.x,"Shop retained a hole within a row")
 			previous = centre.x
 		var last: Control = view.slots[active[-1]]
-		check(absf((last.get_global_transform()*Vector2(last.size.x,0)).x-(get_viewport().get_visible_rect().size.x-ShopConstants.MARGIN)) < 1.0,"Shop row no longer hugs right edge")
+		check(absf((last.get_global_transform()*Vector2(last.size.x,0)).x-(get_viewport().get_visible_rect().size.x-view.edge_margin)) < 1.0,"Shop row no longer hugs right edge")
 
 func ready_map(scene: Node) -> void:
 	for i in 120:
@@ -156,18 +156,18 @@ func verify() -> void:
 	check(wave.start_wave(), "Initial shop wave failed to start")
 	wave._process(0)
 	wave.living_enemies()[0]._process(10000)
-	check(not view.get_node("Root").visible and view.entry.visible,"Wave reward exposes only the small shop entry")
+	check(not view.get_node("Root").visible and not view.has_node("Entry"),"Wave reward leaves the shop closed without a HUD button")
 	await get_tree().process_frame
 	settle(cards, shop)
 	check(shop.available and not view.opened and view.slots.size() == 5 and shop.coins == ShopConstants.WAVE_REWARD, "Wave completion raises four offers and the reroll card")
 	for i in view.slots.size():
 		var slot: Control = view.slots[i]
 		check(not slot.is_visible_in_tree() and not view.price_view(i).is_visible_in_tree(), "Closed shop exposed card fronts or prices")
-	check(view.entry.visible,"Shop entry is reachable without a deck")
+	check(shop.can_open(),"Shop can open from the base without a deck")
 	await screenshot(Artifacts.path("cards/shop_closed.png"))
 	var opening_balance: int = shop.coins
 	check(shop.spend_gold(opening_balance, "test"), "Closed shop failed to update the wallet")
-	await click_button(view.entry)
+	shop.open_shop()
 	settle(cards, shop)
 	var offer_button: Button = view.slots[1].get_node("Face/Card")
 	check(offer_button.disabled and view.slots[0].get_node("Face/Back").disabled, "Opening the shop showed stale affordability")
@@ -275,13 +275,13 @@ func verify() -> void:
 	check(view.active_indices() == PackedInt32Array([0, 2, 4]), "Sold slots remain in compact layout")
 	check_compact(view)
 	await screenshot(Artifacts.path("cards/shop_sold.png"))
-	# Let both flips actually finish: snapping the layout or immediately
-	# reversing never reveals the sold card backs restored by the closed deck.
+	# Let the staggered deal finish naturally; sold offers must stay hidden.
 	shop.close_shop()
 	await get_tree().create_timer(0.4).timeout
 	shop.open_shop()
-	await get_tree().create_timer(0.4).timeout
-	check(not view._animating, "Reopened shop animation did not complete")
+	var deal_deadline := Time.get_ticks_msec()+1000
+	while view._animating and Time.get_ticks_msec() < deal_deadline: await get_tree().process_frame
+	check(not view._animating, "Reopened shop animation did not complete within one second")
 	for i in view.slots.size():
 		var stocked: bool = i == 0 or shop.sold[i-1] == 0
 		check(view.slots[i].visible == stocked, "Reopening restored a sold card back")
@@ -381,7 +381,7 @@ func verify() -> void:
 	view.finish_animation()
 	await screenshot(Artifacts.path("cards/shop_hover.png"))
 	for control: Control in scene.find_children("*", "Control", true, false):
-		if control != view.entry: check(control.tooltip_text.is_empty(), "Card faces added a redundant hover tooltip")
+		check(control.tooltip_text.is_empty(), "Card faces added a redundant hover tooltip")
 	var report := {"failures": failures, "four_offers_and_reroll_back_cards": true, "four_towers_and_reroll": true, "prices": true, "purchase_and_reroll": true, "outside_click_no_world_edit": true, "hand_fold_restore": true, "successful_placement_consumes": true, "wave_start_hides": true, "arrival_and_kill_rewards": true, "duplicate_reward_guard": true, "animation_reversal": true, "no_modal_overlay": true, "shallow_overlapping_fan": true, "gold_icons": true, "sold_card_hidden": true, "smaller_cards": true, "mirrored_outer_arc": true, "hover_focus": true, "stable_hover": true, "hover_keeps_neighbours": true, "hover_lift_only": true, "continuous_top_edge": true, "hand_insert_from_below": true, "persistent_hand_views": true, "compact_shop": true, "reroll_insert_from_below": true, "minimal_hud": true}
 	print("CARD_SHOP_CHECK:"+JSON.stringify(report))
 	if not OS.has_feature("web"):

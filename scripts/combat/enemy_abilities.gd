@@ -81,6 +81,12 @@ func cell_of(enemy: Node3D) -> Vector2i:
 func living_enemies() -> Array:
 	return combat.wave.living_enemies()
 
+func can_summon_rat(caster: Node3D, limit: int) -> bool:
+	return combat.wave.can_summon(caster, limit)
+
+func summon_rat(caster: Node3D, profile: Troop, limit: int) -> Node3D:
+	return combat.wave.spawn_summoned(caster, profile, limit)
+
 func enemies_near(position: Vector3, radius: float) -> Array:
 	return combat._index.targets_near(position,radius)
 

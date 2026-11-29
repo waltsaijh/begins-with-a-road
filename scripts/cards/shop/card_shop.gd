@@ -59,7 +59,6 @@ func setup(placement: Node3D, wave: Node) -> void:
 	view.close_requested.connect(close_shop)
 	view.purchase_requested.connect(buy)
 	view.reroll_requested.connect(reroll)
-	view.get_node("Root/BaseUpgrade").pressed.connect(open_base_upgrades)
 	view.get_node("BaseUpgrades").close_requested.connect(close_shop)
 	view.get_node("BaseUpgrades").upgrade_requested.connect(upgrade_base)
 	view.base_click_handler = try_open_from_world
@@ -184,18 +183,16 @@ func open_shop() -> void:
 	if not can_open(): return
 	_refresh_upgrades()
 	_placement.set_shop_open(true)
+	var goal := _placement.get_node_or_null("../Goal") as Node3D
+	view.set_deal_source(goal)
 	view.set_open(true)
+	if goal != null and _placement.commander_enabled and not purchase_rule.is_valid():
+		view.get_node("BaseUpgrades").open_for(goal)
 	if is_instance_valid(_wave.controls): _wave.controls.visible = false
 
 func open_base_upgrades() -> void:
-	if not can_open() or not _placement.commander_enabled or purchase_rule.is_valid(): return
+	if not _placement.commander_enabled or purchase_rule.is_valid(): return
 	open_shop()
-	var goal := _placement.get_node_or_null("../Goal") as Node3D
-	if goal == null:
-		close_shop()
-		return
-	view.get_node("BaseUpgrades").open_for(goal)
-	view.get_node("Root").hide()
 
 func can_open() -> bool:
 	return available and not _placement.pause_locked and not _placement.entry_selection_active and not _placement._wave_start_pending and not get_tree().paused and not ScreenTransition.active and not (_wave != null and _wave.active)
@@ -220,8 +217,7 @@ func try_open_from_world(camera: Camera3D, point: Vector2) -> bool:
 	if _wave != null and Picker.pick(camera,point,_placement.towers,_wave.visuals) != null: return false
 	_record_base_click(goal)
 	if view.opened or not can_open(): return true
-	if _placement.commander_enabled and not purchase_rule.is_valid(): open_base_upgrades()
-	else: open_shop()
+	open_shop()
 	return view.opened
 
 func _record_base_click(goal: Node3D) -> void:
@@ -241,7 +237,7 @@ func close_shop() -> void:
 	if is_instance_valid(_wave.controls): _wave.controls.visible = true
 
 func buy(index: int) -> bool:
-	if _placement.pause_locked or _placement.entry_selection_active or get_tree().paused or not available or not view.opened or view.get_node("BaseUpgrades").visible or _wave.active or index < 0 or index >= offers.size() or sold[index] != 0 or offers[index] == null:
+	if _placement.pause_locked or _placement.entry_selection_active or get_tree().paused or not available or not view.opened or _wave.active or index < 0 or index >= offers.size() or sold[index] != 0 or offers[index] == null:
 		return false
 	if purchase_rule.is_valid() and not purchase_rule.call(offers[index]): return false
 	if coins < prices[index]:
@@ -273,7 +269,7 @@ func current_reroll_price() -> int:
 	return 0 if loyalty_free_ready() else maxi(0,reroll_price)
 
 func reroll() -> bool:
-	if _reroll_in_progress or _placement.pause_locked or _placement.entry_selection_active or get_tree().paused or not available or not view.opened or view.get_node("BaseUpgrades").visible or _wave.active or view.rerolling:
+	if _reroll_in_progress or _placement.pause_locked or _placement.entry_selection_active or get_tree().paused or not available or not view.opened or _wave.active or view.rerolling:
 		return false
 	if reroll_rule.is_valid() and not reroll_rule.call(): return false
 	var cost := current_reroll_price()
@@ -297,27 +293,19 @@ func reroll() -> bool:
 	return true
 
 func _refresh_upgrades() -> void:
-	var upgrade: Button = view.get_node("Root/BaseUpgrade")
-	upgrade.visible = _placement.commander_enabled and not purchase_rule.is_valid()
-	var notice: Label = view.get_node("Entry/UpgradeNotice")
-	notice.visible = false
-	if not upgrade.visible: return
+	if not _placement.commander_enabled or purchase_rule.is_valid(): return
 	var level: int = _placement.base_level
 	const Catalog = preload("res://scripts/cards/definitions/base_upgrades.gd")
 	var counts := Catalog.counts(_placement.towers)
 	var count := int(counts.values().reduce(func(a,b): return a+b, 0))
 	var ready_to_upgrade: bool = _placement.milestone_counts.has(level)
-	notice.visible = ready_to_upgrade
-	var progress: String = tr("spell.base_max") if level == 4 else tr("spell.base_upgrade").format({"level":level,"count":count,"need":level*5})
-	if ready_to_upgrade: progress = tr("spell.base_level").format({"level":level})
-	var hint: String = "" if level == 4 or ready_to_upgrade else tr("spell.base_threshold").format({"need":level*5})
 	var options: Array[Dictionary] = []
 	if ready_to_upgrade:
 		for id: String in Catalog.TIERS[level-1]:
 			if not Catalog.eligible(id,_placement.milestone_counts[level]): continue
 			var spell: CommanderSpell = Catalog.SPELLS.get(id,preload("res://assets/data/spells/shot.tres"))
 			options.append({"id":id,"title":tr("upgrade."+id),"detail":Catalog.description(id,_placement.starting_spell),"icon":spell.icon,"color":spell.accent_color})
-	view.get_node("BaseUpgrades").set_options(options,progress,hint)
+	view.get_node("BaseUpgrades").set_options(options,level,count,ready_to_upgrade)
 
 func _refresh(insert_offers := false) -> void:
 	view.show_offers(offers, prices, sold, coins, current_reroll_price(), insert_offers)

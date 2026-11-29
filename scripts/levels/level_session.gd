@@ -186,7 +186,8 @@ func _on_balance_changed(coins: int) -> void:
 func _on_enemy_killed(enemy: Node3D) -> void:
 	if finished or is_queued_for_deletion(): return
 	total_kills += 1
-	get_node("CardPlacement/Shop").grant_gold(1, "enemy_kill", _wave.visuals.death_position(enemy))
+	if enemy.kill_gold > 0:
+		get_node("CardPlacement/Shop").grant_gold(enemy.kill_gold, "enemy_kill", _wave.visuals.death_position(enemy))
 
 ## Generic transition contract; reports completed work, never an estimated time.
 func prepare_for_play(report: Callable) -> int:

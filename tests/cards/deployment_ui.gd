@@ -51,9 +51,10 @@ func run() -> void:
 	var hud: Node = session.get_node("LevelHUD")
 	settle()
 	check(shop.available and not view.opened and not view.get_node("Root").is_visible_in_tree(),"Preparation has no large shop deck")
-	check(view.entry.is_visible_in_tree() and view.entry.size.x <= 38,"Small shop entry is available in the HUD")
-	check(absf(view.entry.get_global_rect().get_center().y-hud.pause_button.get_global_rect().get_center().y) < 1,"Supply entry aligns vertically with existing actions")
-	check(view.entry.get_global_rect().position.x >= hud.pause_button.get_global_rect().end.x,"Shop entry follows existing actions without moving speed/pause")
+	check(not view.has_node("Entry") and not view.has_node("Root/BaseUpgrade"),"Shop has no HUD entry or redundant upgrade button")
+	var camera: Camera3D = session.get_node("Camera3D")
+	var goal: Node3D = session.get_node("Goal")
+	var point := camera.unproject_position(goal.global_position+Vector3.UP*0.5)
 	var speed_position: Vector2 = hud.speed_button.global_position
 	var pause_position: Vector2 = hud.pause_button.global_position
 	var timeline_position: Vector2 = session.timeline.global_position
@@ -75,18 +76,27 @@ func run() -> void:
 	for hand_card in cards.hand.views:
 		check(hand_card.get_node("Visuals/Accent").self_modulate.a < 0.8,"Hand module has a subdued outline")
 	await capture("closed_zh")
-	await click(view.entry.get_global_rect().get_center())
+	await click(point)
 	settle()
-	check(view.opened and cards.input_suspended and view.get_node("Root").is_visible_in_tree(),"HUD button opens the existing four-offer shop")
+	check(view.opened and cards.input_suspended and view.get_node("Root").is_visible_in_tree(),"Base click opens the existing four-offer shop")
 	check(shop.offers.size() == 4 and view.slots.size() == 5,"Offer and reroll structure is unchanged")
+	var shop_bounds := Rect2()
+	for i in view.slots.size():
+		var slot: Control = view.slots[i]
+		var transform := slot.get_global_transform_with_canvas()
+		for corner: Vector2 in [Vector2.ZERO,Vector2(slot.size.x,0),slot.size,Vector2(0,slot.size.y)]:
+			var vertex := transform*corner
+			if i == 0 and corner == Vector2.ZERO: shop_bounds = Rect2(vertex,Vector2.ZERO)
+			else: shop_bounds = shop_bounds.expand(vertex)
+		check(absf(rad_to_deg(slot.rotation)) <= 1.51,"Shop has only a slight fan angle")
+	var screen_size := get_viewport().get_visible_rect().size
+	print("SHOP_CORNER_BOUNDS ",shop_bounds," screen=",screen_size)
+	check(screen_size.x-shop_bounds.end.x <= 9 and screen_size.y-shop_bounds.end.y <= 14 and Rect2(Vector2.ZERO,screen_size).encloses(shop_bounds),"Shop fits close to the lower-right corner without clipped cards")
 	await capture("open_zh")
-	await click(view.entry.get_global_rect().get_center())
+	await click(Vector2(12,180))
 	settle()
-	check(not view.opened and not cards.input_suspended and not view.get_node("Root").visible,"HUD button closes without restoring a deck")
+	check(not view.opened and not cards.input_suspended and not view.get_node("Root").visible,"Empty-space click closes without restoring a deck")
 	check(hud.speed_button.global_position == speed_position and hud.pause_button.global_position == pause_position and session.timeline.global_position == timeline_position,"Shop toggling preserves HUD anchors")
-	var camera: Camera3D = session.get_node("Camera3D")
-	var goal: Node3D = session.get_node("Goal")
-	var point := camera.unproject_position(goal.global_position+Vector3.UP*0.5)
 	check(is_finite(Picker.hit_distance(camera.project_ray_origin(point),camera.project_ray_normal(point),Picker.mesh_parts(goal))),"Base click targets the visible model")
 	var original_focus: Vector3 = camera.focus
 	await move(point)
@@ -100,7 +110,7 @@ func run() -> void:
 	point = camera.unproject_position(goal.global_position+Vector3.UP*0.5)
 	await click(point)
 	settle()
-	check(view.opened and view.get_node("BaseUpgrades").visible and not view.get_node("Root").visible,"Clicking the base opens its upgrade coins")
+	check(view.opened and view.get_node("BaseUpgrades").visible and view.get_node("Root").visible,"Clicking the base opens the shop and its upgrade coins")
 	var escape := InputEventKey.new()
 	escape.keycode = KEY_ESCAPE
 	escape.pressed = true
@@ -115,11 +125,11 @@ func run() -> void:
 	check(not view.opened and cards.selected == 0 and cards.cards.size() == inventory,"Held-card placement has priority over base shopping")
 	cards.select_card(-1)
 	hud.set_paused(true)
-	check(not view.entry.visible and not shop.try_open_from_world(camera,point),"Pause hides the entry and blocks world opening")
+	check(not shop.try_open_from_world(camera,point),"Pause blocks base shopping")
 	hud.set_paused(false)
 	await get_tree().create_timer(0.4).timeout
 	cards.set_entry_selection(true)
-	check(not view.entry.is_visible_in_tree() and not shop.try_open_from_world(camera,point),"Entrance/relic/event lock blocks both shop entrances")
+	check(not shop.try_open_from_world(camera,point),"Entrance/relic/event lock blocks base shopping")
 	cards.set_entry_selection(false)
 	# A visible unit over the base keeps unit inspection priority.
 	var towers: Node = session.get_node("TowerMap")
@@ -162,9 +172,9 @@ func run() -> void:
 	TranslationServer.set_locale("en")
 	await frames(8)
 	settle()
-	check(view.entry.get_global_rect().end.x <= 800,"Small entry fits a narrow viewport")
+	point = camera.unproject_position(goal.global_position+Vector3.UP*0.5)
 	await capture("closed_en_800")
-	await click(view.entry.get_global_rect().get_center())
+	await click(point)
 	settle()
 	await capture("open_en_800")
 	shop.close_shop()
@@ -175,12 +185,12 @@ func run() -> void:
 	var wallet: int = shop.coins
 	var deals: int = shop.deals
 	for i in 3:
-		view.entry.pressed.emit()
-		view.entry.pressed.emit()
+		shop.try_open_from_world(camera,camera.unproject_position(goal.global_position+Vector3.UP*0.5))
+		shop.close_shop()
 	settle()
 	check(not view.opened and shop.coins == wallet and shop.deals == deals,"Quick entry toggles neither spend gold nor redeal")
 	session._on_start_requested()
-	check(not view.entry.is_visible_in_tree() and not shop.try_open_from_world(camera,point),"Wave opening hides and blocks the supply entry")
+	check(not shop.try_open_from_world(camera,point),"Wave opening blocks base shopping")
 	session.queue_free()
 	await frames()
 	var result := {"checks":checks,"failures":failures,"rendered":DisplayServer.get_name() != "headless"}

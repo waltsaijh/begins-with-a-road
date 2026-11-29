@@ -1,0 +1,29 @@
+[gd_resource type="Resource" script_class="Troop" format=3]
+
+[ext_resource type="Script" uid="uid://dgcrivy0014vd" path="res://scripts/enemies/troops/troop.gd" id="1"]
+[ext_resource type="Texture2D" uid="uid://c13bkout68eab" path="res://assets/sprites/enemies/heavy.png" id="1_jymb2"]
+[ext_resource type="PackedScene" path="res://assets/models/enemies/elite/elite_heavy.tscn" id="3"]
+[ext_resource type="PackedScene" path="res://assets/models/enemies/elite/elite_heavy_detail.tscn" id="detail"]
+
+[resource]
+script = ExtResource("1")
+ability_text = "帶護盾的重裝步兵，偏好火力密集的路線。"
+ability_text_en = "Shielded heavy infantry. Prefers heavily defended routes."
+body_size = "large"
+tags = Array[StringName]([&"ground", &"armored"])
+troop_name = "elite_heavy"
+name_key = "troop.elite_heavy.name"
+sort_order = 31
+icon = ExtResource("1_jymb2")
+accent_color = Color(0.56, 0.31, 0.39, 1)
+melee_damage = 9.0
+melee_interval = 1.2
+debug_color = Color(0.56, 0.31, 0.39, 1)
+speed_multiplier = 0.45
+max_shield = 200.0
+score_threshold = 20.0
+path_base_cost = -0.25
+threat_weight = -1.0
+model = ExtResource("3")
+detail_model = ExtResource("detail")
+max_health = 400.0

@@ -1,0 +1,26 @@
+[gd_resource type="Resource" script_class="Troop" format=3 uid="uid://drtekmu3oywbs"]
+
+[ext_resource type="Script" uid="uid://dgcrivy0014vd" path="res://scripts/enemies/troops/troop.gd" id="1"]
+[ext_resource type="Texture2D" uid="uid://cdbj6gerftwyu" path="res://assets/sprites/effects/agile.png" id="2_plckh"]
+[ext_resource type="Script" uid="uid://6lmw73mlflxf" path="res://scripts/enemies/abilities/enemy_ability.gd" id="ability"]
+[ext_resource type="Texture2D" uid="uid://d0qalns4s2qkk" path="res://assets/sprites/enemies/horn_player.svg" id="icon"]
+[ext_resource type="PackedScene" path="res://assets/models/enemies/elite/horn_player.tscn" id="model"]
+[ext_resource type="Script" uid="uid://lc6gx8loknkr" path="res://scripts/enemies/abilities/horn_ability.gd" id="skill"]
+
+[sub_resource type="Resource" id="Skill"]
+script = ExtResource("skill")
+
+[resource]
+script = ExtResource("1")
+abilities = Array[ExtResource("ability")]([SubResource("Skill")])
+tags = Array[StringName]([&"ground", &"support"])
+troop_name = "horn_player"
+name_key = "troop.horn_player.name"
+sort_order = 33
+icon = ExtResource("icon")
+accent_color = Color(0.72, 0.56, 0.27, 1)
+melee_damage = 3.0
+max_health = 200.0
+speed_multiplier = 0.85
+route_selection = 0
+model = ExtResource("model")

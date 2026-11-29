@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="Troop" format=3]
+
+[ext_resource type="Script" uid="uid://dgcrivy0014vd" path="res://scripts/enemies/troops/troop.gd" id="1"]
+[ext_resource type="Texture2D" uid="uid://b2l13a2jxbna3" path="res://assets/sprites/enemies/soldier.png" id="1_87ixf"]
+[ext_resource type="PackedScene" path="res://assets/models/enemies/elite/elite_soldier.tscn" id="3"]
+[ext_resource type="PackedScene" path="res://assets/models/enemies/elite/elite_soldier_detail.tscn" id="detail"]
+
+[resource]
+script = ExtResource("1")
+ability_text = "精銳步兵，擁有更高生命；其餘戰鬥與路線規則與士兵相同。"
+ability_text_en = "Veteran infantry with increased health; otherwise behaves like a Soldier."
+troop_name = "elite_soldier"
+name_key = "troop.elite_soldier.name"
+sort_order = 30
+icon = ExtResource("1_87ixf")
+melee_damage = 5.0
+route_selection = 0
+model = ExtResource("3")
+detail_model = ExtResource("detail")
+head_height = 1.02
+max_health = 200.0
+accent_color = Color(0.27, 0.43, 0.66, 1)
+debug_color = Color(0.27, 0.43, 0.66, 1)

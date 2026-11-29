@@ -25,8 +25,9 @@
 | 正面卡牌 | `cards/components/card_view.tscn` | 背景、外框、捷徑、塔圖示、標題、價格與地塊圖容器 |
 | 卡名、價格、牌背 | `cards/components/card_title.tscn`、`cards/components/card_price.tscn`、`cards/components/card_back.tscn` | 各子節點 |
 | 地塊圖的一格 | `cards/components/card_diagram_cell.tscn` | 根 ColorRect 是道路顏色；`Tower` 是塔格顏色，`Tower/Accent` 是塔色圓點 |
-| 商店與商品槽位 | `cards/card_shop_view.tscn`、`cards/components/shop_slot.tscn` | `Entry` 小型補給按鈕與 `Root/Slots` 商品槽位；關閉時Root隱藏。HAND外觀讀deployment SVG，SHOP沿用原圖 |
+| 商店與商品槽位 | `cards/card_shop_view.tscn`、`cards/components/shop_slot.tscn` | 點基地開啟，`Root/Slots` 為商品槽位；根節點 `fan_angle`／`edge_margin` 調整商店小弧與貼角留白，關閉時 Root 隱藏。HAND外觀讀deployment SVG，SHOP沿用原圖 |
 | 獨立測試地圖的開始按鈕 | `enemies/components/enemy_wave_controls.tscn` | `Root/Start`；正式關卡使用起點對話框 |
+| 新敵人情報視窗 | `enemies/components/enemy_intelligence_detail.tscn` | `Panel` 紙色底、Header、共用圖鑑 Preview、可捲動文字、Footer 切頁；只顯示本批新敵人 |
 | 敵人護盾、技能條與狀態圖示 | `enemies/components/enemy_status_appearance.tscn` | Background／Shield、Skill、Icon 外觀仍由單一範本管理；不再提交 Health 或其他頭頂生命值條 |
 | 敵人狀態顯示層 | `enemies/components/enemy_status_overlay.tscn` | `EnemyStatusOverlay` 的 `icon_gap`；`Appearance` 是外觀範本，遊戲中會隱藏 |
 | F1 vertex 標記 | `navigation/components/vertex_marker.tscn` | Point 的圓點與 ID 的字級／外框／高度；F1 同時顯示目前圖的 vertex 與編號 |
