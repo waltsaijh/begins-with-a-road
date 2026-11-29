@@ -132,9 +132,8 @@ def castle():
     wall_torch(m, root, 'KeepTorch', (.3, .46, .5), 0)
     # the goal crystal crowning the keep
     m.mesh('CrystalHolder', merge(cyl_z(.16, 1.38, 1.45, 8, .01), cone_z(.14, .05, 1.45, 1.55, 8)), 'brass', root)
-    m.mesh('Crystal', merge(cone_z(.13, 0, 1.75, 2.15, 6), move(cone_z(.13, 0, 0, -.2, 6), (0, 0, 1.75))),
-           'crystal', root)
-    m.mesh('CrystalCore', merge(cone_z(.06, 0, 1.8, 2.02, 6)), 'crystal_light', root)
+    # The crystal itself is added by tools/assets/build_endpoints_g.gd as separate
+    # emissive parts (not merged), so the focus-beam relic can light it up.
     pennant(m, root, 'KeepFlag', (-.36, -.36, 1.38), .5, 'flag_sentry')
     return m
 

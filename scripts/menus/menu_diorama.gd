@@ -1,9 +1,9 @@
 extends Node3D
 ## Main-menu backdrop in the Art Slice G look: a small sky island where a winding
-## road runs from the enemy camp to the castle, lined with towers, with
-## enemies marching along it. On first show the tiles rise out of the clouds from the
-## castle outward, the towers drop onto their tiles and the camp is pitched; then the
-## march begins. Display only: no LevelSession, combat or navigation.
+## road runs from the enemy camp to the castle, lined with towers. On first show the
+## tiles rise out of the clouds from the castle outward, the towers drop onto their
+## tiles and the camp is pitched. Marching enemies are optional (show_march). Display
+## only: no LevelSession, combat or navigation.
 
 const Surface = preload("res://scripts/map/tile/appearance/road_surface.gd")
 const BodyVisual = preload("res://scripts/towers/body_visual.gd")
@@ -30,6 +30,8 @@ const MARCH := ["soldier", "soldier", "quickfeet", "heavy", "rook", "bomber", "s
 const MARCH_SPEED := 0.85
 const MARCH_GAP := 1.9
 @export var play_opening := true
+## Enemies marching from the camp to the castle (off: the island stays quiet).
+@export var show_march := false
 ## Backdrop time of day: noon -> dusk -> night -> morning, holding each, blending between.
 @export var cycle_time := true
 const CYCLE := [["noon", 9.0], ["dusk", 7.0], ["night", 10.0], ["morning", 7.0]]
@@ -202,7 +204,7 @@ func _process(delta: float) -> void:
 	if cycle_time: _advance_sky(delta)
 	_age += delta
 	if _age < _opening_length()+1.0 or not _opening_done: _pose_opening()
-	if _opening_done: _march(delta)
+	if _opening_done and show_march: _march(delta)
 
 # ------------------------------------------------------------------ march
 func _march(delta: float) -> void:
@@ -320,7 +322,10 @@ func _weight(id: String, index: int, blend: float) -> float:
 	return w
 
 ## The menu's dark-teal text turns light as the sky darkens, so it stays readable.
+var _last_tint := -1.0
 func _tint_menu_text(dark: float) -> void:
+	if is_equal_approx(dark, _last_tint): return
+	_last_tint = dark
 	var home := get_node_or_null("../../Interface/Home") as Control
 	if home == null: return
 	for control in home.find_children("*", "Control", true, false):
@@ -329,8 +334,8 @@ func _tint_menu_text(dark: float) -> void:
 			var id := "%s/%s" % [control.get_instance_id(), key]
 			if not _text_defaults.has(id): _text_defaults[id] = control.get_theme_color(key)
 			var base: Color = _text_defaults[id]
-			if dark <= 0.001: control.remove_theme_color_override(key)
-			else: control.add_theme_color_override(key, base.lerp(Color(NIGHT_TEXT, base.a), dark))
+			# Back to the captured colour (not remove: scenes may author their own overrides).
+			control.add_theme_color_override(key, base.lerp(Color(NIGHT_TEXT, base.a), dark))
 
 ## Hand the globals back (map selection and levels set their own).
 func _release_sky() -> void:

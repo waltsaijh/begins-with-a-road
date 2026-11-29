@@ -18,10 +18,13 @@
 [ext_resource type="Resource" path="res://assets/data/relics/heavy_bolts.tres" id="heavy_bolts"]
 [ext_resource type="Resource" path="res://assets/data/relics/reinforcements.tres" id="reinforcements"]
 [ext_resource type="Resource" path="res://assets/data/relics/sharpshooter.tres" id="sharpshooter"]
+[ext_resource type="Resource" path="res://assets/data/relics/shockbase.tres" id="shockbase"]
+[ext_resource type="Resource" path="res://assets/data/relics/rebuild.tres" id="rebuild"]
+[ext_resource type="Resource" path="res://assets/data/relics/focus_beam.tres" id="focus_beam"]
 [ext_resource type="Resource" path="res://assets/data/relics/global_haste.tres" id="global_haste"]
 [ext_resource type="Resource" path="res://assets/data/relics/global_damage.tres" id="global_damage"]
 [ext_resource type="Resource" path="res://assets/data/relics/gold.tres" id="gold"]
 [ext_resource type="Resource" path="res://assets/data/relics/reroll_discount.tres" id="reroll_discount"]
 [resource]
 script = ExtResource("script")
-entries = Array[ExtResource("definition")]([ExtResource("frost_ray"), ExtResource("fuel_supply"), ExtResource("small_fry"), ExtResource("air_strike"), ExtResource("explosive_shell"), ExtResource("assembled_cannon"), ExtResource("departure"), ExtResource("rapid_fire"), ExtResource("crew_concentration"), ExtResource("hunting"), ExtResource("protagonist"), ExtResource("support_attack"), ExtResource("powerful_shot"), ExtResource("secret_mission"), ExtResource("heavy_bolts"), ExtResource("reinforcements"), ExtResource("sharpshooter"), ExtResource("global_haste"), ExtResource("global_damage"), ExtResource("gold"), ExtResource("reroll_discount")])
+entries = Array[ExtResource("definition")]([ExtResource("frost_ray"), ExtResource("fuel_supply"), ExtResource("small_fry"), ExtResource("air_strike"), ExtResource("explosive_shell"), ExtResource("assembled_cannon"), ExtResource("departure"), ExtResource("rapid_fire"), ExtResource("crew_concentration"), ExtResource("hunting"), ExtResource("protagonist"), ExtResource("support_attack"), ExtResource("powerful_shot"), ExtResource("secret_mission"), ExtResource("heavy_bolts"), ExtResource("reinforcements"), ExtResource("sharpshooter"), ExtResource("global_haste"), ExtResource("global_damage"), ExtResource("gold"), ExtResource("reroll_discount"), ExtResource("shockbase"), ExtResource("rebuild"), ExtResource("focus_beam")])

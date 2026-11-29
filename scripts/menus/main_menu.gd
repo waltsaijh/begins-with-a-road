@@ -98,8 +98,8 @@ func tint_text(root: Control, amount: float) -> void:
 			var id := "%s/%s" % [control.get_instance_id(), key]
 			if not _text_defaults.has(id): _text_defaults[id] = control.get_theme_color(key)
 			var base: Color = _text_defaults[id]
-			if amount <= 0.001: control.remove_theme_color_override(key)
-			else: control.add_theme_color_override(key, base.lerp(Color(NIGHT_TEXT, base.a), amount))
+			# Back to the captured colour (not remove: scenes may author their own overrides).
+			control.add_theme_color_override(key, base.lerp(Color(NIGHT_TEXT, base.a), amount))
 
 func _show_time_of_day(preset: TimeOfDayPreset) -> void:
 	var sun := $Stage/Sun as DirectionalLight3D

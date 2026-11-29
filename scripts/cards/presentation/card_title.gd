@@ -1,8 +1,8 @@
 @tool
 extends Control
 ## Keep the two name parts together when inline, or right-align both stacked lines.
-var _prefix := "轉角"
-var _tower := "哨塔"
+var _prefix := "tile_preset.corner"
+var _tower := "tower.sentry.name"
 var _english := false
 var _shop := false
 

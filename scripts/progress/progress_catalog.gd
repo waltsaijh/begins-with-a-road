@@ -89,7 +89,7 @@ static func _relic_entry(relic: RelicDefinition) -> Dictionary:
 	var entry := {"id": String(relic.id), "name": TranslationServer.translate(relic.name_key), "icon": relic.icon, "tile": Color.TRANSPARENT,
 		"usage": relic.usage_text(), "usage_color": relic.icon_color(),
 		"description": relic.localized_description(), "stats": stats, "traits": PackedStringArray()}
-	if relic.tower != null: entry.tint = relic.icon_color()
+	if relic.masked_icon(): entry.tint = relic.icon_color()
 	return entry
 
 static func _stat(key: String, value: float) -> String:

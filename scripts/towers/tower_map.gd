@@ -12,7 +12,11 @@ var map: GridMap
 var placement: Node3D
 var towers := {}
 ## Anchor -> tower and occupied cell -> tower remain separate for larger towers.
+## Terrain mountains also live here (cell -> TerrainMountain node), so every
+## occupancy check treats them like a pre-built tower; read values with `as DefenseTower`.
 var occupied := {}
+## Cell -> TerrainMountain; a subset of occupied that is never a DefenseTower.
+var obstacles := {}
 var special_occupied := {}
 var _settings := {}
 var last_error := ""
@@ -92,6 +96,13 @@ func _unhandled_input(event: InputEvent) -> void:
 		else:
 			place_tower(cell)
 		get_viewport().set_input_as_handled()
+
+## Level start: a terrain mountain blocks its cells like a pre-built tower.
+func add_obstacle(node: Node3D, cells: Array) -> void:
+	for pos: Vector2i in cells:
+		obstacles[pos] = node
+		occupied[pos] = node
+	if controller != null: controller.set_blocked_cells(occupied)
 
 func _feedback(message: String) -> void:
 	last_error = message
@@ -187,14 +198,14 @@ func card_ground(card: BuildCard, anchor: Vector2i, turns: int) -> Array[Vector2
 
 func upgrade_target(cell: Vector3i, card: BuildCard = null) -> DefenseTower:
 	if card != null and card.special != null: return null
-	var target: DefenseTower = occupied.get(Vector2i(cell.x, cell.z)) if cell.y == 0 else null
+	var target := occupied.get(Vector2i(cell.x, cell.z)) as DefenseTower if cell.y == 0 else null
 	if target != null and card != null and card.tower != target.definition: return null
 	return target
 
 func upgrade_error(card: BuildCard, tower: DefenseTower) -> String:
-	if card.tower != tower.definition: return "需要同種類防禦塔卡牌"
+	if card.tower != tower.definition: return tr("tower.upgrade.wrong_tower")
 	var cards := get_node_or_null("../CardPlacement")
-	if cards != null and cards.input_suspended: return "目前不能升級"
+	if cards != null and cards.input_suspended: return tr("tower.upgrade.locked")
 	return tower.upgrade_error()
 
 func _validate(footprint: Array[Vector2i], additions: Dictionary) -> String:
@@ -209,6 +220,7 @@ func _validate(footprint: Array[Vector2i], additions: Dictionary) -> String:
 		if absi(pos.x) >= 32767 or absi(pos.y) >= 32767:
 			return "超出可建造範圍"
 		var item := map.get_cell_item(Vector3i(pos.x, 0, pos.y))
+		if obstacles.has(pos): return "卡片範圍被山擋住"
 		if item == 0 or blocked_occupancy().has(pos):
 			return "卡片範圍與障礙物或防禦塔重疊"
 		if pos in terminals:
@@ -224,6 +236,7 @@ func _validate(footprint: Array[Vector2i], additions: Dictionary) -> String:
 			return "超出可建造範圍"
 		if map.get_cell_item(Vector3i(pos.x, 0, pos.y)) <= 0 and not additions.has(pos):
 			return "防禦塔必須完整放在地塊上"
+		if obstacles.has(pos): return "此處被山擋住"
 		if blocked_occupancy().has(pos):
 			return "此處已被防禦塔占用"
 		if pos in terminals:
@@ -297,7 +310,7 @@ func _on_tower_died(tower: Node3D) -> void:
 
 func remove_tower(cell: Vector3i) -> bool:
 	var at := Vector2i(cell.x, cell.z)
-	if cell.y != 0 or not occupied.has(at):
+	if cell.y != 0 or not occupied.get(at) is DefenseTower:
 		return false
 	var tower: DefenseTower = occupied[at]
 	at = tower.grid_cell
@@ -386,12 +399,12 @@ func construction_plan(entries: Array, require_connected := true) -> Dictionary:
 			upgrades[existing] = int(upgrades.get(existing,0))+1
 			var next_level: int = existing.level+int(upgrades[existing])
 			if not existing.unlimited_levels and next_level > card.tower.growth.max_level:
-				failure.error = "預擺升級超過最高等級"
+				failure.error = tr("tower.upgrade.batch_max")
 				return failure
 			for value: float in existing.growth_values(next_level):
-				if not is_finite(value) or value <= 0: failure.error = "升級數值超出可表示範圍"
+				if not is_finite(value) or value <= 0: failure.error = tr("tower.upgrade.growth_overflow")
 			for value: float in existing.effective_values(next_level).values():
-				if not is_finite(value) or value < 0: failure.error = "升級數值超出可表示範圍"
+				if not is_finite(value) or value < 0: failure.error = tr("tower.upgrade.growth_overflow")
 			if not failure.error.is_empty(): return failure
 			continue
 		if not card.allows_rotation(turns):
@@ -408,6 +421,7 @@ func construction_plan(entries: Array, require_connected := true) -> Dictionary:
 		for pos in clipped_ground:
 			if absi(pos.x) >= 32767 or absi(pos.y) >= 32767: failure.error = "超出可建造範圍"
 			elif pos in terminals: failure.error = "地塊不能覆蓋起點或終點"
+			elif obstacles.has(pos): failure.error = "地塊被山擋住"
 			elif castle_cells().has(pos): failure.error = "城堡範圍內不能建造"
 			elif blocked_occupancy().has(pos) or map.get_cell_item(Vector3i(pos.x,0,pos.y)) == 0: failure.error = "地塊與已建防禦塔或石地重疊"
 			elif traffic != null and traffic.occupied.has(pos): failure.error = "地塊不能覆蓋輔助設施"
@@ -424,7 +438,8 @@ func construction_plan(entries: Array, require_connected := true) -> Dictionary:
 			if not pos in clipped_ground: continue
 			ports[pos] = int(ports.get(pos,0)) | int(card.road_ports(anchor,turns)[pos])
 		for pos in footprint:
-			if base_reserved_cells().has(pos): failure.error = "不能占用基地範圍"
+			if obstacles.has(pos): failure.error = "防禦塔被山擋住"
+			elif base_reserved_cells().has(pos): failure.error = "不能占用基地範圍"
 			elif proposed.has(pos): failure.error = "預擺防禦塔互相重疊"
 			elif homes.has(pos): failure.error = "不能覆蓋兵營士兵駐點"
 			if not failure.error.is_empty(): return failure

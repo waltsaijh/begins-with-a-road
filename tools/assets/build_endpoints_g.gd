@@ -26,6 +26,31 @@ func merge(parent: Node3D, owner_node: Node) -> void:
 	var mesh := MeshInstance3D.new(); mesh.name = "StaticAssembly"; mesh.mesh = tool.commit()
 	parent.add_child(mesh); mesh.owner = owner_node
 
+## The goal crystal on the keep: a hexagonal prism between two cones, kept as separate
+## primitive meshes sharing one emissive material (scripts/relics/base_relics.gd finds
+## the goal's crystal by that material and turns it white while the focus beam fires).
+func _add_crystal(model: Node3D) -> void:
+	var material := StandardMaterial3D.new()
+	material.resource_name = "cyan"
+	material.vertex_color_use_as_albedo = true
+	material.albedo_color = Color("8fd3db")
+	material.emission_enabled = true
+	material.emission = Color("8fd3db")
+	material.emission_energy_multiplier = 0.25
+	material.metallic_specular = 0.12
+	material.roughness = 0.98
+	var crystal := Node3D.new(); crystal.name = "Crystal"
+	model.add_child(crystal); crystal.owner = model
+	for spec in [["CrystalCyan", 0.12, 0.12, 0.12, 1.8, false], ["ConeCyan", 0.12, 0.0, 0.34, 2.03, false], ["ConeCyan2", 0.12, 0.0, 0.2, 1.64, true]]:
+		var shape := CylinderMesh.new()
+		shape.material = material
+		shape.bottom_radius = spec[1]; shape.top_radius = spec[2]; shape.height = spec[3]
+		shape.radial_segments = 6; shape.rings = 1
+		var part := MeshInstance3D.new(); part.name = spec[0]; part.mesh = shape
+		part.position = Vector3(0, spec[4], 0)
+		if spec[5]: part.rotation.x = PI   # the lower cone points down
+		crystal.add_child(part); part.owner = model
+
 func build() -> void:
 	for kind in ["castle", "camp"]:
 		var source: PackedScene = load(DIR+kind+".glb")
@@ -42,6 +67,7 @@ func build() -> void:
 			var path: String = DIR+"%s_part_%02d.res" % [kind, index]
 			assert(ResourceSaver.save(mesh.mesh, path) == OK)
 			mesh.mesh = load(path); index += 1
+		if kind == "castle": _add_crystal(model)   # after saving: its parts stay embedded, sharing one material
 		var wrapper := Node3D.new(); wrapper.name = kind.capitalize()
 		wrapper.set_script(Facing)
 		root.remove_child(model); wrapper.add_child(model)

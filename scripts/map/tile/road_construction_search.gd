@@ -14,6 +14,8 @@ static func capture(controller: Node, margin := 8, limit := 12000) -> Dictionary
 	if towers != null:
 		if towers.traffic != null:
 			for cell in towers.traffic.occupied: protected[cell] = true
+		# Terrain mountains stand on empty sky cells; entrance paths must route around them.
+		for cell in towers.obstacles: protected[cell] = true
 		for tower: DefenseTower in towers.towers.values():
 			if tower.deployment != null: protected[tower.garrison_cell()] = true
 		protected.merge(towers.castle_cells())   # the castle's 3x3 around the goal

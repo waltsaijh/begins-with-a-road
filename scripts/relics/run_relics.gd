@@ -6,6 +6,8 @@ signal acquired(relic: RelicDefinition)
 @export var catalog: RelicCatalog = preload("res://assets/data/relics/catalog.tres")
 var tower_map: Node3D
 var held: Dictionary = {}
+## One-shot relics already used this run (e.g. focus_beam); still held.
+var spent: Dictionary = {}
 var _rng := RandomNumberGenerator.new()
 
 func _ready() -> void:
@@ -27,6 +29,15 @@ func acquire(relic: RelicDefinition) -> bool:
 	acquired.emit(relic)
 	return true
 
+func spend(id: StringName) -> bool:
+	if not held.has(id) or spent.has(id): return false
+	spent[id] = true
+	changed.emit()
+	return true
+
+func stacks(id: StringName) -> int:
+	return int(held.get(id, 0))
+
 func effects_for(definition: TowerDefinition) -> Dictionary:
 	var result := {}
 	for id: StringName in held:
@@ -40,7 +51,9 @@ func remove(relic: RelicDefinition) -> bool:
 	if relic == null or not catalog.entries.has(relic): return false
 	var count := int(held.get(relic.id,0))
 	if count <= 0: return false
-	if count == 1: held.erase(relic.id)
+	if count == 1:
+		held.erase(relic.id)
+		spent.erase(relic.id)
 	else: held[relic.id] = count-1
 	# Already resolved hits and instant gold are history; future attacks use the
 	# refreshed effects. The manual playground is the only UI exposing removal.
