@@ -4,6 +4,17 @@ extends Marker3D
 ## Scene-authored endpoint. Editor snapping never moves a runtime marker.
 enum Role { START, GOAL }
 @export var role: Role = Role.START
+## Build reservation only. The center remains the navigation endpoint.
+@export_range(1, 7, 2) var footprint_width := 1
+
+func reserved_cells(map: GridMap) -> Dictionary:
+	var cell := map.local_to_map(map.to_local(global_position))
+	var result := {}
+	var radius := floori(float(footprint_width)/2.0)
+	for x in range(-radius,radius+1):
+		for z in range(-radius,radius+1): result[Vector2i(cell.x+x,cell.z+z)] = true
+	return result
+
 @export var snap_to_grid := true:
 	set(value):
 		snap_to_grid = value

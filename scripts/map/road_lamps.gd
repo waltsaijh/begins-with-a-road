@@ -58,10 +58,10 @@ func _lamp(at: Vector3, _inward: Vector3) -> void:
 	light.light_color = LAMP_COLOR; light.light_energy = 1.15; light.omni_range = 1.1
 	light.shadow_enabled = false; light.position = head+Vector3.UP*.06
 	lamp.add_child(light)
-	var flicker := light.create_tween().set_loops()
+	var flicker := light.create_tween().set_loops().set_speed_scale(0.4)
 	flicker.tween_property(light, "light_energy", 0.9, .17+randf()*.08).set_trans(Tween.TRANS_SINE)
 	flicker.tween_property(light, "light_energy", 1.3, .21+randf()*.08).set_trans(Tween.TRANS_SINE)
-	var dance := lamp.get_child(4).create_tween().set_loops()   # flame tip sways
+	var dance := lamp.get_child(4).create_tween().set_loops().set_speed_scale(0.4)   # flame tip sways
 	dance.tween_property(lamp.get_child(4), "scale", Vector3(0.85, 1.25, 0.85), .2+randf()*.1)
 	dance.tween_property(lamp.get_child(4), "scale", Vector3(1.1, 0.85, 1.1), .24+randf()*.1)
 

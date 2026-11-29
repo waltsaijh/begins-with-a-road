@@ -722,44 +722,44 @@ spell.base_threshold,Options lock when you first reach {need} towers.,首次達�
 spell.base_page,Base upgrades,基地升級
 spell.base_max,Base Lv.4,基地 Lv.4
 upgrade.heavy,Heavy Artillery,重火力防線
-upgrade.heavy.detail,2 mortar/crossfire | Replace Shot with Heavy Shell,迫擊砲＋交叉火力 ≥ 2｜每波以重砲取代射擊
+upgrade.heavy.detail,"From next wave: 1 Heavy Shell every wave instead of Shot. Deals {damage} damage in a {radius}-tile radius.","下波起，每波獲得 1 張重砲，取代射擊。半徑 {radius} 格內造成 {damage} 傷害。"
 spell.cannon.name,Heavy Shell,重砲
 upgrade.wizard,Wizard Tower,巫師之塔
-upgrade.wizard.detail,5 tower types | Extra lightning and 1s stun,5 種塔｜每波加發閃電，癱瘓 1 秒
+upgrade.wizard.detail,"From next wave: 1 extra Lightning Strike every wave. Deals {damage} damage and stuns enemies for 1s in a {radius}-tile radius.","下波起，每波額外獲得 1 張閃電打擊。半徑 {radius} 格內造成 {damage} 傷害，並癱瘓敵人 1 秒。"
 spell.lightning.name,Lightning Strike,閃電打擊
 upgrade.marksman,Marksman Lodge,神射手之家
-upgrade.marksman.detail,4 ballistas/sentries | Two 90-damage Shots per wave,弩砲＋哨塔 ≥ 4｜每波 2 張射擊，各 90 傷害
+upgrade.marksman.detail,"From next wave: 2 Shots every wave. Each deals {damage} damage in a {radius}-tile radius.","下波起，每波獲得 2 張射擊。每張在半徑 {radius} 格內造成 {damage} 傷害。"
 upgrade.station,Frontline Depot,前線兵站
-upgrade.station.detail,2 barracks | Extra Reinforcements each wave,兵營 ≥ 2｜每波加發援軍，召喚 2 名士兵
+upgrade.station.detail,"From next wave: 1 extra Reinforcements every wave. Summons 2 temporary soldiers on a road until wave end.","下波起，每波額外獲得 1 張援軍。在道路上召喚 2 名臨時士兵，波次結束後消失。"
 spell.reinforce.name,Reinforcements,援軍
 upgrade.supply,Emergency Supply,緊急補給
-upgrade.supply.detail,Any build | Extra 60-damage Covering Fire,通用｜每波加發援護射擊，60 傷害
+upgrade.supply.detail,"From next wave: 1 extra Covering Fire every wave. Deals {damage} damage in a {radius}-tile radius.","下波起，每波額外獲得 1 張援護射擊。半徑 {radius} 格內造成 {damage} 傷害。"
 spell.support.name,Covering Fire,援護射擊
 upgrade.mixed,Mixed Battery,交錯砲陣
-upgrade.mixed.detail,2 mortars and 2 crossfires | Extra delayed shell,迫擊砲及交叉火力各 ≥ 2｜加發延時砲擊
+upgrade.mixed.detail,"From next wave: 1 extra Delayed Shell every wave. After 0.8s deals {damage} damage in a {radius}-tile radius.","下波起，每波額外獲得 1 張延時砲擊。0.8 秒後，對半徑 {radius} 格內敵人造成 {damage} 傷害。"
 spell.delayed.name,Delayed Shell,延時砲擊
 upgrade.flank,Flank Air Defense,側翼防空
-upgrade.flank.detail,2 broadsides + 2 sentries/ballistas | Extra all-target volley,舷炮 ≥ 2、哨塔＋弩砲 ≥ 2｜加發對空地齊射
+upgrade.flank.detail,"From next wave: 1 extra Volley every wave. Deals {damage} damage to ground and flying enemies in a {radius}-tile radius.","下波起，每波額外獲得 1 張齊射。對半徑 {radius} 格內地面與空中敵人造成 {damage} 傷害。"
 spell.volley.name,Volley,齊射
 upgrade.garrison,Garrison Relief,接力防守
-upgrade.garrison.detail,3 barracks | Extra Hold Fast for soldier shields,兵營 ≥ 3｜加發固守，守軍獲得護盾
+upgrade.garrison.detail,"From next wave: 1 extra Hold Fast every wave. Select a barracks: soldiers from barracks within {radius} tiles gain 30 shield for 6s. Excludes temporary soldiers.","下波起，每波額外獲得 1 張固守命令。選擇兵營，距其 {radius} 格內兵營的守軍獲得 30 護盾，持續 6 秒；不含臨時士兵。"
 spell.fortify.name,Hold Fast,固守命令
 upgrade.united,Joint Command,聯合施法
-upgrade.united.detail,5 types with 3 pairs | Extra area slow,5 種塔、其中 3 種各 ≥ 2｜加發範圍減速
+upgrade.united.detail,"From next wave: 1 extra Bind every wave. Slows enemies by 30% for 3s in a {radius}-tile radius.","下波起，每波額外獲得 1 張束縛。半徑 {radius} 格內敵人減速 30%，持續 3 秒。"
 spell.bind.name,Bind,束縛
 upgrade.response,Rapid Response,快速應變
-upgrade.response.detail,Any build | Extra Reinforcements each wave,通用｜每波加發援軍，召喚 2 名士兵
+upgrade.response.detail,"From next wave: 1 extra Reinforcements every wave. Summons 2 temporary soldiers on a road until wave end.","下波起，每波額外獲得 1 張援軍。在道路上召喚 2 名臨時士兵，波次結束後消失。"
 upgrade.double,Twin Barrage,雙區轟擊
-upgrade.double.detail,6 mortar/crossfire with 2 each | One twin barrage,迫擊砲＋交叉火力 ≥ 6、各 ≥ 2｜一次雙區轟擊
+upgrade.double.detail,"Immediately receive 1 Twin Barrage. Once only; no cards each wave. Select two areas: each takes {damage} damage in a {radius}-tile radius.","立即獲得 1 張雙區轟擊，僅此一次，之後不按波次發放。指定兩個區域，各在半徑 {radius} 格內造成 {damage} 傷害。"
 spell.double.name,Twin Barrage,雙區轟擊
 upgrade.rally,Battle Stations,全線備戰
-upgrade.rally.detail,6 types | One area cleanse and 4s immunity,6 種塔｜一次區域解癱，免疫 4 秒
+upgrade.rally.detail,"Immediately receive 1 Battle Stations. Once only; no cards each wave. Clears tower disables in a {radius}-tile radius and grants disable immunity for 4s.","立即獲得 1 張全線備戰，僅此一次，之後不按波次發放。解除半徑 {radius} 格內防禦塔的癱瘓，並免疫癱瘓 4 秒。"
 spell.rally.name,Battle Stations,全線備戰
 upgrade.snipe,Sharpshooter,定點狙擊
-upgrade.snipe.detail,7 sentries/ballistas with 2 each | One 400-damage snipe,哨塔＋弩砲 ≥ 7、各 ≥ 2｜一次單體 400 傷害
+upgrade.snipe.detail,"Immediately receive 1 Snipe. Once only; no cards each wave. Deals {damage} damage to the enemy nearest the target point within {radius} tiles.","立即獲得 1 張定點狙擊，僅此一次，之後不按波次發放。對落點半徑 {radius} 格內最近的一名敵人造成 {damage} 傷害。"
 spell.snipe.name,Snipe,定點狙擊
 upgrade.last,Last Stand,最後防線
-upgrade.last.detail,Any build | One 2s area stun,通用｜一次區域癱瘓 2 秒
+upgrade.last.detail,"Immediately receive 1 Last Stand. Once only; no cards each wave. Stuns enemies in a {radius}-tile radius for 2s.","立即獲得 1 張最後防線，僅此一次，之後不按波次發放。癱瘓半徑 {radius} 格內敵人 2 秒。"
 spell.last.name,Last Stand,最後防線
 spell.lightning.effect,70 damage · stun 1s,70 傷害 · 癱瘓 1 秒
 spell.reinforce.effect,Summon 2 soldiers until wave end,召喚 2 名士兵至波末
@@ -774,3 +774,15 @@ ui.maps.title.highroad,Noon Highroad,正午長路
 ui.maps.description.highroad,A long road winds across the noon clouds. Make every bend count.,蜿蜒的長路橫越正午雲海，善用每一個轉角。
 ui.maps.title.lantern_pass,Lantern Pass,燈火隘口
 ui.maps.description.lantern_pass,Two roads meet in the night. Hold the crossing by lantern light.,兩條路在夜裡交會，藉著燈火守住隘口。
+
+spell.base_level,Base Lv.{level},基地 Lv.{level}
+
+placement.reason.route,Keep an open road from every entrance to the base.,不能遮擋唯一道路：每個出生點都必須保留通往基地的道路。
+placement.reason.barracks,Place the barracks on existing ground and keep its soldiers on a valid road.,兵營需要放在已有地塊，並為士兵保留可通行的道路駐點。
+placement.reason.home,The soldiers need a reachable road position.,兵營士兵的駐點必須保留可通行道路。
+placement.reason.overlap,Cannot overlap existing buildings or blocked ground.,不能與已有建築物或障礙地塊重疊。
+placement.reason.endpoint,Keep buildings clear of entrances and the base.,建築物本體不能占用出生點或基地。
+placement.reason.base,Cannot occupy the base area.,不能占用基地範圍。
+placement.reason.outside,Choose a position within the buildable area.,請選擇可建造範圍內的位置。
+placement.reason.ground,The entire building needs supporting ground.,建築物必須完整放在地塊上。
+placement.reason.failed,Cannot place here. Try another position.,此處無法放置，請換個位置。

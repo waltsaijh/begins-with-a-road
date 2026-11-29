@@ -265,9 +265,14 @@ func _show_boss_ground(route: Dictionary) -> void:
 		add_child(_boss_ground)
 		_boss_ground.global_transform = map.global_transform
 	var center: Vector2i = route.center
-	var cells: Array[Vector2i] = [route.connector]
+	var cells: Array[Vector2i] = []
+	cells.assign(route.get("connectors",[route.connector]))
 	for x in range(-1,2):
 		for z in range(-1,2): cells.append(center+Vector2i(x,z))
+	var farthest := 1.0
+	for at in cells: farthest = maxf(farthest,at.distance_to(route.connector))
+	# Even an extended approach must land before the boss finishes descending.
+	var stagger := minf(0.045,0.26/farthest)
 	for at in cells:
 		var cell := Vector3i(at.x,0,at.y)
 		if _boss_tiles.has(at) or map.get_cell_item(cell) >= 0: continue
@@ -279,7 +284,7 @@ func _show_boss_ground(route: Dictionary) -> void:
 		slab.position = rest+Vector3.UP*1.2
 		slab.hide()
 		var drop := slab.create_tween()
-		drop.tween_interval(at.distance_to(route.connector)*0.045)
+		drop.tween_interval(at.distance_to(route.connector)*stagger)
 		drop.tween_callback(slab.show)
 		drop.tween_method(func(t: float): slab.position = rest+Vector3.UP*TileAppearanceConstants.drop_offset(t,1.2),0.0,1.0,0.34)
 

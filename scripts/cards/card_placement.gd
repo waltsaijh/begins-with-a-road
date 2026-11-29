@@ -17,6 +17,7 @@ var construction: Node
 @onready var hand: CanvasLayer = $Hand
 @onready var preview: Node3D = $Preview
 @onready var rotation_hint: Control = $Hints/RotationKeyHint
+@onready var placement_notice := preload("res://scripts/cards/presentation/placement_notice.gd").new()
 var selected := -1
 @export var starting_spell: CommanderSpell = preload("res://assets/data/spells/shot.tres")
 var commander_enabled := false
@@ -27,7 +28,7 @@ var base_level: int:
 	get: return upgrades.size() + 1
 var _first_strike := TileConstants.INVALID_CELL
 var _last_spell_wave := -1
-@onready var _spell_ring := MeshInstance3D.new()
+@onready var _spell_ring := preload("res://scripts/cards/presentation/spell_aim.gd").new()
 var turns := 0
 var _initial_turns := 0
 var _last_cell := TileConstants.INVALID_CELL
@@ -52,11 +53,8 @@ var _hint_cell := TileConstants.INVALID_CELL
 var _mouse_in_viewport := true
 
 func _ready() -> void:
-	var ring := TorusMesh.new()
-	ring.inner_radius = 0.96
-	ring.outer_radius = 1.0
-	ring.material = SolidMaterials.transparent(Color(1.0, 0.69, 0.25, 0.86))
-	_spell_ring.mesh = ring
+	placement_notice.name = "PlacementNotice"
+	$Hints.add_child(placement_notice)
 	add_child(_spell_ring)
 	_spell_ring.hide()
 	var authored := cards.duplicate()
@@ -108,6 +106,7 @@ func preview_traffic_at(card: BuildCard, cell: Vector3i, rotation_steps: int, va
 	set_traffic_candidate(card.traffic.effect_at(Vector2i(cell.x,cell.z),rotation_steps) if valid and card.traffic != null else {})
 
 func select_card(index: int, toggle := true) -> void:
+	placement_notice.clear()
 	if index >= 0 and not _can_use(index):
 		return
 	if is_instance_valid(construction) and index >= 0:
@@ -135,6 +134,8 @@ func select_card(index: int, toggle := true) -> void:
 	_spell_ring.hide()
 	_reset_rotation_hint()
 	_first_strike = TileConstants.INVALID_CELL
+	if is_instance_valid(towers.combat) and is_instance_valid(towers.combat.visuals):
+		towers.combat.visuals.spell_patterns.anchor.clear()
 	_dirty = true
 	hand.show_selection(selected, turns)
 	set_process(selected >= 0)
@@ -184,6 +185,7 @@ func set_pause_locked(value: bool, seconds := 0.35) -> void:
 	hand.set_interaction_enabled(not input_suspended or _can_cast())
 	towers.input_enabled = selected < 0 and not input_suspended and not is_instance_valid(construction)
 	if value:
+		placement_notice.clear()
 		_spell_ring.hide()
 		preview.hide()
 		_reset_rotation_hint()
@@ -308,13 +310,15 @@ func place_selected(cell: Vector3i) -> Node3D:
 	if card.spell != null:
 		if not card.spell.valid_target(towers.combat, cell) or cell == _first_strike:
 			GameAudio.play_effect(&"wrong_placement")
+			hand.views[selected].spell_feedback(false)
 			return null
 		if card.spell.kind == &"double" and _first_strike == TileConstants.INVALID_CELL:
 			_first_strike = cell
-			towers.combat.visuals.add_impact(placement.map.to_global(placement.map.map_to_local(cell)),card.spell.radius,card.spell.accent_color,placement.map)
+			towers.combat.visuals.spell_patterns.set_anchor(placement.map.to_global(placement.map.map_to_local(cell)+Vector3.UP*0.12),card.spell.radius,placement.map)
 			return null
 		var first := _first_strike
 		var index := selected
+		hand.views[index].spell_feedback(true)
 		select_card(-1)
 		if card.quantity > 1:
 			card.quantity -= 1
@@ -331,14 +335,14 @@ func place_selected(cell: Vector3i) -> Node3D:
 		var error: String = construction.validate_candidate(card,cell,turns)
 		if not error.is_empty():
 			construction._result(error)
-			_rejected_placement(card, cell)
+			_rejected_placement(card, cell, error)
 			return null
 		if construction.mode == 2 and card.traffic == null:
 			return construction.stage_selected(cell)
 	var tower: Node3D = towers.place_card(card, cell, turns)
 	if tower == null:
 		_dirty = true
-		_rejected_placement(card, cell)
+		_rejected_placement(card, cell, towers.last_error)
 		return null
 	GameAudio.play_effect(&"placement")
 	var removed := selected
@@ -349,8 +353,10 @@ func place_selected(cell: Vector3i) -> Node3D:
 	card_placed.emit(card,tower,cell,rotation_steps)
 	return tower
 
-func _rejected_placement(card: BuildCard, cell: Vector3i) -> void:
+func _rejected_placement(card: BuildCard, cell: Vector3i, reason: String) -> void:
 	GameAudio.play_effect(&"wrong_placement")
+	var anchor: Vector3 = placement.map.to_global(placement.map.map_to_local(cell)+Vector3.UP*0.3) if cell != TileConstants.INVALID_CELL else Vector3.ZERO
+	placement_notice.present(reason,anchor)
 	if cell == TileConstants.INVALID_CELL or not card.configuration_error().is_empty(): return
 	var target: DefenseTower = towers.upgrade_target(cell,card)
 	if target != null: preview.show_upgrade(placement.map,target,towers.validate_card(card,cell,turns))
@@ -412,10 +418,9 @@ func _process(delta: float) -> void:
 	var cell: Vector3i = pick_card_cell(get_viewport().get_mouse_position())
 	if selected >= 0 and cards[selected].spell != null:
 		var spell := cards[selected].spell
-		var map: GridMap = placement.map
-		_spell_ring.visible = _can_cast() and spell.valid_target(towers.combat, cell) and cell != _first_strike
+		_spell_ring.visible = _can_cast() and cell != TileConstants.INVALID_CELL
 		if _spell_ring.visible:
-			_spell_ring.global_transform = map.global_transform * Transform3D(Basis.from_scale(map.cell_size * spell.radius), map.map_to_local(cell) + Vector3.UP * 0.13)
+			_spell_ring.aim(spell, towers.combat, cell, spell.valid_target(towers.combat, cell) and cell != _first_strike)
 		return
 	if cell == TileConstants.INVALID_CELL:
 		preview.visible = false
