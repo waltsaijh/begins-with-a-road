@@ -2,7 +2,11 @@
 
 時段光源：`godot --path . --script res://tests/levels/time_of_day.gd`（實際渲染；`--headless` 只驗資料）。以 Frontier 套用早上／中午／黃昏／夜晚，驗證 Sun 顏色／強度／角度、複製後的 Environment、雲色全域參數、陰影與預熱 key 不變、離場與交疊換場的雲色還原、頂列沒有底色、夜晚切換淡色文字與圖示、其他時段維持原深色字、中午等於原設定及四時段畫面不同；截圖 `.godot/test-results/levels/time_of_day/`。
 
-底部部署UI：`godot --path . res://tests/cards/deployment_ui.tscn`。檢查淺弧扇形手牌、懸停置頂放大與離開後回位、無常駐商店牌堆、HUD補給按鈕／基地模型點擊、相機拖曳與持牌／單位優先、階段鎖、Esc收回、反覆開關不交易、書籤及繁中／英文兩種尺寸。截圖在`.godot/test-results/deployment/`。原`cards/card_shop`保留購買／刷新／庫存回歸，`tutorial/intro`的開店焦點改為小型補給按鈕。
+底部部署UI：`godot --path . res://tests/cards/deployment_ui.tscn`。檢查淺弧扇形手牌、懸停置頂放大與離開後回位、無常駐商店牌堆、無 HUD 商店按鈕／基地模型開店、相機拖曳與持牌／單位優先、階段鎖、Esc收回、反覆開關不交易、書籤及繁中／英文兩種尺寸。截圖在`.godot/test-results/deployment/`。原`cards/card_shop`保留購買／刷新／庫存回歸，`tutorial/intro` 的開店焦點追蹤基地模型。`cards/base_upgrade_coins.tscn` 另驗證從基地逐張發牌、購買／刷新與升級共存、塔形進度、硬幣選取及五連點彩蛋。
+
+敵軍情報手動試玩：在 Godot 開啟 `tests/enemies/intelligence_playground.tscn`，按 **F6**。場景會先模擬一種新敵人，點頂部情報圖示即可查看；左側工具可指定兵種、下一種、三種同時出現、重複已知兵種及重設。點基地也能查看商店，F8 停止。使用 `.godot/test-results/enemies/intelligence-playground/progress.cfg`，不寫正式存檔；離場恢復原記憶體進度。這裡模擬通知來源，不驗戰鬥出兵，正式出兵由下列回歸驗證。可加 `--headless -- --verify` 有限驗證工具流程及原存檔雜湊不變。
+
+敵軍情報：`godot --headless --path . --max-fps 60 res://tests/ui_slice_a/hud.tscn`。驗證未知敵人實際出生才出現按鈕、點擊消除通知、獨立視窗不開進度頁、多種切換、暫停期間模型旋轉、Tab／Esc、關閉釋放預覽、下一種再通知及跨局已知種類不重複。真實畫面需另外使用 renderer 驗收。
 
 單位檢視：`godot --path . --script res://tests/levels/unit_inspection.gd`（可加 `--headless`）。驗證真實滑鼠／鏡頭 click 仲裁、六塔與方向／多格原點、升級／加成即時數值、選取不暫停、敵人血量／護盾／主堡傷害、正常移動、UI 不穿透、持牌優先、Esc 與暫停、空白／離場清除及死亡敵人的無 Node 快照、重疊的深度優先、固定資料不重建、準備期避讓手牌及 800×600 英文。截圖 `.godot/test-results/levels/inspection_*.png`。
 

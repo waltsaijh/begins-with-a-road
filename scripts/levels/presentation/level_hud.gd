@@ -171,11 +171,6 @@ func _layout_status_row() -> void:
 		widths.append(38.0)
 	items.append($Header/Actions)
 	widths.append(72.0)
-	if _cards != null:
-		var entry: Button = _cards.get_node("Shop/View/Entry")
-		if entry.visible:
-			items.append(entry)
-			widths.append(32.0)
 	var remaining := gap*(items.size()-1)
 	for width in widths: remaining += width
 	timeline.manage_header_width(viewport_width-remaining-40.0)

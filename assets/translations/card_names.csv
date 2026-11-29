@@ -379,10 +379,10 @@ After the wave ends,
 visit the shop to reinforce.","觀察防禦塔如何守住道路。
 這一波結束後，
 再到商店補強。"
-tutorial.buy_sentry,"Open the lower-right shop.
+tutorial.buy_sentry,"Click the base for the shop.
 Buy the {upgrade_tower} card.
 Use it to upgrade the matching
-tower already on the map.","點開右下角商店，
+tower already on the map.","點擊基地開啟商店，
 購買{upgrade_tower}卡。
 用它升級地圖上的同種塔。"
 tutorial.upgrade,"Place the {upgrade_tower} card
@@ -392,10 +392,10 @@ No extra roads or coins needed.","把剛買的{upgrade_tower}卡，
 放到原本的{upgrade_tower}上，
 升級至 Lv.2。
 升級不會增加道路或額外花費。"
-tutorial.reroll,"Open the shop.
+tutorial.reroll,"Click the base for the shop.
 Click its lower-right reroll card
 to refresh the offers.
-Rerolling costs gold.","點開商店，
+Rerolling costs gold.","點擊基地開啟商店，
 再點右下角的刷新牌。
 刷新商品會花費金幣。"
 tutorial.buy_new,"Buy {new_tower} from the shop.
@@ -706,7 +706,7 @@ ui.inspection.killed,Defeated,已擊殺
 ui.intelligence.title,Enemy intelligence,敵軍情報
 ui.relics.expand,Expand relics,展開遺物
 ui.relics.collapse,Collapse relics,收合遺物
-ui.shop.open,Open shop (or click the base),開啟商店（也可點擊基地）
+ui.shop.open,Click the base to open the shop,點擊基地開啟商店
 ui.shop.close,Close shop,關閉商店
 spell.shot.name,Shot,射擊
 spell.area_damage,"{damage} damage
@@ -786,3 +786,7 @@ placement.reason.base,Cannot occupy the base area.,不能占用基地範圍。
 placement.reason.outside,Choose a position within the buildable area.,請選擇可建造範圍內的位置。
 placement.reason.ground,The entire building needs supporting ground.,建築物必須完整放在地塊上。
 placement.reason.failed,Cannot place here. Try another position.,此處無法放置，請換個位置。
+
+ui.intelligence.close,Close,關閉
+ui.intelligence.previous,Previous new enemy,上一個新敵人
+ui.intelligence.next,Next new enemy,下一個新敵人

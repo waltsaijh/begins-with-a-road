@@ -53,6 +53,27 @@ func run() -> void:
 	cards.placement.add_cells(extra)
 	check(towers.place_tower(outside) != null,"Tower just outside the base remains buildable")
 	shop.open_base_upgrades()
+	var source := camera.unproject_position(goal.to_global(Vector3(0,1.4,0)))
+	for slot: Control in shop.view.slots:
+		check((slot.get_global_transform_with_canvas()*(slot.size*0.5)).distance_to(source) < 1,"Each shop card starts at the projected base")
+	await get_tree().create_timer(0.12).timeout
+	check(shop.view.slots[1].scale.x > shop.view.slots[0].scale.x,"Offers leave the base before the reroll card")
+	await get_tree().create_timer(0.65).timeout
+	check(not shop.view._animating and shop.view.get_node("Root").visible,"Dealing finishes naturally without hiding the shop")
+	shop.view.finish_animation()
+	check(arc.tower_goal == 5 and arc.towers_filled == 1,"One placed tower lights one of five silhouettes")
+	shop.grant_gold(100,"test")
+	var inventory: int = cards.cards.size()
+	var purchase_balance: int = shop.coins
+	var price: int = shop.prices[0]
+	await click(shop.view.slots[1].get_node("Face/Card").get_global_rect().get_center())
+	check(cards.cards.size() == inventory+1 and shop.coins == purchase_balance-price,"Actual shop purchase works while base progress is visible")
+	shop.view.finish_animation()
+	var deals: int = shop.deals
+	var reroll_balance: int = shop.coins
+	var reroll_cost: int = shop.current_reroll_price()
+	await click(shop.view.slots[0].get_node("Face/Back").get_global_rect().get_center())
+	check(shop.deals == deals+1 and shop.coins == reroll_balance-reroll_cost,"Actual reroll works alongside the base menu")
 	shop.view.finish_animation()
 	check(arc.visible and arc.coins.is_empty(),"Below threshold shows progress without locked upgrade coins")
 	await click(Vector2(12,180))
@@ -65,7 +86,7 @@ func run() -> void:
 	check(arc.coins.size() == 2,"Only eligible options become coins")
 	var description: String = arc.coins[0].detail
 	check(description.contains("200") and description.contains("1.5") and not description.contains("≥") and not description.contains("mortar"),"Upgrade tooltip shows actual spell values without tower prerequisites")
-	check(arc._hint.text.is_empty(),"Eligible upgrade menu omits the prerequisite explanation")
+	check(arc.get_children().filter(func(child): return child is Label).size() == 1 and arc.tower_goal == 5 and arc.towers_filled == 5,"Only the level label remains and the recorded milestone lights every tower icon")
 	check(is_equal_approx(arc.coins[1].position.y-arc.coins[0].position.y,58),"Two choices keep compact spacing instead of filling a semicircle")
 	check(arc.coins[0].get_global_rect().size.x < 48,"Coins are smaller than the original 68 pixel targets")
 	for coin: Button in arc.coins:
@@ -118,7 +139,10 @@ func run() -> void:
 	window.content_scale_size = Vector2i(800,600)
 	window.size = Vector2i(800,600)
 	await frames()
-	arc.set_options(options,"Base level 2 · 5 / 10 towers","Choose one upgrade")
+	arc.set_options(options,4,15)
+	check(arc.tower_goal == 0 and arc.towers_filled == 0,"Maximum level hides the completed build requirement")
+	arc.set_options(options,2,5)
+	check(arc.tower_goal == 10 and arc.towers_filled == 5,"Second milestone displays ten silhouettes with five filled")
 	arc.open_for(goal)
 	arc.finish_animation()
 	var bounds := Rect2(Vector2.ZERO,get_viewport().get_visible_rect().size)

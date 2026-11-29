@@ -33,7 +33,7 @@ static func enemies() -> Array[Dictionary]:
 	profiles.sort_custom(func(a: Troop, b: Troop) -> bool:
 		return a.troop_name < b.troop_name if a.sort_order == b.sort_order else a.sort_order < b.sort_order)
 	var result: Array[Dictionary] = []
-	for profile in profiles: result.append(_enemy_entry(profile))
+	for profile in profiles: result.append(enemy_entry(profile))
 	return result
 
 static func relics() -> Array[Dictionary]:
@@ -63,7 +63,7 @@ static func _tower_entry(definition: TowerDefinition) -> Dictionary:
 		"tower": definition, "description": TranslationServer.translate("tower.%s.description" % id), "stats": stats,
 		"traits": TranslationServer.translate("tower.%s.traits" % id).split("|", false)}
 
-static func _enemy_entry(profile: Troop) -> Dictionary:
+static func enemy_entry(profile: Troop) -> Dictionary:
 	var progress := (Engine.get_main_loop() as SceneTree).root.get_node("LevelProgress")
 	if not progress.enemy_unlocked(profile.troop_name):
 		return {"id": profile.troop_name, "name": "???", "icon": null, "tile": Color.TRANSPARENT,

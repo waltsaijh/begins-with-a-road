@@ -20,15 +20,15 @@ headless 回歸 `tests/maps/tile_animation.tscn` PASS、`tests/enemies/boss_arri
 
 `scenes/maps/components/goal_point.tscn` 的基地 Visual 三倍縮放保留 3×3 底座；`assets/models/endpoints/goal.tscn` 將上方建築分組為 Body，goal_point 再將 Body 縮至 0.8 並上移 0.038（Visual 局部座標），保持建築底部對齊石台。`TerrainEndpoint.footprint_width=3` 以中心格向外各一格保留九格。這是建造保留區：一般塔體、預擺塔體、兵營駐點、特殊地塊及交通設施不能占用；道路接入及敵人抵達仍沿用原中心終點，九格不加入 native 導航的 blocked cells，也不改寫既有關卡路網。
 
-啟用指揮官的準備期點基地，`CardShop.open_base_upgrades()` 開啟 `BaseUpgrades`。`base_upgrade_arc.gd` 以基地局部 `(0,0.6,0)` 的投影加固定右側 100px 為錨點，硬幣縮至原本 0.68 倍（命中直徑約 46px），固定 58px 行距由上往下排，中央最多向右彎 12px；少量選項不拉開填滿半圓。旋轉、縮放及平移只更新基地投影，選單的螢幕相對位移與大小不變，不再使用模型外框或畫面邊緣夾限；靠邊時可隨基地部分移出視窗，不獨立漂移。小於 800×600 的視窗才依視窗大小縮放整組。
+準備期點基地由 `CardShop.open_shop()` 同時開啟四商品＋刷新牌；啟用指揮官且沒有教學購買限制時也顯示 `BaseUpgrades`。原 HUD 補給箱與商店內升級按鈕已移除，`open_base_upgrades()` 共用同一入口。`base_upgrade_arc.gd` 以基地局部 `(0,0.6,0)` 的投影加固定右側 100px 為錨點，硬幣縮至原本 0.68 倍（命中直徑約 46px），固定 58px 行距由上往下排，中央最多向右彎 12px；少量選項不拉開填滿半圓。旋轉、縮放及平移只更新基地投影，選單的螢幕相對位移與大小不變，不再使用模型外框或畫面邊緣夾限；靠邊時可隨基地部分移出視窗，不獨立漂移。小於 800×600 的視窗才依視窗大小縮放整組。
 
-`base_upgrade_coin.gd` 沿用 CardButton 的相機輸入阻擋契約，只有固定圓形範圍可點；金屬外圈與刻紋、法術圖示、右側名稱及 hover tooltip 呈現選項。Hover 微浮起、按下微縮，選定後播放既有放置音效並收合。點空白、Esc、開波或進入事件鎖也收合；關閉後停止處理。沒有全畫面遮罩或獨立升級彈窗。補給箱仍開原四商品商店，其中升級入口開相同硬幣選單。
+`base_upgrade_coin.gd` 沿用 CardButton 的相機輸入阻擋契約，只有固定圓形範圍可點；金屬外圈與刻紋、法術圖示及 hover tooltip 呈現選項，不再在硬幣旁顯示名稱。Hover 微浮起、按下微縮，選定後播放既有放置音效並收合。點空白、Esc、開波或進入事件鎖也收合；關閉後停止處理。沒有全畫面遮罩或獨立升級彈窗。商品與升級硬幣可同時操作；購買及刷新不再因硬幣選單可見而被拒絕。
 
-升級說明（使用者修正）：14 項中英 `upgrade.*.detail` 只描述法術實際效果及取得頻率，不再列塔種組合。Lv.2／3 明寫「下波起，每波」以及張數；Lv.4 明寫「立即一張，僅此一次，之後不按波次發放」。BaseUpgrades.description 從對應 CommanderSpell 格式化 damage／radius，神射手從本局 starting_spell 讀取並加 20；文字仍由遊戲文本編輯器維護。可選時上方僅顯示基地等級，下方不顯示達標鎖定說明；尚無可選項時保留建造進度提示。Tooltip 以 280px 換行，避免長效果跑出視窗。條件判定／里程碑快照／發牌規則不變。更新後 `base_upgrade_coins.tscn` 62 checks 通過（`effect-text-console.log`），包含實際 200 傷害／1.5 格顯示與條件提示移除；翻譯 import exit 0，有退出清理警告。
+升級說明（使用者修正）：14 項中英 `upgrade.*.detail` 只描述法術實際效果及取得頻率，不再列塔種組合。Lv.2／3 明寫「下波起，每波」以及張數；Lv.4 明寫「立即一張，僅此一次，之後不按波次發放」。BaseUpgrades.description 從對應 CommanderSpell 格式化 damage／radius，神射手從本局 starting_spell 讀取並加 20；文字仍由遊戲文本編輯器維護。基地周遭只保留等級文字與塔形進度：每座實體塔對應一個輪廓，每排五個，依當級門檻顯示 5／10／15 個；已完成亮金色，尚缺保留暗色輪廓。里程碑已記錄時整組保持亮起，避免拆塔後誤以為解鎖失效；滿級只留等級。Tooltip 以 280px 換行，避免長效果跑出視窗。條件判定／里程碑快照／發牌規則不變。更新後 `base_upgrade_coins.tscn` 62 checks 通過（`effect-text-console.log`），包含實際 200 傷害／1.5 格顯示與條件提示移除；翻譯 import exit 0，有退出清理警告。
 
 基地彩蛋：CardShop 在相機完成點擊／拖曳仲裁及 GUI 路由後計算有效基地命中。5 秒滑動時間窗內點五次觸發，從觸發起冷卻 2 秒，且上一束仍存活時不再計數。選單已開時再點基地保持開啟並繼續計數，其他空白處仍收合；戰鬥中可觸發彩帶但不開升級。單位遮擋、持牌／拖牌、暫停、事件鎖及轉場仍優先。`base_confetti.gd` 沿用 VictoryConfetti 的色彩、形狀及繪製，基地特有 48 片、向上初速 280–360 px/s、約 0.8–1 秒到頂後落下，2.6 秒內清除；結算本身仍用原 24 片短動畫。使用者 `Easter_egg_sfx.mp3` 原檔副本 `assets/audio/ui/easter_egg.mp3` 長約 1.224 秒，以單一 AudioStreamPlayer 經 Combat、-8 dB、不循環播放，完整播放一次；檔案 SHA256 與來源一致。最多同時一束、無逐粒子節點、不改金幣／升級／遊戲亂數。暫停凍結，結算清除並停止音效，離場隨 ShopView 釋放。更新後 `base_upgrade_coins.tscn` 65 checks 通過，涵蓋超過五秒排除、分散四秒點擊仍觸發、48 片／更高後落下、聲道／音源接線及防堆疊；日誌 `egg-sound-console.log`。GPU 畫面及實際聽感未驗收。
 
-選項仍由 CardShop 讀取第一次達到 5／10／15 座的塔種快照，只顯示當級符合條件的方案；每級免費選一次。未達門檻僅顯示進度，滿級顯示滿級文字。Lv.2／3 下波開始發牌及 Lv.4 即時決戰法術不變。測試入口 `tests/cards/base_upgrade_coins.tscn` 驗證九格保留、導航不被基地保留區阻擋、預擺拒絕、基地外放塔、圓形命中、真實 GUI 點選免費升級、空白收合、800×600 的五選項壓力配置及鏡頭跟隨；五選項壓力配置是呈現測試，並不代表五座塔可同時解鎖全部 Lv.2 方案。搭配 `commander_spells.tscn` 與 `deployment_ui.tscn` 驗證正式升級及輸入流程。測試輸出於 `.godot/test-results/cards/base-coins/`，headless 不代表 GPU 外觀已驗收。
+選項仍由 CardShop 讀取第一次達到 5／10／15 座的塔種快照，只顯示當級符合條件的方案；每級免費選一次。未達門檻僅顯示等級與圖形進度，滿級只留等級。Lv.2／3 下波開始發牌及 Lv.4 即時決戰法術不變。測試入口 `tests/cards/base_upgrade_coins.tscn` 驗證九格保留、導航不被基地保留區阻擋、預擺拒絕、基地外放塔、圓形命中、真實 GUI 點選免費升級、空白收合、800×600 的五選項壓力配置及鏡頭跟隨；五選項壓力配置是呈現測試，並不代表五座塔可同時解鎖全部 Lv.2 方案。搭配 `commander_spells.tscn` 與 `deployment_ui.tscn` 驗證正式升級及輸入流程。測試輸出於 `.godot/test-results/cards/base-coins/`，headless 不代表 GPU 外觀已驗收。
 
 小弧線及彩蛋版 headless 結果：基地硬幣 60 checks、部署 UI 31 checks、指揮官法術均通過，使用 `--max-fps 60`；新增四個旋轉方向×三個縮放倍率的相對位置檢查、少量選項的固定間距、真實五連點、過期點擊排除、冷卻不堆疊及彩帶清理。日誌為 `compact-console.log`、`deployment-compact-console.log`、`commander-compact-console.log`。基地／法術第一次退出有 ObjectDB／resources 清理警告；基地 verbose 復跑仍通過，未再出現 ObjectDB／resources 警告，但有 StringName 清理訊息（`compact-verbose-console.log`），未據此判定警告根因。
 
@@ -818,7 +818,7 @@ PortalMap 的 route_history 記錄地塊接入路線的波次，與預覽／普�
 
 EnemyAbilities 在敵人移動後、友軍／塔攻擊前共用空間索引結算治療、前搖與癱瘓。盾衛優先只套用到合法單體目標，全體範圍攻擊照常。來源死亡、離場、清波及重開清理所有癱瘓，重疊不累加；在途攻擊快照照常結算。
 
-情報列的兵種圖示點擊沒有動作；首次實際出生才排入側邊未讀通知。通知與遺物詳情共用 HUD 暫停擁有權，真實 hover 入口見 tests/synergy/input.tscn。獨立可玩場景與驗證命令見 [驗收說明](../tests/synergy/README.md)。
+情報列的兵種圖示點擊沒有動作；圖鑑未知種類首次實際出生才顯示通知按鈕；點擊消除當批通知，開獨立旋轉模型＋文字視窗，不開進度頁。通知與遺物詳情共用 HUD 暫停擁有權，真實 hover 入口見 tests/synergy/input.tscn。獨立可玩場景與驗證命令見 [驗收說明](../tests/synergy/README.md)。
 
 ## UI Slice A
 
@@ -850,8 +850,8 @@ EnemyAbilities 在敵人移動後、友軍／塔攻擊前共用空間索引結�
 
 入口擴張沿用 Level／ACT 的時機，不再顯示方向選擇按鈕，直接提供全部允許區域的候選格，由玩家 Hover 預覽並點擊放置；只排除上一次成功擴張的區域，沒有替代才回退。共用幾何搜尋只追加合法道路、優先近基地才合流；不修改敵人導航。完整參數、護盾／死亡快照、驚嘆號 Hover、逐筆未讀 Badge 與可收合遺物列見 [現行說明](ui_ux_expansion.md)，此規則取代舊方位按鈕及系統自動落點／常駐兵種圖示／死亡即關閉面板的描述。
 
-## 底部部署模組與補給入口（2026-11-19）
+## 底部部署模組與基地商店入口（2026-11-29 更新）
 
 手牌預設使用 deployment_background.svg／deployment_frame.svg 的米白細線與輕角飾，保留低飽和塔種分類及主要圖示；選中才加強外框，SHOP presentation 仍用原素材。三條傷害／攻速／描述書籤沿用原資料、右側展開與商店最右牌向左展開的規則，只柔化紙色和陰影。
 
-ShopView/Entry 共用 CardButton 的相機／拖放命中契約；正式HUD把它放在既有操作群後方，不移動時間軸、倍速及暫停，獨立場景則在右上角。基地拾取用既有 UnitPick 的模型AABB與transform，UnitInspection在沒有單位命中時轉給Shop.try_open_from_world；無檢視器的工具場景由CardPlacement補接。持牌、拖牌、單位命中、暫停、開波／戰鬥、入口／事件／遺物鎖及轉場優先，全部入口沿用Shop.can_open與原交易規則。沒有新增世界碰撞或基地常駐浮標。
+ShopView/Entry 已移除；商店只由點擊基地開啟，HUD 不再預留補給箱空位。商店外側傾角為 1.5°，右側留白 8px、底部布局由 24px 減至 8px（沿用 2.5px 垂直微調），手牌弧度不變。四張商品依序由基地局部 `(0,1.4,0)` 的投影發出，刷新牌最後；每張由 18% 大小展開至原扇排，飛行 0.38 秒、錯開 0.045 秒，原布局與購買／刷新規則保留。開啟只讀世界錨點、不移動基地；重新開店不重新抽商品。中途收合、重新開啟或改視窗尺寸會取消舊 Tween 並收斂到目前狀態。教學焦點改追蹤基地模型投影，購買步驟仍使用原卡面焦點。基地拾取用既有 UnitPick 的模型AABB與transform，UnitInspection在沒有單位命中時轉給Shop.try_open_from_world；無檢視器的工具場景由CardPlacement補接。持牌、拖牌、單位命中、暫停、開波／戰鬥、入口／事件／遺物鎖及轉場優先，全部入口沿用Shop.can_open與原交易規則。沒有新增世界碰撞或基地常駐浮標。

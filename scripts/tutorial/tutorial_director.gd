@@ -158,7 +158,7 @@ func _set_stage(value: int) -> void:
 		focus.follow(null)
 		focus_layer.hide()
 
-func _focus_target() -> Control:
+func _focus_target() -> Node:
 	if stage in [Stage.FIRST,Stage.ROTATED,Stage.FREE,Stage.UPGRADE]:
 		var wanted: BuildCard = definition.upgrade_card if stage == Stage.UPGRADE else definition.starting_cards[stage-Stage.FIRST]
 		for i in cards.cards.size():
@@ -166,7 +166,7 @@ func _focus_target() -> Control:
 				return cards.hand.views[i] if cards.selected != i and cards.hand._entering.is_empty() else null
 	if stage in [Stage.BUY_SENTRY,Stage.REROLL,Stage.BUY_NEW]:
 		if not shop.available: return null
-		if not shop.view.opened: return shop.view.entry
+		if not shop.view.opened: return session.get_node("Goal")
 		if stage == Stage.REROLL: return shop.view.slots[0].get_node("Face/Back")
 		var wanted: BuildCard = definition.new_card if stage == Stage.BUY_NEW else definition.upgrade_card
 		for i in shop.offers.size():

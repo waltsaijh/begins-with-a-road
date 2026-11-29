@@ -1,5 +1,17 @@
 # Routing Sandbox — Phase 5 交接
 
+## 2026-11-29 商店貼角與獨立敵軍情報
+
+商店角度改為獨立 1.5°、右側 8px，底部布局 8px 並補償原 CanvasLayer 的 5px 位移；手牌弧度不變，原商品交易與基地發牌保留。敵軍情報只在圖鑑未知種類實際出生後出現；點擊消除該批通知，關卡內開獨立旋轉模型＋文字視窗，多種可左右切換，關閉／Esc／點遮罩返回。資料與模型共用圖鑑來源，HUD inspection 借用暫停及鏡頭鎖，關閉釋放預覽並恢復原倍速。已知種類跨局不重複通知。
+
+本次 Godot 4.7.2 headless：情報／HUD 124 checks 通過（含英／中 640×480 布局、真實出生與 GUI 切頁、暫停旋轉、Tab／Esc、清理及再次通知）；部署 UI 34 checks 通過，卡牌四角都在畫面內且靠近右下。商店交易回歸 failures=0。日誌 `.godot/test-results/cards/base-coins/intel-hud-layout-console.log`、`shop-corner-deployment-final-console.log`、`shop-corner-console.log`；初次測試腳本變數重名與貼角未補償偏移的失敗結果保留在同目錄。匯入退出碼 0，曾有 Safe save failed；部分測試仍有 ObjectDB／resources 退出清理警告。沒有實際 GPU 外觀驗收，未 commit／push。
+
+## 2026-11-29 基地商店與圖形進度
+
+商店 HUD 按鈕及商店內「基地升級」按鈕已移除。準備期點基地同時展開四商品、刷新牌與可選升級硬幣；商品由基地投影逐張飛出，購買／刷新與升級各走原驗證。基地周遭不再顯示選項名稱或門檻說明，只留等級與每座一格的塔形進度（每排五個，已完成亮金色）；效果與發牌頻率保留在硬幣 tooltip。已記錄的里程碑保持填滿，滿級只留等級。教學文字與焦點改為基地，點空白／Esc 收合，五連點彩蛋保留。此條取代下方歷史的補給箱雙入口描述。
+
+驗證：Godot 4.7.2 headless 基地 77 checks、部署 UI 28 checks、完整教學、拖放與指揮官法術通過。商店交易回歸原先等待 0.4 秒，會在新的逐張發牌未完成時點刷新，造成五項連鎖失敗；已改為最多一秒等待實際完成，仍檢查自然完成、售出隱藏與原交易金額。原失敗結果保留在 `.godot/test-results/cards/base-coins/base-shop-trading-console.log`，更新等待後的 `base-shop-trading-v2-console.log` failures=0；其他日誌同目錄 `base-shop-*`。匯入時曾出現 Safe save failed（未提供目標檔名），匯入仍完成且退出碼為 0；未改引擎或系統設定。部分行程有既有 ObjectDB／resources 退出警告；未啟動 GPU、未驗收實際畫面、未 commit／push。
+
 ## 2026-11-24 Event UI Art Slice A
 
 特殊事件改為置中暖白視窗與共用桌遊牌，保留戰場背景。九事件的 18 個選項各有幾何 SVG 插畫，未知事件有備援圖。卡牌高度隨文案調整，窄視窗可捲動；測試範例也確認三卡並排。事件結算仍由原管理器即時執行，世界選塔、付款、後續效果及所有觸發和機率沿用原資料與流程。介面結構見 [特殊事件](special_events.md)。
