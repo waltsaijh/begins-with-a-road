@@ -410,7 +410,7 @@ func _signature(document: LevelDefinition) -> String:
 		data.append([act.title, act.add_start_after_completion, act.waves.size()])
 		for wave in act.waves:
 			if wave == null: data.append(null); continue
-			data.append([wave.reward, wave.move_speed, wave.groups.size()])
+			data.append([wave.reward, wave.move_speed, wave.boss_min_goal_distance, wave.boss_min_route_length, wave.groups.size()])
 			for group in wave.groups:
 				if group == null: data.append(null); continue
 				data.append([_profile_signature(group.troop), group.start_tick, group.enemy_count, group.batch_size, group.interval_ticks, group.start_index])

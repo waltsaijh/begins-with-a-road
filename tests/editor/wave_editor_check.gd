@@ -25,6 +25,13 @@ func verify() -> void:
 	document.take_over_path(path)
 	panel.edit_level(document)
 	check(not panel.is_dirty(document) and panel.current_wave().groups.size() == 1, "Opening a level dirtied it or lost its groups")
+	panel.current_wave().boss_min_goal_distance = 9.0
+	check(panel.is_dirty(document), "Boss distance changes must mark the wave document dirty")
+	panel.current_wave().boss_min_goal_distance = 6.0
+	panel.current_wave().boss_min_route_length = 12
+	check(panel.is_dirty(document), "Boss route length changes must mark the wave document dirty")
+	panel.current_wave().boss_min_route_length = 8
+	check(not panel.is_dirty(document), "Restoring boss distances should restore the saved signature")
 	panel._refreshing = true
 	panel._refresh_frame = -1
 	panel._refresh()
@@ -146,8 +153,11 @@ func verify() -> void:
 	panel.add_act()
 	panel.add_wave()
 	panel.select_act(0)
+	document.acts[0].waves[0].boss_min_goal_distance = 9.0
+	document.acts[0].waves[0].boss_min_route_length = 12
 	check(panel._save_document(document, path) == OK and not panel.is_dirty(document), "Save failed or left the level dirty")
 	var loaded := ResourceLoader.load(path, "", ResourceLoader.CACHE_MODE_IGNORE_DEEP) as LevelDefinition
+	check(loaded != null and loaded.acts[0].waves[0].boss_min_goal_distance == 9.0 and loaded.acts[0].waves[0].boss_min_route_length == 12, "Save/reload must preserve authored boss distances")
 	check(loaded != null and loaded.configuration_error().is_empty(), "Saved resource could not be loaded")
 	if loaded != null:
 		check(loaded.acts.size()==original_count+1 and loaded.acts.back().waves.size()==2 and not loaded.acts[0].add_start_after_completion and loaded.acts.back().add_start_after_completion,"Save/reload lost added ACTs, waves or independent checkbox values")

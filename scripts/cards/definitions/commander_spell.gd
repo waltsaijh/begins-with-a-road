@@ -20,11 +20,11 @@ func description() -> String:
 		return tr("spell.%s.effect" % kind)
 	return tr("spell.area_damage").format({"damage": damage, "radius": str(radius).trim_suffix(".0")})
 
-func can_target(map: GridMap, cell: Vector3i) -> bool:
-	return cell.y == 0 and cell != TileConstants.INVALID_CELL and TileConstants.base_item(map.get_cell_item(cell)) > 0
+func can_target(_map: GridMap, cell: Vector3i) -> bool:
+	return cell.y == 0 and cell != TileConstants.INVALID_CELL and abs(cell.x) < 32767 and abs(cell.z) < 32767
 
 func valid_target(combat: Node, cell: Vector3i) -> bool:
-	if cell == TileConstants.INVALID_CELL: return false
+	if not can_target(combat.map, cell): return false
 	var at := Vector2i(cell.x, cell.z)
 	if kind == &"fortify":
 		var tower: DefenseTower = combat.tower_map.occupied.get(at)
@@ -38,8 +38,12 @@ func resolve(combat: Node, cell: Vector3i) -> void:
 	var visuals: Node3D = combat.visuals
 	var center := map.map_to_local(cell)
 	var impact := map.to_global(center + Vector3.UP * 0.12)
-	visuals.add_beam(impact + Vector3.UP * 2.5, impact, accent_color, 0.055, 0.15)
-	visuals.add_impact(impact, radius, accent_color, map)
+	if kind != &"delayed":
+		var feedback_impact := impact
+		if kind == &"snipe":
+			var targets := targets_in(combat,cell)
+			if not targets.is_empty(): feedback_impact = targets[0].global_position + Vector3.UP*0.12
+		visuals.spell_feedback(feedback_impact, radius, kind, accent_color, map)
 	match kind:
 		&"reinforce":
 			combat.barracks.summon(Vector2i(cell.x,cell.z))
@@ -59,11 +63,14 @@ func resolve(combat: Node, cell: Vector3i) -> void:
 					tower.disable_immunity = 4
 			return
 		&"delayed":
+			visuals.spell_charge(impact,radius,map)
 			combat.projectiles.append({"spell":self,"cell":cell,"start":impact+Vector3.UP*3,"end":impact,"age":0.0,"duration":0.8,"arc":0.4,"visual_size":0.14,"color":accent_color,"radius":radius})
 			return
 	hit_enemies(combat, cell)
 
-func hit_enemies(combat: Node, cell: Vector3i) -> void:
+func targets_in(combat: Node, cell: Vector3i) -> Array[Node3D]:
+	var targets: Array[Node3D] = []
+	if kind in [&"reinforce", &"fortify", &"rally"]: return targets
 	var map: GridMap = combat.map
 	var center := map.map_to_local(cell)
 	var nearest: Node3D
@@ -77,10 +84,18 @@ func hit_enemies(combat: Node, cell: Vector3i) -> void:
 				nearest_distance = distance
 				nearest = enemy
 			continue
+		targets.append(enemy)
+	if nearest != null: targets.append(nearest)
+	return targets
+
+func hit_enemies(combat: Node, cell: Vector3i) -> void:
+	if kind == &"delayed":
+		var map: GridMap = combat.map
+		combat.visuals.spell_feedback(map.to_global(map.map_to_local(cell) + Vector3.UP * 0.12), radius, kind, accent_color, map)
+	for enemy in targets_in(combat, cell):
 		if damage > 0: enemy.take_damage(damage, "commander_"+str(kind))
 		if not enemy.can_be_targeted(): continue
 		match kind:
 			&"lightning": enemy.stun(1)
 			&"last": enemy.stun(2)
 			&"bind": enemy.apply_slow(0.7,3,preload("res://assets/sprites/effects/slowness.png"))
-	if nearest != null: nearest.take_damage(damage, "commander_snipe")

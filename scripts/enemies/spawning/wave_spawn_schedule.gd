@@ -35,7 +35,7 @@ static func build(definition: WaveDefinition, controller: Node, first_id: int, s
 	for key: String in quotas:
 		var profile: Troop = sources[key].profile
 		if profile.has_tag(&"boss"):
-			if boss_approach.is_empty(): boss_approach = preload("res://scripts/enemies/spawning/boss_approach.gd").plan(controller)
+			if boss_approach.is_empty(): boss_approach = preload("res://scripts/enemies/spawning/boss_approach.gd").plan(controller,definition.boss_min_goal_distance,definition.boss_min_route_length)
 			if boss_approach.is_empty(): return {}
 			var trips: Array[Dictionary] = []
 			trips.resize(quotas[key])

@@ -119,7 +119,7 @@ func shape(cell: Vector2i) -> Vector2i:
 		if connects(cell,d) and connects(cell,next) and connects(cell+Vector2i(a.x,a.z),next) and connects(cell+Vector2i(b.x,b.z),d): corners |= 1<<d
 	return Vector2i(exits,corners)
 
-func item(map: GridMap, cell: Vector3i, logical: int) -> int:
+func item(map: GridMap, cell: Vector3i, logical: int, enclosed := false) -> int:
 	var at := Vector2i(cell.x,cell.z)
 	var road := shape(at) if cell.y == 0 and logical > 0 and not blocked.has(at) else Vector2i(-1,0)
 	var neighbors := 0
@@ -142,10 +142,10 @@ func item(map: GridMap, cell: Vector3i, logical: int) -> int:
 			else:
 				for rect: Rect2 in road_rects(form): low.append(Rect2(rect.position+Vector2(x,z),rect.size))
 	var layout := paver_layout(at) if road.x >= 0 and not wood else 0
-	var key := str([road,neighbors,active.has(at),pillar,wood,context,map.get_cell_item_orientation(cell) if wood else 0,layout])
+	var key := str([road,neighbors,active.has(at),pillar,wood,context,map.get_cell_item_orientation(cell) if wood else 0,layout,enclosed])
 	if cache.has(key): return cache[key]
 	var id := cache.size()
-	var mesh := _mesh(road,neighbors,active.has(at),low,layout)
+	var mesh := _mesh(road,neighbors,active.has(at),low,layout,enclosed)
 	if wood:
 		var st := _surface()
 		var original := map.mesh_library.get_item_mesh(logical)
@@ -322,7 +322,7 @@ static func _pavers(st: SurfaceTool, rectangles: Array[Rect2], valid: bool, layo
 				var j := (i+1)%4
 				_quad(st,b[i],b[j],t[j],t[i],color)
 
-static func _mesh(road: Vector2i, neighbors: int, valid: bool, low: Array = [], layout := 0) -> ArrayMesh:
+static func _mesh(road: Vector2i, neighbors: int, valid: bool, low: Array = [], layout := 0, enclosed := false) -> ArrayMesh:
 	var st := _surface()
 	# Exact shared coordinates remove seams. Only the exposed union perimeter
 	# receives a shallow stone bevel and side face; foundations remain flush.
@@ -355,7 +355,8 @@ static func _mesh(road: Vector2i, neighbors: int, valid: bool, low: Array = [], 
 					shade = color.darkened(BANK_SHADOW_STRENGTH*0.6*(1.0-(_height(center,low)-ROAD_HEIGHT)/(BANK_HEIGHT-ROAD_HEIGHT)))
 			_quad(st,vertices[0],vertices[1],vertices[2],vertices[3],shade)
 	for d in 4:
-		if neighbors & (1<<d): continue
+		var joined := (neighbors & (1<<d)) != 0
+		if joined and not enclosed: continue
 		var edge: Array[Vector2] = []
 		if d == 0:
 			for x: float in xs: edge.append(Vector2(x,z0))
@@ -377,12 +378,17 @@ static func _mesh(road: Vector2i, neighbors: int, valid: bool, low: Array = [], 
 				if is_equal_approx(point.y,z1): boundary.y = 0.5
 				# Lip drop is measured from the foundation height: flat ground keeps a level
 				# lip (no gap at concave island corners); curbs still drop to their old edge.
-				outside.append(Vector3(boundary.x,GROUND_HEIGHT+(height-GROUND_HEIGHT)*(1.0-0.035/(BANK_HEIGHT-GROUND_HEIGHT)),boundary.y))
+				outside.append(Vector3(boundary.x,height if joined else GROUND_HEIGHT+(height-GROUND_HEIGHT)*(1.0-0.035/(BANK_HEIGHT-GROUND_HEIGHT)),boundary.y))
 			# Where the road itself reaches an open edge (e.g. a bridge head) the lip is
 			# road floor, not a strip of grass.
 			var on_road := road.x >= 0 and is_equal_approx(inside[0].y,ROAD_HEIGHT) and is_equal_approx(inside[1].y,ROAD_HEIGHT)
-			_quad(st,inside[0],outside[0],outside[1],inside[1],(ROAD if valid else INACTIVE).darkened(FLOOR_DARKEN) if on_road else STONE.darkened(0.12))
+			if not joined:
+				_quad(st,inside[0],outside[0],outside[1],inside[1],(ROAD if valid else INACTIVE).darkened(FLOOR_DARKEN) if on_road else STONE.darkened(0.12))
 			_courses(st,outside[0],outside[1])
+	if enclosed:
+		# Moving cells expose their underside as well as normally hidden seams.
+		var bottom: float = SIDE_BANDS.back()[0]
+		_quad(st,Vector3(-0.5,bottom,-0.5),Vector3(-0.5,bottom,0.5),Vector3(0.5,bottom,0.5),Vector3(0.5,bottom,-0.5),SIDE)
 	if road.x >= 0: _pavers(st,rectangles,valid,layout)
 	st.index()
 	return st.commit()

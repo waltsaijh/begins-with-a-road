@@ -182,7 +182,7 @@ func _transition(cell: Vector3i, previous: Vector2i, target: Vector2i, added: bo
 	var fixed_top := not added and has_pillar and to != TileConstants.Appearance.WOOD
 	var job := {"cell": cell, "body": body, "age": age, "target": target, "previous": previous, "added": added, "fixed_top": fixed_top}
 	# Split only the pillar support; ordinary replacements use one shared mesh.
-	var display_mesh: Mesh = surface.library.get_item_mesh(_display_items[cell])
+	var display_mesh: Mesh = surface.library.get_item_mesh(surface.item(map,cell,target.x,true))
 	if display_mesh.get_surface_count() > 1:
 		var top := SurfaceTool.new()
 		top.begin(Mesh.PRIMITIVE_TRIANGLES)
@@ -200,6 +200,7 @@ func _transition(cell: Vector3i, previous: Vector2i, target: Vector2i, added: bo
 		job.support.material_override = job.support_material
 		job.add_support = to == TileConstants.Appearance.PILLAR
 	jobs[cell] = job
+	_refresh_motion_neighbors(cell)
 	_pose(job)
 	set_process(true)
 
@@ -248,6 +249,7 @@ func _remove_job(cell: Vector3i, keep_rider := false) -> void:
 		remove_child(body)
 		body.queue_free()
 		jobs.erase(cell)
+		_refresh_motion_neighbors(cell)
 
 func finish() -> void:
 	for cell: Vector3i in jobs.keys():
@@ -264,4 +266,16 @@ func _exit_tree() -> void:
 		map.visible = _map_was_visible
 
 func _settle(cell: Vector3i) -> void:
-	static_tiles.set_cell_item(cell,int(_display_items.get(cell,-1)),0)
+	var display := int(_display_items.get(cell,-1))
+	for direction: Vector3i in TileConstants.DIRECTIONS:
+		if jobs.has(cell+direction) and display >= 0:
+			# A still tile can also expose a culled side beside a moving neighbor.
+			display = surface.item(map,cell,map.get_cell_item(cell),true)
+			break
+	static_tiles.set_cell_item(cell,display,0)
+
+func _refresh_motion_neighbors(cell: Vector3i) -> void:
+	for direction: Vector3i in TileConstants.DIRECTIONS:
+		var adjacent := cell+direction
+		if _states.has(adjacent) and map.get_cell_item(adjacent) >= 0 and not jobs.has(adjacent):
+			_settle(adjacent)

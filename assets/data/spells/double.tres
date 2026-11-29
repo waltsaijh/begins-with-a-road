@@ -10,3 +10,4 @@ name_key = "spell.double.name"
 icon = ExtResource("2")
 damage = 220
 radius = 1.5
+accent_color = Color(0.91, 0.57, 0.34, 1)

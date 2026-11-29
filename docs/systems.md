@@ -1,5 +1,72 @@
 # 遊戲系統與實作說明
 
+放置失敗提示（2026-11-29）：`CardPlacement._rejected_placement` 接收本次 TowerMap 或建造控制器回傳的真實原因，點放及拖放共用 `placement_notice.gd` 的單一 Label，在落點附近顯示約 2.6 實際秒，末段淡出；重複失敗替換原文字，不疊加節點。文字限制在視窗內、mouse_filter=IGNORE；成功、換牌、取消、暫停、開店及開波會清除。主要原因以 `placement.reason.*` 中英詞條呈現，包括不能堵住唯一道路、兵營需既有道路地塊及合法駐點、建築重疊、基地／入口占用等；未映射原因保留驗證器原文，不隱藏具體原因。不會在單純 hover 預覽時跳提示。
+
+出生點重疊規則：`TowerMap.card_ground` 現在會從卡牌附帶地塊裁掉 `PortalMap.terminal_cells().slice(1)` 中所有出生點，前提是該格不屬於塔本體。預覽、construction_plan 及 commit_construction 同用裁切結果，該格也不寫入卡牌指定端口；原入口在上方保持可見，道路連接仍由 ConstructionLayout 驗證，所有入口必須可達基地。塔本體／兵營駐點仍禁止占用出生點，基地中心及九格保留限制不變。`tests/cards/placement_feedback.tscn` 43 checks 通過，包含兩個正式入口、三類失敗原因、失敗不耗牌、成功清除、提示到期及入口覆蓋／路網守衛；`card_drag_placement.tscn` failures=0。日誌為 `.godot/test-results/cards/base-coins/placement-feedback-console.log`、`drag-feedback-console.log`。
+
+另執行 `tests/cards/cards.tscn`：放置／旋轉／原子提交相關斷言未報失敗，但卡面兩項失敗為「Tower color edit did not update the whole card」「Default artwork fallback failed」。`verify_card_ui` 仍期待原始 accent_color 外框與 default_frame/default_background；未改動的 CardView `_refresh` 對手牌使用低飽和半透明框與 DeploymentFrame/DeploymentBackground。保留測試及失敗結果於 `cards-entrance-console.log`，未為本輪改寫舊預期。部分 headless 行程另有 ObjectDB／resources 退出清理警告，不宣稱零警告。
+
+火把節奏（2026-11-29）：`road_lamps.gd` 的燈光明暗與火尖擺動、`imported_tower_visual.gd` 的火把明暗循環均設 `Tween.set_speed_scale(0.4)`。完整週期變為原先 2.5 倍，道路燈光約 0.95–1.35 秒、防禦塔燈光約 1.35–1.85 秒；原亮度幅度、隨機錯相與光照範圍維持。敵人攜帶的火把目前沒有明暗循環，不新增動畫。
+
+## 地塊落地的封閉網格（2026-11-29）
+
+缺面原因：RoadSurface 的靜止石質網格會省略與相鄰地塊接觸的側面，而且不建立底面；TileVisuals 原本把這種網格直接拿來做錯開落地，地塊離開鄰居高度時便露出缺口。現在 `RoadSurface.item(..., enclosed=true)` 產生並快取封閉版本，保留同樣頂面／相接尺寸，補四側及底面並使用向外繞向；不改材質剔面模式。靜止網格仍維持原本剔面策略。
+
+TileVisuals 的移動網格使用封閉版本，相鄰靜止地塊也暫時換為封閉版本，避免新地塊尚未落下時露出靜止鄰居的內部。開始／替換／移除動畫工作時只刷新四個鄰格；全部落定後恢復原 MeshLibrary 項目及 GridMap 批次。沒有逐幀建網格，沒有新增逐面節點，不改地形邏輯、道路、支柱生長或落地時間。木橋保留原有木板／橋下開口，不用實心方塊填滿正常橋形。Boss 空地原本使用完整石塊網格，未改生成方式，亦納入封閉驗證。
+
+headless 回歸 `tests/maps/tile_animation.tscn` PASS、`tests/enemies/boss_arrival.tscn` failures=[]。`tests/maps/tile_enclosure.gd` 對實際三角形從四側、上、下發射射線，要求命中外向面，涵蓋四種路面／基礎形狀及五種鄰接遮罩；也驗證舊剔面網格確實無法通過，防止假通過。正式動畫驗證快速相鄰修改、先落地的鄰居仍封閉、最後落地恢復批次，以及開場及 Boss 空地。日誌在 `.godot/test-results/cards/base-coins/tile-enclosure-console.log`、`boss-enclosure-console.log`；退出有 ObjectDB／resources 清理警告，GPU 外觀未驗收。
+
+## 基地占地與硬幣升級（2026-11-29）
+
+`scenes/maps/components/goal_point.tscn` 的基地 Visual 三倍縮放保留 3×3 底座；`assets/models/endpoints/goal.tscn` 將上方建築分組為 Body，goal_point 再將 Body 縮至 0.8 並上移 0.038（Visual 局部座標），保持建築底部對齊石台。`TerrainEndpoint.footprint_width=3` 以中心格向外各一格保留九格。這是建造保留區：一般塔體、預擺塔體、兵營駐點、特殊地塊及交通設施不能占用；道路接入及敵人抵達仍沿用原中心終點，九格不加入 native 導航的 blocked cells，也不改寫既有關卡路網。
+
+啟用指揮官的準備期點基地，`CardShop.open_base_upgrades()` 開啟 `BaseUpgrades`。`base_upgrade_arc.gd` 以基地局部 `(0,0.6,0)` 的投影加固定右側 100px 為錨點，硬幣縮至原本 0.68 倍（命中直徑約 46px），固定 58px 行距由上往下排，中央最多向右彎 12px；少量選項不拉開填滿半圓。旋轉、縮放及平移只更新基地投影，選單的螢幕相對位移與大小不變，不再使用模型外框或畫面邊緣夾限；靠邊時可隨基地部分移出視窗，不獨立漂移。小於 800×600 的視窗才依視窗大小縮放整組。
+
+`base_upgrade_coin.gd` 沿用 CardButton 的相機輸入阻擋契約，只有固定圓形範圍可點；金屬外圈與刻紋、法術圖示、右側名稱及 hover tooltip 呈現選項。Hover 微浮起、按下微縮，選定後播放既有放置音效並收合。點空白、Esc、開波或進入事件鎖也收合；關閉後停止處理。沒有全畫面遮罩或獨立升級彈窗。補給箱仍開原四商品商店，其中升級入口開相同硬幣選單。
+
+升級說明（使用者修正）：14 項中英 `upgrade.*.detail` 只描述法術實際效果及取得頻率，不再列塔種組合。Lv.2／3 明寫「下波起，每波」以及張數；Lv.4 明寫「立即一張，僅此一次，之後不按波次發放」。BaseUpgrades.description 從對應 CommanderSpell 格式化 damage／radius，神射手從本局 starting_spell 讀取並加 20；文字仍由遊戲文本編輯器維護。可選時上方僅顯示基地等級，下方不顯示達標鎖定說明；尚無可選項時保留建造進度提示。Tooltip 以 280px 換行，避免長效果跑出視窗。條件判定／里程碑快照／發牌規則不變。更新後 `base_upgrade_coins.tscn` 62 checks 通過（`effect-text-console.log`），包含實際 200 傷害／1.5 格顯示與條件提示移除；翻譯 import exit 0，有退出清理警告。
+
+基地彩蛋：CardShop 在相機完成點擊／拖曳仲裁及 GUI 路由後計算有效基地命中。5 秒滑動時間窗內點五次觸發，從觸發起冷卻 2 秒，且上一束仍存活時不再計數。選單已開時再點基地保持開啟並繼續計數，其他空白處仍收合；戰鬥中可觸發彩帶但不開升級。單位遮擋、持牌／拖牌、暫停、事件鎖及轉場仍優先。`base_confetti.gd` 沿用 VictoryConfetti 的色彩、形狀及繪製，基地特有 48 片、向上初速 280–360 px/s、約 0.8–1 秒到頂後落下，2.6 秒內清除；結算本身仍用原 24 片短動畫。使用者 `Easter_egg_sfx.mp3` 原檔副本 `assets/audio/ui/easter_egg.mp3` 長約 1.224 秒，以單一 AudioStreamPlayer 經 Combat、-8 dB、不循環播放，完整播放一次；檔案 SHA256 與來源一致。最多同時一束、無逐粒子節點、不改金幣／升級／遊戲亂數。暫停凍結，結算清除並停止音效，離場隨 ShopView 釋放。更新後 `base_upgrade_coins.tscn` 65 checks 通過，涵蓋超過五秒排除、分散四秒點擊仍觸發、48 片／更高後落下、聲道／音源接線及防堆疊；日誌 `egg-sound-console.log`。GPU 畫面及實際聽感未驗收。
+
+選項仍由 CardShop 讀取第一次達到 5／10／15 座的塔種快照，只顯示當級符合條件的方案；每級免費選一次。未達門檻僅顯示進度，滿級顯示滿級文字。Lv.2／3 下波開始發牌及 Lv.4 即時決戰法術不變。測試入口 `tests/cards/base_upgrade_coins.tscn` 驗證九格保留、導航不被基地保留區阻擋、預擺拒絕、基地外放塔、圓形命中、真實 GUI 點選免費升級、空白收合、800×600 的五選項壓力配置及鏡頭跟隨；五選項壓力配置是呈現測試，並不代表五座塔可同時解鎖全部 Lv.2 方案。搭配 `commander_spells.tscn` 與 `deployment_ui.tscn` 驗證正式升級及輸入流程。測試輸出於 `.godot/test-results/cards/base-coins/`，headless 不代表 GPU 外觀已驗收。
+
+小弧線及彩蛋版 headless 結果：基地硬幣 60 checks、部署 UI 31 checks、指揮官法術均通過，使用 `--max-fps 60`；新增四個旋轉方向×三個縮放倍率的相對位置檢查、少量選項的固定間距、真實五連點、過期點擊排除、冷卻不堆疊及彩帶清理。日誌為 `compact-console.log`、`deployment-compact-console.log`、`commander-compact-console.log`。基地／法術第一次退出有 ObjectDB／resources 清理警告；基地 verbose 復跑仍通過，未再出現 ObjectDB／resources 警告，但有 StringName 清理訊息（`compact-verbose-console.log`），未據此判定警告根因。
+
+首版教學流程回歸通過。教學第一次以 `--fixed-fps 60` 執行時，實際時間驅動的 hologram 脈動、焦點淡出及慶祝清理三項失敗；未修改測試預期，改用 `--max-fps 60` 按實際時間重跑後 failures=[]。初次失敗與重跑日誌分別保留為 `tutorial-console.log`、`tutorial-realtime-console.log`。
+
+兩版 headless editor `--import` 均 exit 0，產生硬幣介面、回歸及彩帶腳本 UID；退出各有一筆 ObjectDB instance 清理警告，紀錄為 `import-console.log`、`import-compact-console.log`，不宣稱零警告。
+
+Boss 距離設定的編輯器回歸亦已於 2026-11-29 以 headless 真實 editor/plugin 執行 `--editor -- --test-wave-editor` 通過，包含兩欄變更追蹤及儲存／重載；啟動曾有 Safe save 警告，但測試資源儲存與重載斷言成功，完整輸出保留於 `.godot/test-results/enemies/boss-routing/editor-check.log`。延長接道的地塊落下延遲總長限制為 0.26 秒，連同 0.34 秒落地動畫，維持在 Boss 落地前完成；實際 GPU 畫面未驗收。
+
+Boss 出生路線由 `scripts/enemies/spawning/boss_approach.gd` 在開波排程時固定。先自基地沿雙向有效接口 BFS 計算最短道路距離，再按 BFS 層次累計路線 `threat` 與 `num_towers_around`；同樣長度的路徑選累計 threat 較高者，再選累計鄰塔較高者。評分涵蓋接點到基地之前的所有既有道路格，不含基地格，也不替尚未建立的臨時接道虛構威脅。累計鄰塔是逐格暴露，同一塔可能跨多格計入，不是去重塔數；threat 仍為塔的設定權重，不是即時 DPS。每個接點採最短路徑，因此不宣稱求得全地圖任意繞行的最大威脅路線。
+
+候選必須滿足 WaveDefinition／Inspector「Boss Arrival」兩個硬門檻：`boss_min_goal_distance` 預設 6 格（出生中心至基地的格座標直線距離），`boss_min_route_length` 預設 8 格（出生中心至基地行走步數，包含臨時接道）。各允許 0–64，0 表示停用該項限制。通過門檻後依序比較：延伸阻擋格較少、接點非基地／出生點、接點屬完整入口道路、完整路線累計 threat 較高、完整路線鄰塔累計較高、延伸空格較多、出生中心距基地較遠。完全同分保留固定遍歷順序，沒有隨機抽選；這取代原本只比較接點單格鄰塔與威脅的規則。
+
+優先試三格延伸；若沒有任何候選同時滿足門檻，逐格增加延伸長度，最多 `max(3, max(最低步數, ceil(最低直線距離)) + 3)`。延伸段不得穿過基地／出生點，也不得與後續已選道路重複折返；延長時 `connectors` 提供每格臨時接道給 EnemyWave 顯示，仍不改寫 GridMap 或普通敵人導航。3×3 空地依舊允許邊角重疊，既有地塊不重複生成。若有界搜尋仍無合法候選，排程回報失敗，不降低距離或退回普通出生點。距離門檻納入波次編輯器的文件變更追蹤與資源儲存。
+
+2026-11-29 headless 驗證：`tests/enemies/boss_arrival.tscn`（包含 `boss_route_selection.gd`：整路威脅勝過接點密度、威脅同分看整路鄰塔、同長分岔、確定性、短地圖延長、兩項距離、連續無重複路線、延長地塊生成／清除）、`tests/levels/wave_spawn_groups.tscn`、`tests/balance/rules.tscn`（72 checks）通過。退出部分行程仍有 ObjectDB／resources 清理警告，不視為零警告；未跑 GPU 畫面驗收。首領回歸輸出位於 `.godot/test-results/enemies/boss-routing/`。
+
+剩餘法術呈現由 `attack_visuals.gd` 統一調度，`spell_patterns.gd` 保存控制／支援符號的純數值快照並寫入同一 ImmediateMesh，最多 24 組短暫效果、另加一個雙區待確認標記；不持有敵人或塔參照。傷害、狀態時間與卡牌消耗沿用原規則。十種法術的 Resource 新增 accent_color，使卡面、瞄準與施法符號配色一致。
+
+| 法術 | 施法呈現 | 聲音 |
+| --- | --- | --- |
+| 援護射擊 | 三支較疏的斜落箭 | 射擊來源加速、縮短至約 0.304 秒 |
+| 齊射 | 十二支交錯落點的斜落箭 | 原齊射聲變速加疊音，約 0.569 秒 |
+| 定點狙擊 | 單支較長粗箭、收束準星；落點讀實際最近目標的當下位置 | 射擊來源提速至約 0.253 秒 |
+| 雙區轟擊 | 第一區持續標示且可取消；兩區確認後各自斜落砲擊 | 重砲略降調、降低增益，約 1.616 秒／區 |
+| 延時砲擊 | 0.8 秒倒數圈與既有在途砲彈；真實命中後才播爆炸，沒有第二段飛行或額外傷害 | 短蓄力音＋降調重砲尾韻，約 0.28／1.972 秒 |
+| 束縛 | 淡紫色內收鏈環 | 下降音高與顫音，0.65 秒 |
+| 固守命令 | 青色盾徽與擴散圈 | 三音和弦，0.65 秒 |
+| 全線備戰 | 金色三枚集結箭頭 | 三段上行音，0.62 秒 |
+| 援軍 | 綠色雙箭頭，保留兩名士兵錯開落地 | 雙拍與上行音，0.48 秒 |
+| 最後防線 | 淡藍大盾徽與停止符號 | 低頻衝擊加高音尾韻，0.85 秒 |
+
+支援／控制符號均約 0.65 遊戲秒淡出，不代表其所在地持續施加狀態；敵人原有狀態圖示仍由實際狀態管理。狙擊不保留 Node 參照，離場不會追蹤已刪除的目標。新增音效仍共用四個 Combat 聲道／-8 dB；全部離線製作、無執行期合成。2026-11-29 headless `tests/cards/commander_spells.tscn` 通過：包含正式手牌施放、雙區確認／取消、狙擊單體、束縛／癱瘓、兵營護盾與臨時士兵排除、塔解癱、延時命中、效果上限與清理。未執行 GPU 畫面與實際聽感驗收。
+
+重砲法術在 `attack_visuals.gd` 使用單枚斜落的低面數砲彈：0.12 秒加速抵達後呈現亮芯、橙色衝擊環及八片碎屑，衝擊環擴張至原法術半徑。整組 0.58 秒清除、最多八組，幾何併入既有 ImmediateMesh；無逐彈節點、額外粒子發射器或傷害 Timer。飛行只負責呈現，原 200 傷害／1.5 格與施放當下結算不變。落點播放一次 `assets/audio/spells/cannon.wav`（原檔裁切 0.065–1.60 秒，約 1.535 秒），使用共用法術音效池、Combat／-8 dB；暫停及離場沿場景生命週期處理。headless 回歸涵蓋島外施放、單次傷害、音效不重播及效果清除；尚未驗收實際 GPU 畫面及混音。
+
+法術瞄準使用地圖平面與格中心。範圍型法術可在空格與島外施放，半徑以地圖格單位計算，敵人高度不影響範圍距離。完整範圍圈及敵人腳下標記由 spell_aim.gd 呈現，CommanderSpell.targets_in 同時供預覽與傷害結算使用。援軍驗證道路，兵營強化驗證指定建築。非法落點使用紅圈與叉號、拒絕音效及牌面微震。射擊使用六支斜向落下的箭矢（約 0.11–0.155 秒抵達、0.3 秒清除），閃電使用上寬下窄的實心藍色折線與白色內芯（0.28 秒清除），援軍模型以遊戲時間錯開落地；施放擴散圈最多保留 16 個。箭矢只負責視覺，傷害仍在施放當下結算一次。箭矢最多 96 支、閃電最多 8 道，不新增逐箭節點。兩者分別使用使用者提供並剪輯的 shooting.wav（0.45 秒）與 thunderbolt.wav（0.91 秒），四個固定法術聲道走 Combat、-8 dB，不占用塔的音效池。原檔副本、裁切參數及重建方式見 tools/assets/audio/spells/README.md。回歸入口為 tests/cards/commander_spells.tscn。
+
 本文件保留系統責任、演算法與功能細節；開發共識見 [AGENTS.md](../AGENTS.md)，專案結構見 [architectures.md](architectures.md)，遊戲體驗見 [首頁](../README.md)，接手快照／本次驗證見 [HANDOFF](HANDOFF.md)。正式關卡與獨立試驗場景的行為分開描述；下文的 64 隻自動生怪及單塔工具屬於獨立試驗流程。兵種與塔的即時數值以 `assets/data/` 為準，歷史摘要放在 `reports/`，當次測試 JSON／截圖放在 `.godot/test-results/`，不能將舊摘要視為目前通過證據。
 
 目前共用保留雙向道路與環的路網。Add 模式兵種先用正成本探索有限候選，再依原始 evaluation 與 strict threshold 篩選；Tile Cost Reduce 為 Max／Min 的兵種依同一已提交路網精確求解，不使用普通候選池。合格候選共用 Uniform／Softmax、交通權重與確定性配額；Soldier 及新六兵基準 Uniform，Quickfeet／Heavy 基準 Softmax。WaveSpawnSchedule 在開波前固定完整行程與數值，鼠群以整群分配後展開個體，只打亂出發順序。正式關卡依 Resource 的人數與刻度手動開波；64 隻自動出兵只屬獨立舊場景。普通導航不使用全域 DAG、ZDD 或 Yen。
@@ -119,7 +186,7 @@ tests/maps/tile_variants.gd 包含配置、接口不變、起終點、模型高�
 
 - 點卡片或 1～9：選擇對應手牌；再次選同卡取消。也可按住手牌拖到地圖後放開放置，拖曳過程沿用位置 hologram 與旋轉提示。
 - 選卡時左鍵：一次放下塔、底座地塊與周圍道路，成功後消耗一張；R 或右鍵順時針旋轉，Esc 取消。在同一格的 hologram 停留 0.5 秒後，塔上方會浮出 R 鍵與順時針箭頭提示；換格、移入 UI 或取消選卡時隱藏。
-- 準備期點上方暫停按鈕旁的小型補給箱，或直接點基地模型，開啟四張塔牌與重刷牌；點上方按鈕、商店外側或 Esc 收回。商店關閉時不顯示底部牌堆。
+- 準備期點上方暫停按鈕旁的小型補給箱，開啟四張塔牌與重刷牌；啟用指揮官時點基地模型改開硬幣升級選項；點上方按鈕、商店外側或 Esc 收回。商店關閉時不顯示底部牌堆。
 - 地塊由建造卡加入，未選卡時點擊空格不會放置道路，也不顯示單格預覽。
 - 未選卡時右鍵：在道路放置／移除防禦塔。
 - 右鍵拖曳（可從卡牌與其他 UI 起拖）：以滑鼠相對目前 focus 投影（畫面中心）的前後向量計算有號角差，跨越 ±π 仍累積最短角差；未超過轉速上限時，順時針／逆時針一圈對應地圖同向一整圈，不受圓半徑、解析度或縮放影響。只改 azimuth，不改仰角、距離、縮放及地形。地面、柱側、天空、卡牌及其他 UI 都可起拖，不再掃描 GridMap 模型判斷天空。Camera3D 的 `orbit_drag_threshold` 預設 4px，超過才啟動旋轉；`orbit_dead_zone` 預設 16px，前後任一向量落入中心範圍時不計角差。相機在 GUI 前暫存右鍵按下，拖曳時攔截，若放開前未超過門檻則在 deferred 階段依原位置／修飾鍵遞送按下與放開，保留單擊右鍵旋轉卡牌或試驗場單塔工具；拖曳不觸發這些點擊。實際旋轉在 Camera3D 的 `_process` 以單調時鐘的真實秒數推進，每幀轉角限制為 `maximum_orbit_speed × real_delta`，目前預設 360°/s，不受 1x／2x／4x 或零 time_scale 影響。同幀滑鼠角差累加後除以真實 delta，得到目標角速度並夾在 ±`maximum_orbit_speed`，每幀取用後清零；沒有未完成角度或多圈佇列。只對目前角速度做 `lerp(current, target, 1-exp(-response × real_delta))`，`response = log(100) / orbit_smoothing_seconds`；預設 0.15 秒消除 99% 速度差。加速、減速、反向與放開皆用同一條響應：滑鼠停止移動或放開後目標角速度為 0，速度低於 0.01°/s 時歸零，不再使用獨立緩停動畫。角度位移採此速度響應的精確積分 `target × delta + (previous-target) × follow / response`，使持續相同輸入時的過渡不依賴幀率；釋放時沒有新的旋轉目標，尾段轉角約為當前角速度 / response，與先前畫幾圈無關。未超過轉速上限的圈數在速度收斂後維持角度比例，超過上限的輸入不補轉。新的鏡頭手勢、離開視窗、失焦或 navigation lock 立即重設輸入與速度。旋轉開始後跨過卡牌或 UI 仍持續。暫停時相機保持運作，但原點擊仍經 HUD 的遊戲輸入鎖定，不推進時間。
@@ -168,7 +235,7 @@ Corner、Bridge、Flank 是人工命名的預設，分別為塔上方＋左側�
 
 ### 回合商店
 
-商店可用時，上方操作列顯示32px補給箱入口，關閉後底部商品區完全隱藏。按鈕可反覆開關，點基地也會開啟同一個商店。開啟採0.18秒淡入與10px位移、收回0.14秒淡出，不顯示牌堆或黑幕。展開時，左下手牌疊起並暫停建造工具；商品標題列左側顯示塔名，右側靠右顯示金幣與價格，右下背面牌用於重刷四張塔牌，其價格放在卡片內的上方並水平置中，數字固定白色。購買後商品與價格立即移除，其餘商品在單排內向右靠攏，右端保留重刷牌，不留空洞；買入卡從畫面下方滑入疊起手牌的最上方。重刷保留重刷牌，圖示以二次 ease-in-out 在 0.5 秒內旋轉 360 度，四張新商品從畫面下方插入；旋轉期間不會重複扣款。金錢不足時，重刷牌與商品一樣淡灰且不可購買。點商店外的空白處或 Esc 收回，恢復手牌與建造。開始下一波時，商店自動收回並隱藏。每波只發一次獎勵，開關商店不會重抽商品。
+商店可用時，上方操作列顯示32px補給箱入口，關閉後底部商品區完全隱藏。按鈕可反覆開關；啟用指揮官時點基地開啟硬幣升級選項，未啟用指揮官或教學限制交易時仍開商店。開啟採0.18秒淡入與10px位移、收回0.14秒淡出，不顯示牌堆或黑幕。展開時，左下手牌疊起並暫停建造工具；商品標題列左側顯示塔名，右側靠右顯示金幣與價格，右下背面牌用於重刷四張塔牌，其價格放在卡片內的上方並水平置中，數字固定白色。購買後商品與價格立即移除，其餘商品在單排內向右靠攏，右端保留重刷牌，不留空洞；買入卡從畫面下方滑入疊起手牌的最上方。重刷保留重刷牌，圖示以二次 ease-in-out 在 0.5 秒內旋轉 360 度，四張新商品從畫面下方插入；旋轉期間不會重複扣款。金錢不足時，重刷牌與商品一樣淡灰且不可購買。點商店外的空白處或 Esc 收回，恢復手牌與建造。開始下一波時，商店自動收回並隱藏。每波只發一次獎勵，開關商店不會重抽商品。
 
 手牌新增只建立一個卡面，消耗只移除對應卡面，既有卡面保持同一實例；快捷鍵與點擊索引隨順序更新。插牌預設 0.28 秒、商店靠攏 0.22 秒，位於 CardFanLayout。連續購買、快速收合或重新排版會從當前動畫位置接續，不把插入中的牌重新丟回畫面外；插入期間該手牌不接受點擊，商店靠攏／補牌時也短暫停用商品點擊。商店商品的固定索引與顯示序號分開，靠攏後仍購買正確商品。
 

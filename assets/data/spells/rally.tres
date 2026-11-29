@@ -10,3 +10,4 @@ name_key = "spell.rally.name"
 icon = ExtResource("2")
 damage = 0
 radius = 2
+accent_color = Color(0.93, 0.8, 0.48, 1)

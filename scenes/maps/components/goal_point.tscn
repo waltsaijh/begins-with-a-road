@@ -6,5 +6,13 @@
 [node name="Goal" type="Marker3D"]
 script = ExtResource("1")
 role = 1
+footprint_width = 3
 
 [node name="Visual" parent="." instance=ExtResource("2")]
+scale = Vector3(3,3,3)
+
+[node name="Body" parent="Visual" index="2"]
+position = Vector3(0, 0.038, 0)
+scale = Vector3(0.8, 0.8, 0.8)
+
+[editable path="Visual"]

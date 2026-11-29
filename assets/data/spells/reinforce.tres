@@ -10,3 +10,4 @@ name_key = "spell.reinforce.name"
 icon = ExtResource("2")
 damage = 0
 radius = 1
+accent_color = Color(0.57, 0.82, 0.67, 1)

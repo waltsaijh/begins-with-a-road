@@ -66,7 +66,7 @@ func run() -> void:
 	for i in 4: await get_tree().process_frame
 	cards.select_card(starting_count)
 	check(cards.selected == -1, "Saved spell cannot be cast during preparation")
-	shop.open_base_page()
+	shop.open_base_upgrades()
 	var coins: int = shop.coins
 	var towers: Node = cards.towers
 	for i in 5:
@@ -76,12 +76,12 @@ func run() -> void:
 		cards.placement.add_cells(support)
 		check(towers.place_tower(where) != null, "Deploy tower for upgrade")
 	check(not shop.upgrade_base("wizard"), "Tower composition checked")
-	check(not shop.view.has_node("BasePage/Center/Panel/Rows/Options/wizard"), "Ineligible upgrades are hidden")
+	check(not shop.view.has_node("BaseUpgrades/Options/wizard"), "Ineligible upgrades are hidden")
 	shop.view.finish_animation()
-	check(shop.view.get_node("BasePage").visible and not shop.view.get_node("Root").visible, "Independent base page")
+	check(shop.view.get_node("BaseUpgrades").visible and not shop.view.get_node("Root").visible, "World-anchored base coins")
 	check(towers.remove_tower(Vector3i(19,0,5)), "Remove fifth tower")
-	check(not shop.view.get_node("BasePage/Center/Panel/Rows/Options/marksman").disabled, "Recorded options survive tower loss")
-	shop.view.get_node("BasePage/Center/Panel/Rows/Options/marksman").pressed.emit()
+	check(not shop.view.get_node("BaseUpgrades/Options/marksman").disabled, "Recorded options survive tower loss")
+	shop.view.get_node("BaseUpgrades/Options/marksman").pressed.emit()
 	check(towers.place_tower(Vector3i(19,0,5)) != null, "Restore fifth tower")
 	check(cards.base_level == 2 and shop.coins == coins and not shop.upgrade_base("marksman"), "Select exactly one upgrade without gold")
 	for i in 90:
@@ -141,13 +141,14 @@ func run() -> void:
 	else: check(false, "Expected three enemies")
 	for enemy in wave.living_enemies(): enemy.take_damage(1000)
 	for i in 4: await get_tree().process_frame
-	shop.open_base_page()
+	shop.open_base_upgrades()
 	for i in range(5,15):
 		var where := Vector3i(15+i,0,5)
 		var support: Array[Vector3i] = [where]
 		cards.placement.add_cells(support)
 		check(towers.place_tower(where) != null, "Deploy additional tower")
 		if i == 9: check(shop.upgrade_base("response"), "Rapid Response unlocks at ten towers")
+	shop.open_base_upgrades()
 	check(shop.upgrade_base("last") and cards.base_level == 4, "Fifteen towers grant one final spell")
 	check(cards.cards.back().spell.kind == &"last" and not shop.upgrade_base("last"), "Only one final reward")
 	shop.close_shop()
@@ -162,6 +163,45 @@ func run() -> void:
 	cards.place_selected(rally)
 	var combat: Node = towers.combat
 	check(combat.barracks.units.size() == 2, "Summon two soldiers without a barracks")
+	check(combat.barracks.units.all(func(unit): return unit.landing_height > 0), "Both reinforcement models enter above their road positions")
+	var outside := Vector3i(20,0,20)
+	var shot: CommanderSpell = preload("res://assets/data/spells/shot.tres")
+	check(map.get_cell_item(outside) == GridMap.INVALID_CELL_ITEM and shot.valid_target(combat,outside), "Area spells accept an empty cell beyond the island")
+	check(not preload("res://assets/data/spells/reinforce.tres").valid_target(combat,outside), "Reinforcements still require a road")
+	var victim: Node3D = wave.living_enemies()[0]
+	var original: Vector3 = victim.global_position
+	victim.global_position = map.to_global(map.map_to_local(outside))
+	victim.shield = 100
+	var expected := shot.targets_in(combat,outside)
+	cards._spell_ring.show()
+	cards._spell_ring.aim(shot,combat,outside,true)
+	check(expected == [victim] and cards._spell_ring.markers[0].visible, "Outside aim marks the same enemy as the damage query")
+	cards._append_spell(shot)
+	cards.select_card(cards.cards.size()-1)
+	var count: int = cards.cards.back().quantity
+	var stack: BuildCard = cards.cards.back()
+	check(cards.place_selected(outside) != null and victim.shield == 30, "Outside cast consumes a spell and deals 70 damage")
+	check((stack.quantity == count-1) if count > 1 else not stack in cards.cards, "Outside cast spends exactly one charge")
+	check(cards.selected == -1 and not cards._spell_ring.visible, "Successful outside cast clears targeting")
+	var feedback: Node3D = combat.visuals
+	check(feedback.spell_arrows.size() >= 6, "Shooting presents a volley beyond the island")
+	for arrow: Dictionary in feedback.spell_arrows.slice(-6):
+		var travel: Vector3 = arrow.end - arrow.start
+		check(travel.y < 0 and Vector2(travel.x,travel.z).length() > 0.5, "Each spell arrow falls diagonally")
+	check(feedback._spell_players.any(func(voice): return voice.stream == feedback.SPELL_SHOOTING), "Shooting uses its dedicated sound")
+	var cannon: CommanderSpell = preload("res://assets/data/spells/cannon.tres")
+	victim.shield = 300
+	cards._append_spell(cannon)
+	cards.select_card(cards.cards.size()-1)
+	check(cards.place_selected(outside) != null and victim.shield == 100, "Cannon casts outside the island and deals 200 once")
+	check(feedback.cannon_blasts.size() == 1 and combat.projectiles.is_empty(), "Cannon flight is cosmetic and does not add a second damaging projectile")
+	feedback._process(0.13)
+	check(feedback._spell_players.any(func(voice): return voice.stream == feedback.SPELL_CANNON), "Cannon impact uses the dedicated sound")
+	var voice_cursor: int = feedback._spell_voice
+	feedback._process(0.02)
+	check(feedback._spell_voice == voice_cursor and victim.shield == 100, "Cannon impact sound and damage do not repeat")
+	remaining_feedback(cards,combat,map,victim,outside)
+	victim.global_position = original
 	var air := 0
 	var ground := 0
 	for enemy in wave.living_enemies():
@@ -173,10 +213,94 @@ func run() -> void:
 	check(air == 1 and ground == 3 and wave.living_enemies().all(func(e): return e.shield == 60), "Volley hits air and ground for 140")
 	preload("res://assets/data/spells/lightning.tres").resolve(combat,rally)
 	check(wave.living_enemies().all(func(e): return e.stun_remaining == 1), "Lightning stuns all surviving targets")
+	check(feedback.lightning_bolts.size() == 1 and feedback._bolt_triangles.size() == (feedback.BOLT_SHAPE.size()-2)*3, "Lightning has a complete solid silhouette")
+	check(feedback._spell_players.any(func(voice): return voice.stream == feedback.SPELL_THUNDER), "Lightning uses its dedicated sound")
+	var before_delay: float = wave.living_enemies()[0].health
 	preload("res://assets/data/spells/delayed.tres").resolve(combat,rally)
 	check(combat.projectiles.size() > 0, "Delayed spell creates a live flight")
+	check(wave.living_enemies()[0].health == before_delay and feedback.spell_patterns.active.any(func(e): return e.kind == &"charge"), "Delayed shell shows a countdown without an early hit")
 	await get_tree().create_timer(1.0).timeout
 	await get_tree().process_frame
 	check(not wave.active and combat.barracks.units.is_empty(), "Reinforcements leave at wave end")
+	# Delayed shell impacts at 0.8 s, then its cosmetic blast lasts another 0.46 s.
+	await get_tree().create_timer(0.5).timeout
+	check(feedback.spell_arrows.is_empty() and feedback.lightning_bolts.is_empty() and feedback.cannon_blasts.is_empty(), "Short-lived spell geometry is released after casting")
+	check(feedback.spell_patterns.active.is_empty() and feedback.spell_patterns.anchor.is_empty(), "Glyphs and the first-area marker are released")
+	check(feedback._spell_players.any(func(v): return v.stream == feedback.SPELL_SOUNDS[&"delayed"]), "Delayed shell plays its explosion at the real hit")
+	for i in 30: feedback.spell_patterns.add(&"bind",Vector3.ZERO,1,map,Vector3.RIGHT)
+	check(feedback.spell_patterns.active.size() == feedback.spell_patterns.LIMIT, "Rapid effect additions respect the glyph cap")
+	feedback._process(0.1)
+	feedback._process(0.7)
+	check(feedback.spell_patterns.active.is_empty(), "Capped effects still expire")
 	print("Commander spells failures=", failures)
+	session.queue_free()
+	await get_tree().process_frame
+	await get_tree().process_frame
 	get_tree().quit(0 if failures.is_empty() else 1)
+
+func remaining_feedback(cards: Node, combat: Node, map: GridMap, victim: Node3D, outside: Vector3i) -> void:
+	var feedback: Node3D = combat.visuals
+	for id in ["support","bind","last"]:
+		var spell: CommanderSpell = load("res://assets/data/spells/"+id+".tres")
+		victim.shield = 1000
+		cards._append_spell(spell)
+		cards.select_card(cards.cards.find_custom(func(card): return card.spell != null and card.spell.stacks_with(spell)))
+		check(cards.place_selected(outside) != null, "Cast "+id+" through the hand")
+		check(victim.shield == 1000-spell.damage, id+" retains its damage rule")
+		check(feedback._spell_players.any(func(v): return v.stream == feedback.SPELL_SOUNDS[spell.kind]), id+" uses its own sound")
+		if id == "bind": check(victim._slow_multiplier == 0.7 and victim._slow_remaining == 3, "Bind keeps its 30 percent slow for three seconds")
+		if id == "last": check(victim.stun_remaining == 2, "Last Stand keeps its two-second stun")
+	var second: Node3D = combat.wave.living_enemies()[1]
+	var second_original: Vector3 = second.global_position
+	var center := map.to_global(map.map_to_local(outside))
+	victim.global_position = center+Vector3(0.2,0,0)
+	second.global_position = center+Vector3(0.8,0,0)
+	victim.shield = 1000
+	second.shield = 1000
+	cards._append_spell(preload("res://assets/data/spells/snipe.tres"))
+	cards.select_card(cards.cards.size()-1)
+	check(cards.place_selected(outside) != null and victim.shield == 600 and second.shield == 1000, "Snipe still hits only the nearest enemy")
+	check(feedback.spell_arrows.back().end.is_equal_approx(victim.global_position+Vector3.UP*0.12), "Snipe arrow ends on the actual target")
+	var twin: CommanderSpell = preload("res://assets/data/spells/double.tres")
+	cards._append_spell(twin)
+	var index: int = cards.cards.size()-1
+	cards.select_card(index)
+	var count: int = cards.cards.size()
+	check(cards.place_selected(outside) == null and not feedback.spell_patterns.anchor.is_empty(), "First barrage area stays visibly marked")
+	cards.select_card(-1)
+	check(cards.cards.size() == count and feedback.spell_patterns.anchor.is_empty(), "Cancelling the first area keeps the card and clears its marker")
+	cards.select_card(index)
+	cards.place_selected(outside)
+	var other := outside+Vector3i(4,0,0)
+	second.global_position = map.to_global(map.map_to_local(other))
+	victim.shield = 500
+	second.shield = 500
+	var blasts_before: int = feedback.cannon_blasts.size()
+	check(cards.place_selected(other) != null and cards.cards.size() == count-1, "Two barrage areas spend one card")
+	check(victim.shield == 280 and second.shield == 280 and feedback.cannon_blasts.size() == blasts_before+2, "Both barrage areas receive 220 damage and their own blast")
+	second.global_position = second_original
+	var tower: DefenseTower = combat.tower_map.towers.values()[0]
+	var old_deployment := tower.deployment
+	tower.deployment = preload("res://assets/data/towers/barracks.tres").deployment
+	var unit: Node3D = combat.barracks.units[0]
+	unit.temporary = false
+	unit.tower = tower
+	var tower_cell := Vector3i(tower.grid_cell.x,0,tower.grid_cell.y)
+	cards._append_spell(preload("res://assets/data/spells/fortify.tres"))
+	cards.select_card(cards.cards.size()-1)
+	check(cards.place_selected(tower_cell) != null and unit.shield == 30 and unit.shield_seconds == 6, "Hold Fast preserves the barracks shield rule")
+	check(combat.barracks.units[1].shield == 0, "Hold Fast does not shield temporary reinforcements")
+	unit.temporary = true
+	unit.tower = null
+	unit.shield = 0
+	unit.shield_seconds = 0
+	tower.deployment = old_deployment
+	tower.apply_disable(victim,3)
+	cards._append_spell(preload("res://assets/data/spells/rally.tres"))
+	cards.select_card(cards.cards.size()-1)
+	check(cards.place_selected(tower_cell) != null and not tower.is_disabled() and tower.disable_immunity == 4, "Battle Stations cleanses and grants four seconds of immunity")
+	feedback._process(0.2)
+	check(feedback.spell_patterns.active.size() <= feedback.spell_patterns.LIMIT, "Glyph budget stays bounded")
+	victim.stun_remaining = 0
+	victim._slow_remaining = 0
+	victim._slow_multiplier = 1.0
