@@ -1,5 +1,9 @@
 # 遊戲系統與實作說明
 
+## 精銳與支援敵人第一版
+
+五種新兵種及鼠群移速、號角脈衝／鐵籠召喚的完整規則與測試見 [精銳敵人](elite_enemies.md)。資料在 assets/data/troops/；EnemyWave 擁有召喚實體與存活計數，Ability 只管施法時鐘，Renderer 只管手勢。加速分來源到期、取最大值；召喚鼠逐隻加入原路剩餘段，最多每收藏家 10 隻／全場 30 隻，不產生擊殺金幣。新模型來源及可重建規格見 tools/assets/blender/elite_enemies/model-spec.md。
+
 放置失敗提示（2026-11-29）：`CardPlacement._rejected_placement` 接收本次 TowerMap 或建造控制器回傳的真實原因，點放及拖放共用 `placement_notice.gd` 的單一 Label，在落點附近顯示約 2.6 實際秒，末段淡出；重複失敗替換原文字，不疊加節點。文字限制在視窗內、mouse_filter=IGNORE；成功、換牌、取消、暫停、開店及開波會清除。主要原因以 `placement.reason.*` 中英詞條呈現，包括不能堵住唯一道路、兵營需既有道路地塊及合法駐點、建築重疊、基地／入口占用等；未映射原因保留驗證器原文，不隱藏具體原因。不會在單純 hover 預覽時跳提示。
 
 出生點重疊規則：`TowerMap.card_ground` 現在會從卡牌附帶地塊裁掉 `PortalMap.terminal_cells().slice(1)` 中所有出生點，前提是該格不屬於塔本體。預覽、construction_plan 及 commit_construction 同用裁切結果，該格也不寫入卡牌指定端口；原入口在上方保持可見，道路連接仍由 ConstructionLayout 驗證，所有入口必須可達基地。塔本體／兵營駐點仍禁止占用出生點，基地中心及九格保留限制不變。`tests/cards/placement_feedback.tscn` 43 checks 通過，包含兩個正式入口、三類失敗原因、失敗不耗牌、成功清除、提示到期及入口覆蓋／路網守衛；`card_drag_placement.tscn` failures=0。日誌為 `.godot/test-results/cards/base-coins/placement-feedback-console.log`、`drag-feedback-console.log`。

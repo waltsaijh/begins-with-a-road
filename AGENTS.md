@@ -1,5 +1,9 @@
 # Agent 工作共識
 
+- 2026-11-30 本次 Git 授權：使用者要求「git更新 並推送到遠端」，授權提交五種精銳／支援敵人、鼠群移速、號角與鐵籠能力／Blender 模型及來源、相關測試與雙語文件，也包含使用者目前手動調整的 Highroad 波次（收藏家、大型飛翼獸、移速與新增波次）及編輯器儲存的資源／場景 metadata。開始 HEAD=7881553，branch=experiment/routing-sandbox；fetch 後領先追蹤分支一筆、沒有落後。正常推送目前分支並包含先前基地商店／敵軍情報提交；origin/main 另有更新，本次不合併，不操作其他 worktree 或三份 stash，不強制推送。沿用已完成的新敵人 89 項、遊戲時鐘施法及金幣 29 項驗證；使用者新調整的 Highroad 波表尚未另跑整關測試，舊測試限制與 GPU 待驗收仍見 docs/elite_enemies.md。先前「正式波表未加入」與未 commit／push 為使用者編輯及本次授權前快照。快取、引擎、匯出與日誌保持忽略。
+
+- 精銳與支援敵人第一版：新增精銳士兵 200 HP、精銳重裝兵 400 HP／200 盾／0.45 移速、大型飛翼獸 180 HP／1.0 移速／模型 1.4 倍；前三者以現行 Art G 模型變色。號角手 200 HP／0.85 移速，每 5 秒停步吹奏 0.8 秒，單次給 2.5 格內其他敵人 +40% 移速、2 秒；與偵查兵痕跡分開到期、不疊加。收藏家 300 HP／0.7 移速，每 6 秒停步開籠，0.4 秒前搖後每 0.16 秒逐隻召喚五鼠，最後收勢 0.3 秒；鼠群移速改為 1.125。召喚鼠沿收藏家的剩餘原路、由門口跳出，最多每收藏家同時 10 隻／全場 30 隻，不給擊殺金幣，仍計入波次、漏怪與結算。施法隨癱瘓／遊戲暫停凍結，死亡／中止後不再召喚。兩個新模型由 Blender MCP 製作，來源在 tools/assets/blender/elite_enemies/，遊戲外觀在 assets/models/enemies/elite/，沿用共享敵人材質與輕量分件動畫。F6：tests/enemies/elite_playground.tscn（四種配方、觀察模式／實戰、隔離進度）；詳細規格與驗證見 docs/elite_enemies.md。89 項新回歸、一般遊戲時鐘施法流程及金幣 29 項通過；舊 synergy 的零秒步長失敗已用 HEAD 重現，正時間步長的獨立診斷 60 項通過，原檔未改。正式波表未自動換兵種；Godot GPU／Web 待人工驗收，本輪未 commit／push。
+
 - 2026-11-29 本次 Git 授權：使用者要求「更新git」，在 experiment/routing-sandbox（起始 HEAD=2eeb14c）提交目前累積的基地商店入口／基地發牌／塔形進度、商店貼角小弧、新敵人獨立情報視窗與非永久通知、F6 人工測試入口，以及相關教學、雙語資源、回歸及文件。project.godot 僅有 Editor 設定排序改動、數值不變，一併保存。本次只建本機 commit，不 fetch／merge／push，不操作其他 worktree 或三份 stash。提交前 git diff --check 通過，沿用已完成 headless 情報 124、部署 UI 34、商店交易及人工入口 --verify 結果；GPU 未驗收與退出清理警告保留。下方未 commit 註記為實作快照；快取、工具引擎、測試日誌與隔離存檔保持忽略。
 
 - 2026-11-29 情報人工入口：`tests/enemies/intelligence_playground.tscn` 可 F6 執行，開場模擬一種未知敵人，工具提供指定／下一種／三種／重複已知及重設，點基地亦可檢視商店。僅模擬通知來源，沿用正式 LevelSession／情報視窗；不新增實際戰鬥敵人。進度寫到 `.godot/test-results/enemies/intelligence-playground/progress.cfg`，離場恢復原路徑與記憶體快照，不清除正式存檔。headless --verify 已通過通知／視窗／重設流程，原存檔 SHA256 不變；GPU 由使用者 F6 人工驗收，未 commit／push。

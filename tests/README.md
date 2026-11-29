@@ -191,3 +191,9 @@ godot --path . res://scenes/level.tscn --quit-after 180
 F6 或命令列執行 res://tests/ui_slice_a/hud.tscn；headless檢查保存、四塔卡池、通知／暫停與RNG，實際渲染另檢查真實滑鼠／鍵盤、十種模型、三種尺寸並輸出截圖。測試使用隔離保存，不寫玩家通關檔。現行商店四商品＋重刷牌，情報需實際遭遇後解鎖；取代本文件較早的雙排及準備期直接情報假設。結果、依賴與限制見 [UI Slice A](../docs/ui_slice_a.md)。
 
 2026-11-19 入口直接放置／資訊精簡回歸：`levels/act_spawn_expansion` 覆蓋四區、只排除上次區域、同區回退、獨立路優先、受阻早合流、路長／占格／舊路保護與 native 真實出兵；省略方位按鈕，等待玩家直接點落點，拒絕被排除區域，暫停／相機拖曳不誤放。`levels/wave_expansion` 加速完成十五波、兩次玩家入口放置及事件／遺物串接；`levels/road_flow_preview` 驗證文字 Hover、事件後最終入口數量、鐘擺邊界／固定點擊區／暫停與真正出兵一致；`ui_slice_a/hud` 驗證逐筆未讀 Badge、遺物收合及 800×600 下方展開。完整入口及預設見 [現行規則](../docs/ui_ux_expansion.md)。
+
+## 精銳與支援敵人
+
+- `enemies/elite_playground.tscn`：F6 人工試玩；四組配方、100 金幣、觀察／實戰切換，使用隔離遭遇存檔。`-- --verify` 以一般遊戲時鐘驗證真實吹號、加速與召喚。
+- `enemies/elite_enemies.tscn`：有界 headless 回歸，檢查五種 Resource、外觀／姿勢、停步與癱瘓、加速獨立到期、逐隻出籠、原路快照、兩層存活上限、金幣、單次結算與 abort 清理。
+- 驗證結果與既有 synergy 零秒步長測試的限制，見 [新敵人說明](../docs/elite_enemies.md)。

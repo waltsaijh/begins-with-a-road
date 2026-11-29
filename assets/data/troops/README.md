@@ -81,3 +81,7 @@ Soldier 為 standard＋ground，Quickfeet 為 small＋ground，Heavy 為 large�
 ## Phase 5 最終巨獸
 
 `ravager.tres` 是最終波的一隻 boss，與九種普通兵種共用 Troop／Enemy 生命週期。`Sabotage Targets` 控制同次最多標記的塔數（普通爆破手1、巨獸2），`Base Damage` 控制漏敵扣血（普通1、巨獸20）；正式關卡額外將 boss 漏敵視為敗北。巨獸從密集防線旁的 3×3 空地降落，沿專用接道匯入可達基地的固定道路，boss Tag 排除狩獵處決，其餘狀態及兵營攔截依原規則。載入數值、模型來源與測試見 [Phase 5](../../../docs/phase5.md)。
+
+## 精銳與支援敵人
+
+`elite_soldier`／`elite_heavy`／`large_winged` 是既有兵種的高生命外觀變種；`horn_player` 的 `HornAbility` 為停步後單次範圍加速，`rat_collector` 的 `SummonRatsAbility` 為停步逐隻召喚。可在這兩份 Troop 的 Abilities 展開半徑／冷卻／時間／數量等欄位。新增兵種會自動出現在波次編輯器與圖鑑；目前正式波表未自動替換。完整數值與測試入口見 [精銳敵人](../../../docs/elite_enemies.md)。

@@ -1,0 +1,45 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/enemies/rendering/support_enemy.gd" id="1_jy83w"]
+[ext_resource type="Material" path="res://assets/models/enemies/art_g/art_g_material.tres" id="2_uarmm"]
+[ext_resource type="ArrayMesh" path="res://assets/models/enemies/elite/horn_player_leg1.res" id="3_qp25s"]
+[ext_resource type="ArrayMesh" path="res://assets/models/enemies/elite/horn_player_legm1.res" id="4_yiv1u"]
+[ext_resource type="ArrayMesh" path="res://assets/models/enemies/elite/horn_player_arms.res" id="5_nnjie"]
+[ext_resource type="ArrayMesh" path="res://assets/models/enemies/elite/horn_player_body.res" id="6_cr0u5"]
+[ext_resource type="ArrayMesh" path="res://assets/models/enemies/elite/horn_player_horn.res" id="7_bmyxu"]
+
+[node name="HornPlayer" type="Node3D" unique_id=2078198551]
+script = ExtResource("1_jy83w")
+style = "walk"
+rate = 9.0
+bob = 0.022
+sway = 0.025
+
+[node name="Leg1" type="MeshInstance3D" parent="." unique_id=1528382974]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.12953684, 0.4342421, -0.05233881)
+material_override = ExtResource("2_uarmm")
+mesh = ExtResource("3_qp25s")
+metadata/gait = 1
+
+[node name="Leg-1" type="MeshInstance3D" parent="." unique_id=388808838]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.051406637, 0.43260434, 0.011104524)
+material_override = ExtResource("2_uarmm")
+mesh = ExtResource("4_yiv1u")
+metadata/gait = -1
+
+[node name="Rig" type="Node3D" parent="." unique_id=577963072]
+
+[node name="Arms" type="MeshInstance3D" parent="Rig" unique_id=408175392]
+material_override = ExtResource("2_uarmm")
+mesh = ExtResource("5_nnjie")
+
+[node name="Body" type="MeshInstance3D" parent="Rig" unique_id=258271223]
+material_override = ExtResource("2_uarmm")
+mesh = ExtResource("6_cr0u5")
+
+[node name="HornPivot" type="Node3D" parent="Rig" unique_id=443143096]
+transform = Transform3D(1, 0, 0, 0, 0.95105654, 0.309017, 0, -0.309017, 0.95105654, 0, 0.88, -0.13)
+
+[node name="Horn" type="MeshInstance3D" parent="Rig/HornPivot" unique_id=1159860134]
+material_override = ExtResource("2_uarmm")
+mesh = ExtResource("7_bmyxu")

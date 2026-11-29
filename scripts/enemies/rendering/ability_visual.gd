@@ -4,6 +4,7 @@ var ring: MeshInstance3D
 var material: StandardMaterial3D
 var pulse := 0.0
 var is_casting := false
+var pulse_size := 1.0
 
 func _ready() -> void:
 	ring = MeshInstance3D.new()
@@ -21,7 +22,14 @@ func _ready() -> void:
 
 func heal_pulse() -> void:
 	pulse = 0.7
+	pulse_size = 1.0
 	material.albedo_color = Color("72bd9c")
+	ring.show()
+
+func horn_pulse(radius: float) -> void:
+	pulse = 0.7
+	pulse_size = radius/(0.39*3.0)
+	material.albedo_color = Color("ddbb66")
 	ring.show()
 
 func casting(progress: float) -> void:
@@ -40,5 +48,5 @@ func _process(delta: float) -> void:
 	if pulse <= 0:
 		ring.hide()
 		return
-	ring.scale = Vector3.ONE*(1.0+(1.0-pulse/0.7)*2.0)
+	ring.scale = Vector3.ONE*pulse_size*(1.0+(1.0-pulse/0.7)*2.0)
 	material.albedo_color.a = pulse/0.7

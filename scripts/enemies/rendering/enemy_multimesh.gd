@@ -92,8 +92,11 @@ func update_enemy(enemy: Node3D) -> void:
 	var pose: RefCounted = _poses[slot]
 	display.basis = Basis(Vector3.UP, pose.yaw).scaled(display.basis.get_scale())
 	display.origin += shift
+	display.origin += enemy.summon_display_offset()
 	var appearance: RefCounted = _appearances[slot]
 	var model_transform: Transform3D = appearance.transform_for(display)
+	if is_instance_valid(appearance.instance) and appearance.instance.has_method("update_ability_pose"):
+		appearance.instance.update_ability_pose(enemy.skill_progress)
 	head_positions[slot] = model_transform*appearance.head
 	if appearance.action != null:
 		var was_active: bool = appearance.action.active
@@ -112,6 +115,15 @@ func death_position(enemy: Node3D) -> Vector3:
 	var shift := Vector3(offset.x,0,offset.y)
 	if map != null: shift = map.global_basis*Basis.from_scale(map.cell_size)*shift
 	return enemy.global_position+shift
+
+func summon_origin(enemy: Node3D) -> Vector3:
+	var slot: int = _slots.get(enemy, -1)
+	if slot >= 0:
+		var view: Node3D = _appearances[slot].instance
+		if is_instance_valid(view):
+			var marker := view.find_child("SummonOrigin", true, false) as Node3D
+			if marker != null: return marker.global_position
+	return enemy.global_position+Vector3.UP*0.3
 
 ## Read the same rendered pose/avoidance/model transforms without GPU readback.
 func inspection_parts(enemy: Node3D) -> Array[Dictionary]:

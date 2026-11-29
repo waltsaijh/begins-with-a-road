@@ -1,6 +1,6 @@
-[gd_scene format=3]
+[gd_scene format=3 uid="uid://dcljn2424dvtk"]
 
-[ext_resource type="Script" path="res://tests/enemies/intelligence_playground.gd" id="1"]
+[ext_resource type="Script" uid="uid://cbe0ny12cbxdk" path="res://tests/enemies/intelligence_playground.gd" id="1"]
 
-[node name="IntelligencePlayground" type="Node"]
+[node name="IntelligencePlayground" type="Node" unique_id=122171347]
 script = ExtResource("1")
