@@ -34,6 +34,7 @@ func effects() -> Array:
 	return result
 
 func validate(definition: TrafficStructureDefinition, at: Vector2i, turns: int) -> String:
+	if tower_map.base_reserved_cells().has(at): return "不能占用基地範圍"
 	if definition == null: return "缺少輔助建築"
 	var error := definition.configuration_error()
 	if not error.is_empty(): return error

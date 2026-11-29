@@ -7,6 +7,7 @@
 
 [ext_resource type="Texture2D" path="res://assets/sprites/interface/building_supply.svg" id="6_supply"]
 [ext_resource type="Script" path="res://scripts/cards/presentation/card_button.gd" id="7_input"]
+[ext_resource type="Script" path="res://scripts/cards/presentation/base_upgrade_arc.gd" id="8_base_arc"]
 [sub_resource type="StyleBoxEmpty" id="EntryNormal"]
 [sub_resource type="StyleBoxFlat" id="EntryHover"]
 bg_color = Color(0.3,0.46,0.44,0.07)
@@ -70,39 +71,13 @@ visible = false
 focus_mode = 0
 text = "spell.base_page"
 
-[node name="BasePage" type="ColorRect" parent="."]
+[node name="BaseUpgrades" type="Control" parent="."]
 visible = false
 anchor_right = 1.0
 anchor_bottom = 1.0
-color = Color(0.09,0.15,0.16,0.50)
-
-[node name="Center" type="CenterContainer" parent="BasePage"]
-anchor_right = 1.0
-anchor_bottom = 1.0
-
-[node name="Panel" type="PanelContainer" parent="BasePage/Center"]
-custom_minimum_size = Vector2(500,0)
-
-[node name="Rows" type="VBoxContainer" parent="BasePage/Center/Panel"]
-theme_override_constants/separation = 10
-
-[node name="Title" type="Label" parent="BasePage/Center/Panel/Rows"]
-text = "spell.base_page"
-horizontal_alignment = 1
-theme_override_font_sizes/font_size = 25
-
-[node name="Progress" type="Label" parent="BasePage/Center/Panel/Rows"]
-horizontal_alignment = 1
-
-[node name="Rule" type="Label" parent="BasePage/Center/Panel/Rows"]
-horizontal_alignment = 1
-autowrap_mode = 3
-
-[node name="Options" type="VBoxContainer" parent="BasePage/Center/Panel/Rows"]
-theme_override_constants/separation = 6
-
-[node name="Back" type="Button" parent="BasePage/Center/Panel/Rows"]
-text = "ui.settings.back"
+mouse_filter = 2
+z_index = 20
+script = ExtResource("8_base_arc")
 
 [node name="UpgradeNotice" type="Label" parent="Entry"]
 visible = false

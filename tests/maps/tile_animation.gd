@@ -4,6 +4,8 @@ const TestCards = preload("res://tests/fixtures/card_fixture.gd")
 
 const Layout = preload("res://scripts/map/tile/appearance/tile_appearance_layout.gd")
 const Snapshot = preload("res://scripts/navigation/road_graph_snapshot.gd")
+const Enclosure = preload("res://tests/maps/tile_enclosure.gd")
+const Surface = preload("res://scripts/map/tile/appearance/road_surface.gd")
 var failures := 0
 
 func _ready() -> void:
@@ -15,6 +17,10 @@ func check(value: bool, message: String) -> void:
 		push_error(message)
 
 func verify() -> void:
+	for road in [Vector2i(-1,0),Vector2i(5,0),Vector2i(15,15),Vector2i(3,0)]:
+		for neighbors in [0,1,5,10,15]:
+			check(Enclosure.sealed(Surface._mesh(road,neighbors,true,[],0,true)),"Animated foundation has outward-facing top, four sides and bottom: "+str([road,neighbors]))
+	check(not Enclosure.sealed(Surface._mesh(Vector2i(15,15),15,true)),"Coverage oracle detects the old culled mesh")
 	var roads: Array[Vector3i] = []
 	var straight := {}
 	var entrances := {}
@@ -85,6 +91,18 @@ func verify() -> void:
 	visual.sync()
 	check(is_equal_approx(visual.jobs[added].age, age) and visual.jobs[added].target.x == 4, "Rapid shape edit restarted the rise or retained stale geometry")
 	check(old_body.get_parent() == null, "Replaced model remained in the scene")
+	check(Enclosure.sealed(visual.jobs[added].model.mesh),"Rapid adjacent edit preserves a fully enclosed falling mesh")
+	# Freeze the first tile while its later neighbor is still above it.
+	var neighbor := added+Vector3i.RIGHT
+	visual.jobs[added].age = visual.duration-0.001
+	visual.jobs[neighbor].age = 0.0
+	visual._process(0.002)
+	var resting_mesh: Mesh = visual.static_tiles.mesh_library.get_item_mesh(visual.static_tiles.get_cell_item(added))
+	check(Enclosure.sealed(resting_mesh),"Settled neighbor retains its exposed side until the next tile lands")
+	# Restore the two active jobs for the existing trajectory assertions.
+	visual._transition(added,Vector2i(-1,0),visual._states[added],true,0.0)
+	visual.jobs[added].age = age
+	visual._pose(visual.jobs[added])
 	var before_rise: float = visual.jobs[added].model.position.y
 	visual._process(visual.duration * 0.43)
 	check(visual.jobs[added].model.position.y >= 0.0 and visual.jobs[added].model.position.y < before_rise, "Tile must fall toward its target")
@@ -92,6 +110,7 @@ func verify() -> void:
 	check(is_zero_approx(TileAppearanceConstants.drop_offset(0.72,visual.rise_depth)) and bounce > 0.0 and bounce < 0.15*visual.rise_depth and is_zero_approx(TileAppearanceConstants.drop_offset(1.0,visual.rise_depth)), "Drop touches ground, rebounds slightly and settles")
 	visual.finish()
 	check(visual.jobs.is_empty() and not visual.is_processing() and visual.static_tiles.get_cell_item(added) == visual._display_items[added], "Settling did not return tiles to the batched grid")
+	check(visual.static_tiles.get_cell_item(neighbor) == visual._display_items[neighbor],"Last landing restores culled batched meshes on both neighbors")
 	# Find a normal straight tile for independently checking the transformation.
 	var cell := Vector3i.ZERO
 	for candidate in map.get_used_cells():

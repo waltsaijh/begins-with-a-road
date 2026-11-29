@@ -10,3 +10,4 @@ name_key = "spell.fortify.name"
 icon = ExtResource("2")
 damage = 0
 radius = 2
+accent_color = Color(0.47, 0.79, 0.84, 1)

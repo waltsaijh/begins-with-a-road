@@ -26,6 +26,10 @@ var combat: Node
 var traffic: TrafficStructures
 var relics: RunRelics
 
+func base_reserved_cells() -> Dictionary:
+	var goal := get_node_or_null("../Goal") as TerrainEndpoint
+	return goal.reserved_cells(map) if goal != null and map != null else {}
+
 func blocked_occupancy() -> Dictionary:
 	var result := occupied.duplicate()
 	result.merge(special_occupied)
@@ -172,7 +176,11 @@ func card_ground(card: BuildCard, anchor: Vector2i, turns: int) -> Array[Vector2
 	var result: Array[Vector2i] = []
 	var footprint := card.tower_cells(anchor, turns)
 	var roads := card.road_cells(anchor, turns)
+	var starts: Array[Vector2i] = controller.terminal_cells().slice(1)
 	for pos in card.ground_cells(anchor, turns):
+		# The entrance remains on top; omit only the card's ground beneath it.
+		# A tower body on the entrance still reaches the terminal rejection below.
+		if pos in starts and not pos in footprint: continue
 		if occupied.has(pos) and pos in roads and not pos in footprint: continue
 		result.append(pos)
 	return result
@@ -207,6 +215,7 @@ func _validate(footprint: Array[Vector2i], additions: Dictionary) -> String:
 			return "卡片不能覆蓋起點或終點"
 	for pos in footprint:
 		if castle_cells().has(pos): return "城堡範圍內不能建造"
+		if base_reserved_cells().has(pos): return "不能占用基地範圍"
 		if traffic != null and traffic.occupied.has(pos): return "不能覆蓋輔助設施"
 		for existing: DefenseTower in towers.values():
 			if existing.definition.deployment != null and pos == existing.garrison_cell():
@@ -233,6 +242,7 @@ func _validate_deployment(definition: TowerDefinition,at: Vector2i,turns: int) -
 	var terminals: Array[Vector2i] = controller.terminal_cells()
 	var home := at+BuildCard.rotate_cell(Vector2i(0,-1),turns)
 	for position in [at,home]:
+		if base_reserved_cells().has(position): return "兵營或駐點不能占用基地範圍"
 		if traffic != null and traffic.occupied.has(position): return "兵營或駐點不能覆蓋輔助設施"
 		if map.get_cell_item(Vector3i(position.x,0,position.y)) <= 0 or blocked_occupancy().has(position) or position in terminals:
 			return "兵營必須覆蓋既有道路，前方必須保留合法士兵駐點"
@@ -243,6 +253,7 @@ func _validate_card_home(card: BuildCard, anchor: Vector2i, turns: int) -> Strin
 	var at := card.tower_anchor(anchor,turns)
 	var home := card.home_cell(anchor,turns)
 	for pos in [at,home]:
+		if base_reserved_cells().has(pos): return "兵營或駐點不能占用基地範圍"
 		if traffic != null and traffic.occupied.has(pos): return "兵營或駐點不能覆蓋輔助設施"
 		if blocked_occupancy().has(pos) or pos in controller.terminal_cells(): return "兵營或駐點與占用格衝突"
 	if home in card.tower_cells(anchor,turns): return "兵營駐點不能位於塔體內"
@@ -413,7 +424,8 @@ func construction_plan(entries: Array, require_connected := true) -> Dictionary:
 			if not pos in clipped_ground: continue
 			ports[pos] = int(ports.get(pos,0)) | int(card.road_ports(anchor,turns)[pos])
 		for pos in footprint:
-			if proposed.has(pos): failure.error = "預擺防禦塔互相重疊"
+			if base_reserved_cells().has(pos): failure.error = "不能占用基地範圍"
+			elif proposed.has(pos): failure.error = "預擺防禦塔互相重疊"
 			elif homes.has(pos): failure.error = "不能覆蓋兵營士兵駐點"
 			if not failure.error.is_empty(): return failure
 			proposed[pos] = true
@@ -512,6 +524,7 @@ func _special_plan(card: BuildCard, cell: Vector3i, turns: int) -> Dictionary:
 	var proposed := blocked_occupancy()
 	var added := {}
 	for at in card.ground_cells(Vector2i(cell.x,cell.z),turns):
+		if definition.kind == SpecialCardDefinition.Kind.TILE and base_reserved_cells().has(at): return fail
 		if absi(at.x) >= 32767 or absi(at.y) >= 32767: return fail
 		if proposed.has(at) or traffic.occupied.has(at) or at in controller.terminal_cells(): return fail
 		if map.get_cell_item(Vector3i(at.x,0,at.y)) == 0: return fail

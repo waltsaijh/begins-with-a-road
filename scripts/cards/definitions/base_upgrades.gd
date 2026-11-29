@@ -21,6 +21,13 @@ const SPELLS := {
 	"last": preload("res://assets/data/spells/last.tres"),
 }
 
+static func description(id: String, starting_spell: CommanderSpell) -> String:
+	var spell: CommanderSpell = starting_spell if id == "marksman" else SPELLS.get(id)
+	if spell == null: return ""
+	return TranslationServer.translate("upgrade."+id+".detail").format({
+		"damage":spell.damage+(20 if id == "marksman" else 0),
+		"radius":str(spell.radius).trim_suffix(".0")})
+
 static func counts(tower_map: Node) -> Dictionary:
 	var result := {}
 	for tower: DefenseTower in tower_map.towers.values():

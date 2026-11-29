@@ -6,5 +6,6 @@
 [node name="Goal" type="Marker3D"]
 script = ExtResource("1")
 role = 1
+footprint_width = 3
 
 [node name="Visual" parent="." instance=ExtResource("2")]

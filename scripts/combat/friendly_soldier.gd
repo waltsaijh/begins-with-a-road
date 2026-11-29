@@ -15,6 +15,7 @@ var pulse := 0.0
 var flash := 0.0
 var phase := 0.0
 var model: Node3D
+var landing_height := 0.0
 var limbs: Array[Node3D] = []
 var health_fill: MeshInstance3D
 var skin: MeshInstance3D
@@ -209,6 +210,7 @@ func advance(delta: float) -> void:
 		limb.rotation.x = sin(phase)*0.48*float(limb.get_meta("gait_sign",limb.get_meta("arm_sign",0.0))) if motion.length_squared() > 0.000001 else 0.0
 		if limb.has_meta("arm_sign"): limb.rotation.x += thrust.x if float(limb.get_meta("arm_sign")) < 0.0 else thrust.y
 	model.position = Vector3(0,absf(sin(phase))*0.012, thrust.z)
+	model.position.y += landing_height
 	if cape != null:
 		# A damped spring toward a target lean: back while moving (negative tips the hem
 		# backward), trailing behind the body as it lunges, and a faint idle drift.

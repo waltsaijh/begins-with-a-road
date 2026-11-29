@@ -10,3 +10,4 @@ name_key = "spell.volley.name"
 icon = ExtResource("2")
 damage = 140
 radius = 2
+accent_color = Color(0.9, 0.73, 0.4, 1)

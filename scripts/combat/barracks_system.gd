@@ -9,6 +9,10 @@ func summon(cell_at: Vector2i) -> void:
 		var unit := Soldier.new()
 		add_child(unit)
 		unit.initialize(null, slot, self, cell_at)
+		unit.landing_height = 0.7
+		unit.model.position.y = unit.landing_height
+		var landing := unit.create_tween()
+		landing.tween_property(unit, "landing_height", 0.0, 0.22 + slot * 0.06).set_trans(Tween.TRANS_BOUNCE).set_ease(Tween.EASE_OUT)
 		units.append(unit)
 func _ready() -> void:
 	process_priority = 45
