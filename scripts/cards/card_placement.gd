@@ -27,7 +27,7 @@ var base_level: int:
 	get: return upgrades.size() + 1
 var _first_strike := TileConstants.INVALID_CELL
 var _last_spell_wave := -1
-@onready var _spell_ring := MeshInstance3D.new()
+@onready var _spell_ring := preload("res://scripts/cards/presentation/spell_aim.gd").new()
 var turns := 0
 var _initial_turns := 0
 var _last_cell := TileConstants.INVALID_CELL
@@ -52,11 +52,6 @@ var _hint_cell := TileConstants.INVALID_CELL
 var _mouse_in_viewport := true
 
 func _ready() -> void:
-	var ring := TorusMesh.new()
-	ring.inner_radius = 0.96
-	ring.outer_radius = 1.0
-	ring.material = SolidMaterials.transparent(Color(1.0, 0.69, 0.25, 0.86))
-	_spell_ring.mesh = ring
 	add_child(_spell_ring)
 	_spell_ring.hide()
 	var authored := cards.duplicate()
@@ -135,6 +130,8 @@ func select_card(index: int, toggle := true) -> void:
 	_spell_ring.hide()
 	_reset_rotation_hint()
 	_first_strike = TileConstants.INVALID_CELL
+	if is_instance_valid(towers.combat) and is_instance_valid(towers.combat.visuals):
+		towers.combat.visuals.spell_patterns.anchor.clear()
 	_dirty = true
 	hand.show_selection(selected, turns)
 	set_process(selected >= 0)
@@ -308,13 +305,15 @@ func place_selected(cell: Vector3i) -> Node3D:
 	if card.spell != null:
 		if not card.spell.valid_target(towers.combat, cell) or cell == _first_strike:
 			GameAudio.play_effect(&"wrong_placement")
+			hand.views[selected].spell_feedback(false)
 			return null
 		if card.spell.kind == &"double" and _first_strike == TileConstants.INVALID_CELL:
 			_first_strike = cell
-			towers.combat.visuals.add_impact(placement.map.to_global(placement.map.map_to_local(cell)),card.spell.radius,card.spell.accent_color,placement.map)
+			towers.combat.visuals.spell_patterns.set_anchor(placement.map.to_global(placement.map.map_to_local(cell)+Vector3.UP*0.12),card.spell.radius,placement.map)
 			return null
 		var first := _first_strike
 		var index := selected
+		hand.views[index].spell_feedback(true)
 		select_card(-1)
 		if card.quantity > 1:
 			card.quantity -= 1
@@ -412,10 +411,9 @@ func _process(delta: float) -> void:
 	var cell: Vector3i = pick_card_cell(get_viewport().get_mouse_position())
 	if selected >= 0 and cards[selected].spell != null:
 		var spell := cards[selected].spell
-		var map: GridMap = placement.map
-		_spell_ring.visible = _can_cast() and spell.valid_target(towers.combat, cell) and cell != _first_strike
+		_spell_ring.visible = _can_cast() and cell != TileConstants.INVALID_CELL
 		if _spell_ring.visible:
-			_spell_ring.global_transform = map.global_transform * Transform3D(Basis.from_scale(map.cell_size * spell.radius), map.map_to_local(cell) + Vector3.UP * 0.13)
+			_spell_ring.aim(spell, towers.combat, cell, spell.valid_target(towers.combat, cell) and cell != _first_strike)
 		return
 	if cell == TileConstants.INVALID_CELL:
 		preview.visible = false

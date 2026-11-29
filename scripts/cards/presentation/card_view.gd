@@ -73,12 +73,21 @@ var _pointer := Vector2.ZERO
 var _grab := Vector2.ZERO
 var _tilt := 0.0
 var _zoom := 1.0
+var _spell_feedback_remaining := 0.0
+var _spell_rejected := false
 var _return: Tween
 
 func set_hand_focus(value: bool) -> void:
 	if hand_focus == value: return
 	hand_focus = value
 	_refresh()
+
+func spell_feedback(success: bool) -> void:
+	_spell_feedback_remaining = 0.22
+	_spell_rejected = not success
+	_zoom = 1.16 if success else 0.95
+	_sway_last_usec = Time.get_ticks_usec()
+	set_process(true)
 
 func press_at(point: Vector2) -> void:
 	if _return != null: _return.kill()
@@ -136,6 +145,7 @@ func _process(_delta: float) -> void:
 		return
 	var now := Time.get_ticks_usec()
 	var real_delta := minf(0.08,(now-_sway_last_usec)/1000000.0)
+	_spell_feedback_remaining = maxf(0, _spell_feedback_remaining - real_delta)
 	_sway_last_usec = now
 	_sway_amount = move_toward(_sway_amount, 1.0 if selected else 0.0, real_delta/maxf(0.01, selected_sway_blend_seconds))
 	_sway_phase = fmod(_sway_phase+TAU*real_delta/maxf(0.1, selected_sway_period), TAU)
@@ -148,11 +158,13 @@ func _process(_delta: float) -> void:
 		visuals.position = visuals.position.lerp(target,1.0-exp(-23.0*real_delta))
 	_tilt = lerpf(_tilt,target_tilt,1.0-exp(-18.0*real_delta))
 	visuals.rotation_degrees = _tilt + sin(_sway_phase)*selected_sway_degrees*_sway_amount
+	if _spell_rejected and _spell_feedback_remaining > 0:
+		visuals.rotation_degrees += sin(_spell_feedback_remaining * 90) * 4 * (_spell_feedback_remaining / 0.22)
 	var target_zoom := 1.08 if hand_focus else 1.0
 	if held_down: target_zoom = 1.12 if following else 0.95
 	_zoom = lerpf(_zoom,target_zoom,1.0-exp(-28.0*real_delta))
 	visuals.scale = Vector2.ONE*(_zoom+0.014*_sway_amount*sin(_sway_phase*2))
-	if not selected and not held_down and is_zero_approx(_sway_amount) and absf(_tilt)<0.01 and absf(_zoom-target_zoom)<0.001:
+	if _spell_feedback_remaining <= 0 and not selected and not held_down and is_zero_approx(_sway_amount) and absf(_tilt)<0.01 and absf(_zoom-target_zoom)<0.001:
 		_zoom = target_zoom
 		visuals.scale = Vector2.ONE*_zoom
 		visuals.rotation = 0.0
@@ -208,7 +220,7 @@ func _refresh() -> void:
 	var gold := price.get_node_or_null("Gold") as TextureRect
 	var number := price.get_node_or_null("Number") as Label
 	if gold == null or number == null: return
-	var animate := not Engine.is_editor_hint() and visuals != null and (selected or _sway_amount > 0.0 or held_down or hand_focus or absf(_zoom-1.0)>0.0001 or absf(_tilt)>0.001)
+	var animate := not Engine.is_editor_hint() and visuals != null and (_spell_feedback_remaining > 0 or selected or _sway_amount > 0.0 or held_down or hand_focus or absf(_zoom-1.0)>0.0001 or absf(_tilt)>0.001)
 	if animate and not is_processing(): _sway_last_usec = Time.get_ticks_usec()
 	set_process(animate)
 	var definition := card.visual_definition() if card != null else null

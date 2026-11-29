@@ -69,7 +69,7 @@ func _process(delta: float) -> void:
 			elif not shot.get("visual_only",false):
 				for target in _index.targets_in(shot.cell, shot.radius):
 					shot.payload.apply(target)
-			if not shot.get("mortar",false): visuals.add_impact(shot.end, shot.radius, shot.color, map)
+			if not shot.get("mortar",false) and not shot.has("spell"): visuals.add_impact(shot.end, shot.radius, shot.color, map)
 			projectiles.remove_at(i)
 	if not enabled:
 		return

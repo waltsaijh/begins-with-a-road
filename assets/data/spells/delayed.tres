@@ -10,3 +10,4 @@ name_key = "spell.delayed.name"
 icon = ExtResource("2")
 damage = 160
 radius = 1.75
+accent_color = Color(0.95, 0.63, 0.42, 1)

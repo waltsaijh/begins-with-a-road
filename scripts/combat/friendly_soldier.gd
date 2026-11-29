@@ -15,6 +15,7 @@ var pulse := 0.0
 var flash := 0.0
 var phase := 0.0
 var model: Node3D
+var landing_height := 0.0
 var limbs: Array[Node3D] = []
 var health_fill: MeshInstance3D
 var skin: MeshInstance3D
@@ -188,6 +189,7 @@ func advance(delta: float) -> void:
 		limb.rotation.x = sin(phase)*0.48*float(limb.get_meta("gait_sign",limb.get_meta("arm_sign",0.0))) if motion.length_squared() > 0.000001 else 0.0
 		if limb.has_meta("arm_sign"): limb.rotation.x -= pulse*0.7
 	model.position = Vector3(0,absf(sin(phase))*0.012, -pulse*0.08)
+	model.position.y += landing_height
 	_refresh_bar()
 const BAR_WIDTH := 0.35
 const BAR_HEIGHT := 0.035

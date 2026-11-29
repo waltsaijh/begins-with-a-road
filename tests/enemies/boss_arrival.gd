@@ -9,6 +9,7 @@ func check(ok: bool, message: String) -> void:
 func _ready() -> void: run.call_deferred()
 
 func run() -> void:
+	for failure in preload("res://tests/enemies/boss_route_selection.gd").run(): check(false,failure)
 	var cells: Array[Vector2i] = []
 	for x in 14: cells.append(Vector2i(x,0))
 	var scene := preload("res://tests/fixtures/portal_fixture.gd").scene_for(cells,cells.front(),cells.back())
@@ -37,7 +38,8 @@ func run() -> void:
 	controller.tile_parameters.get_tile(defended).num_towers_around = 4
 	check(wave.start_wave(),"Boss wave starts")
 	var route: Dictionary = wave._pending[0].route
-	check(Vector2i(route.cells[3]) == defended and Vector2i(route.cells[-1]) == cells.back(),"Boss joins defended tile and reaches goal")
+	check(route.cells.has(Vector2(defended)) and Vector2i(route.cells[-1]) == cells.back(),"Boss traverses the defended road and reaches goal")
+	check(route.length >= definition.boss_min_route_length and Vector2(route.center).distance_to(Vector2(cells.back())) >= definition.boss_min_goal_distance,"Boss spawn respects both base-distance limits")
 	check(Vector2i(wave._pending[1].route.cells[0]) == cells.front() and wave._pending[1].spawn_tick == 16,"Ordinary group retains its entrance and timing")
 	var original_tiles: int = controller.map.get_used_cells().size()
 	wave._process(0.1)
@@ -59,5 +61,18 @@ func run() -> void:
 	wave._process(4.0)
 	wave.visuals.units[0].take_damage(999999.0)
 	check(not wave.active and wave._boss_ground == null,"Clearing leaves with the completed wave")
+	definition.boss_min_goal_distance = 20.0
+	check(wave.start_wave(),"Wave supports a larger authored base-distance limit")
+	var extended: Dictionary = wave._pending[0].route
+	check(extended.connectors.size() > 1 and Vector2(extended.center).distance_to(Vector2(cells.back())) >= 20.0,"Larger minimum extends the approach without relaxing distance")
+	wave._process(0.1)
+	for cell: Vector2i in extended.connectors:
+		check(controller.map.get_cell_item(Vector3i(cell.x,0,cell.y)) >= 0 or wave._boss_tiles.has(cell),"Every missing extended connector gets a visible tile")
+	check(controller.map.get_used_cells().size() == original_tiles,"Extended approach does not rewrite ordinary navigation")
+	wave.abort_wave()
+	check(wave._boss_ground == null,"Aborting also clears an extended approach")
+	scene.queue_free()
+	await get_tree().process_frame
+	await get_tree().process_frame
 	print("BOSS_ARRIVAL failures=",failures)
 	get_tree().quit(0 if failures.is_empty() else 1)
