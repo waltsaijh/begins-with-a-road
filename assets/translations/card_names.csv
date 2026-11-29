@@ -1,4 +1,5 @@
 keys,en,zh_TW
+build.undo,Undo placement (Ctrl+Z),上一步（Ctrl＋Z）
 tower.generic.name,Tower,防禦塔
 tower.sentry.name,Sentry,哨塔
 tower.crossfire.name,Crossfire,交叉火力

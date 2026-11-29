@@ -108,7 +108,7 @@ Tower Tile Editor 的具名測試組合由 catalog 保存塔種＋配置 ID 成�
 | `towers/tower_constants.gd` | 全域 `TowerConstants`：防禦塔共用預設值 |
 | `towers/tower_definition.gd` | `TowerDefinition`：塔種名稱、模型、佔格、範圍與威脅 |
 | `towers/tower.gd` | `DefenseTower`：共用實例基底、位置／佔格與可變影響資料 |
-| `towers/tower_map.gd` | 右鍵放置／移除、佔格驗證、路網與局部影響更新 |
+| `towers/tower_map.gd` | 放置／移除 API、佔格驗證、路網與局部影響更新；單塔右鍵工具預設關閉 |
 | `cards/definitions/build_card.gd` | `BuildCard` Resource：塔與 TilePreset 的配對、價格、卡面資料與旋轉配置 |
 | `cards/definitions/tile_preset.gd` | 獨立的名稱前綴與道路偏移 Resource |
 | `cards/definitions/tile_preset_candidate.gd` | 每種塔的地塊候選檔案與相對權重 |
@@ -190,7 +190,7 @@ tests/maps/tile_variants.gd 包含配置、接口不變、起終點、模型高�
 - 選卡時左鍵：一次放下塔、底座地塊與周圍道路，成功後消耗一張；R 或右鍵順時針旋轉，Esc 取消。在同一格的 hologram 停留 0.5 秒後，塔上方會浮出 R 鍵與順時針箭頭提示；換格、移入 UI 或取消選卡時隱藏。
 - 準備期點上方暫停按鈕旁的小型補給箱，開啟四張塔牌與重刷牌；啟用指揮官時點基地模型改開硬幣升級選項；點上方按鈕、商店外側或 Esc 收回。商店關閉時不顯示底部牌堆。
 - 地塊由建造卡加入，未選卡時點擊空格不會放置道路，也不顯示單格預覽。
-- 未選卡時右鍵：在道路放置／移除防禦塔。
+- 未選卡時單擊右鍵：不放置、不移除防禦塔。舊單塔編輯工具只供隔離測試明確設定 `TowerMap.manual_input_allowed = true`；預設關閉，不隨取消選牌、暫停恢復、商店關閉或波次切換重新啟用。
 - 右鍵拖曳（可從卡牌與其他 UI 起拖）：以滑鼠相對目前 focus 投影（畫面中心）的前後向量計算有號角差，跨越 ±π 仍累積最短角差；未超過轉速上限時，順時針／逆時針一圈對應地圖同向一整圈，不受圓半徑、解析度或縮放影響。只改 azimuth，不改仰角、距離、縮放及地形。地面、柱側、天空、卡牌及其他 UI 都可起拖，不再掃描 GridMap 模型判斷天空。Camera3D 的 `orbit_drag_threshold` 預設 4px，超過才啟動旋轉；`orbit_dead_zone` 預設 16px，前後任一向量落入中心範圍時不計角差。相機在 GUI 前暫存右鍵按下，拖曳時攔截，若放開前未超過門檻則在 deferred 階段依原位置／修飾鍵遞送按下與放開，保留單擊右鍵旋轉卡牌或試驗場單塔工具；拖曳不觸發這些點擊。實際旋轉在 Camera3D 的 `_process` 以單調時鐘的真實秒數推進，每幀轉角限制為 `maximum_orbit_speed × real_delta`，目前預設 360°/s，不受 1x／2x／4x 或零 time_scale 影響。同幀滑鼠角差累加後除以真實 delta，得到目標角速度並夾在 ±`maximum_orbit_speed`，每幀取用後清零；沒有未完成角度或多圈佇列。只對目前角速度做 `lerp(current, target, 1-exp(-response × real_delta))`，`response = log(100) / orbit_smoothing_seconds`；預設 0.15 秒消除 99% 速度差。加速、減速、反向與放開皆用同一條響應：滑鼠停止移動或放開後目標角速度為 0，速度低於 0.01°/s 時歸零，不再使用獨立緩停動畫。角度位移採此速度響應的精確積分 `target × delta + (previous-target) × follow / response`，使持續相同輸入時的過渡不依賴幀率；釋放時沒有新的旋轉目標，尾段轉角約為當前角速度 / response，與先前畫幾圈無關。未超過轉速上限的圈數在速度收斂後維持角度比例，超過上限的輸入不補轉。新的鏡頭手勢、離開視窗、失焦或 navigation lock 立即重設輸入與速度。旋轉開始後跨過卡牌或 UI 仍持續。暫停時相機保持運作，但原點擊仍經 HUD 的遊戲輸入鎖定，不推進時間。
 - 滾輪縮放，左鍵由卡牌以外拖曳平移，中鍵不控制鏡頭。達共用 `orbit_drag_threshold`（預設 4px）才平移，未達門檻則放開後遞送原左鍵點擊，保留放塔／UI。CardButton 以 `camera_drag_blockers` 群組提供含縮放、旋轉及 hover 延伸的實際命中區，手牌、商品、牌背與重刷牌（包含停用牌）保留左鍵卡牌操作，不開始鏡頭平移；只在按下時檢查。捕捉後的移動與放開在相機 `_input` 處理，可跨過卡牌／價格及其他 GUI 持續平移，放開立即停止；離窗、失焦或 navigation lock 清除捕捉，須重新按下。最遠縮小為初始鏡頭的 0.6x（Camera3D 的 `minimum_zoom_scale`），放大仍沿用 `minimum_size`。拖曳直接將鏡頭 focus 的 X／Z 夾在初始中心 ±`pan_range` 內（預設 ±24，形成 48×48 的正方形）；不檢查畫面四角、雲層幾何或視窗比例，縮放不會推移中心或改變拖曳邊界。暫停時同樣適用。
 - F1：切換本波每個兵種的完整路徑與目前路網的 vertex 圓點／V 編號；soldier 青色、quickfeet 金色、heavy 紫色，共用路段並排顯示。
@@ -360,7 +360,9 @@ Uniform 忽略 temperature，對通過門檻的有限完整候選給予相同機
 
 ## 防禦塔與地塊參數
 
-三張場景都包含 TowerMap。右鍵在既有道路格放置哨塔，再次右鍵其任一佔格移除。防禦塔是障礙，整個 footprint 會從尋路快照排除，放置／移除後重建共用入口圖及各兵種路線池；底下的實體地塊與參數仍保留，移除後恢復通行。F1 顯示的有效路線與下一波敵人都會繞過塔，不能以低成本 evaluation 穿過障礙。
+準備期由 `CardPlacement` 成功提交的新建造，交給 `build_history.gd` 保存當回合交易。頂列回轉箭頭與 Ctrl+Z 由同一守衛執行逐筆撤回，返還原卡，還原地形、道路接點、占格與事件卡批次獎勵；不改商店餘額。沒有新放置時隱藏，純升級既有塔不單獨顯示入口；有新建造時按逆序先撤回其後的升級。開戰／離場清空，商店、暫停、事件或轉場鎖定時不可執行。基地首次達標塔種快照仍依原規則保存，不重抽升級條件。`tests/levels/build_undo.tscn` 驗證卡牌／地形還原、事件收益及回合邊界。
+
+TowerMap 的放置／移除 API 供卡牌與遊戲系統呼叫；未選牌時右鍵不修改塔。早期原型的「右鍵道路放哨塔、再次右鍵移除」工具預設停用，僅隔離測試明確啟用 `manual_input_allowed` 才可使用。防禦塔是障礙，整個 footprint 會從尋路快照排除，放置／移除後重建共用入口圖及各兵種路線池；底下的實體地塊與參數仍保留，移除後恢復通行。F1 顯示的有效路線與下一波敵人都會繞過塔，不能以低成本 evaluation 穿過障礙。
 
 放置前對候選快照執行一次 BFS，確認所有起點仍可抵達終點；同時檢查完整 footprint 的地塊、重疊與起終點保護。若會封死道路便拒絕，沒有先提交再回復的中間狀態。已選定行程的待生成／存活敵人會保護尚未經過的路段，建造不能截斷這些行程；敵人走過且不再被其他敵人保留的格子可建造。拒絕原因顯示在介面。主場景的單格寬橋可以先補道路，或在本波結束後用跨橋卡一起放置塔與繞路。
 
@@ -377,7 +379,7 @@ TowerAttackArea 資源可在 Godot Inspector 編輯 offsets，Sentry 預設資�
 
 soldier 的 evaluation(tile) 仍回傳 1；塔的威脅資料與實際攻擊互相獨立。自訂兵種若要評估塔威脅，可使用 `1.0 + risk_weight * tile.threat`，或讀取 `tile.num_towers_around`；不會自動修改 damage_per_second。
 
-`tests/combat/towers.tscn` 驗證圓形邊界、八鄰域、自格排除、影響疊加、移除、範圍／威脅調整、新道路繼承、右鍵、每次一次通知，以及既有行程不變。`tests/combat/tower_obstacles.tscn` 驗證單格／多格障礙、繞行、移除恢復、參數保留、多起點、封路拒絕及待生成／存活敵人保護。Windows／Web 一致性可用 `tools/web/verify_enemy_web.cjs --towers --tower-obstacles` 比對。
+`tests/combat/towers.tscn` 驗證圓形邊界、八鄰域、自格排除、影響疊加、移除、範圍／威脅調整、新道路繼承、明確啟用的右鍵工具、每次一次通知，以及既有行程不變。`tests/levels/tower_pointer_input.tscn` 經正式 LevelSession 與相機的 deferred 滑鼠點擊路徑驗證未選牌時右鍵不改塔，且仍可旋轉塔牌、取消法術及拖曳轉視角。`tests/combat/tower_obstacles.tscn` 驗證單格／多格障礙、繞行、移除恢復、參數保留、多起點、封路拒絕及待生成／存活敵人保護。Windows／Web 一致性可用 `tools/web/verify_enemy_web.cjs --towers --tower-obstacles` 比對。
 
 ## 攻擊與效果
 

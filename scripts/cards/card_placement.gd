@@ -7,6 +7,7 @@ signal build_preview_changed(card: BuildCard, cell: Vector3i, rotation_steps: in
 var traffic_candidate := {}
 ## Only the independent construction playground installs this controller.
 var construction: Node
+var build_history: Node
 ## Input orchestration. BuildCard is data, TowerMap is the commit authority.
 @export var cards: Array[BuildCard] = []
 ## Used when no fixed starting cards are authored above.
@@ -53,6 +54,8 @@ var _hint_cell := TileConstants.INVALID_CELL
 var _mouse_in_viewport := true
 
 func _ready() -> void:
+	build_history = preload("res://scripts/cards/build_history.gd").new()
+	add_child(build_history)
 	placement_notice.name = "PlacementNotice"
 	$Hints.add_child(placement_notice)
 	add_child(_spell_ring)
@@ -203,6 +206,7 @@ func _position_paused_cards() -> void:
 	$Shop/View/Root.position.y = _shop_rest_y+offset
 
 func _on_wave_started() -> void:
+	build_history.entries.clear()
 	_wave_active = true
 	hand.set_combat_hand(true)
 	_wave_start_pending = false
@@ -339,12 +343,14 @@ func place_selected(cell: Vector3i) -> Node3D:
 			return null
 		if construction.mode == 2 and card.traffic == null:
 			return construction.stage_selected(cell)
+	var before: Dictionary = build_history.capture()
 	var tower: Node3D = towers.place_card(card, cell, turns)
 	if tower == null:
 		_dirty = true
 		_rejected_placement(card, cell, towers.last_error)
 		return null
 	GameAudio.play_effect(&"placement")
+	build_history.record(before,card,tower)
 	var removed := selected
 	cards.remove_at(removed)
 	select_card(-1)

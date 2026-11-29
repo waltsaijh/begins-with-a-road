@@ -1,5 +1,11 @@
 # Agent 工作共識
 
+- 2026-11-30 Git 更新授權：提交右鍵誤放／刪塔修正、當回合建造撤回與 Ctrl+Z、頂列圖示、事件獎勵回退及相關測試／文件／翻譯（含編輯器產生的已追蹤 translation）。起始 HEAD=1ca3abc，fetch 後與 origin/experiment/routing-sandbox 同步；正常推送目前分支，origin/main 的另行更新不在本次合併範圍。沿用本輪已完成的撤回 19 項、右鍵 11 項及塔系統 headless 驗證；舊鏡頭測試限制與 GPU 未驗收如以下記錄。不動其他 worktree／stash，不強制推送；下方未 commit／push 為授權前快照。
+
+- 2026-11-30 當回合撤回：準備期新放塔／地形或設施卡記錄 LIFO 建造交易，頂列 Actions 顯示回轉箭頭並自適應寬度，Ctrl+Z 同入口。撤回返還卡牌、還原 GridMap／port_overrides、塔或特殊占格及事件批次獎勵，不退商店金幣；開波與離場清空。僅升級舊塔不顯示入口，有新建造時則依序回退後續塔升級。基地首次達標的塔種快照仍保留既有規則。暫停／商店／事件鎖與轉場禁止撤回。Godot headless build_undo 驗證新塔、外延地塊、連續撤回、Ctrl+Z、特殊地塊獎勵與跨波限制；GPU 排版尚未人工驗收。本輪未 commit／push。
+
+- 2026-11-30 右鍵誤放／刪塔修正：TowerMap 的原型單塔編輯 `manual_input_allowed` 改為預設 false，僅 `tests/combat/towers` 的工具驗證段明確啟用。正式關卡未持牌右鍵不改塔，選牌取消／恢復暫停／關店／波次結束不重新開啟；塔牌右鍵旋轉、法術右鍵取消、右鍵拖曳轉視角保留。新增 `tests/levels/tower_pointer_input.tscn`，經正式 LevelSession 與相機 deferred 點擊路徑重現修正前 5 項失敗，修正後 headless 11 項通過，combat/towers 亦通過。另跑 camera_orbit 出現 6 項卡牌輸入失敗及 line 316 讀取已移除的 `shop.view.entry` 錯誤；以隔離 wrapper 恢復舊旗標後同樣失敗，原測試未改，不列為本次通過。記錄在 `.godot/tower-pointer-*.log`，保留退出清理警告；本輪未跑 GPU／Web，未 commit／push。
+
 - 2026-11-30 本次 Git 授權：使用者要求「git更新 並推送到遠端」，授權提交五種精銳／支援敵人、鼠群移速、號角與鐵籠能力／Blender 模型及來源、相關測試與雙語文件，也包含使用者目前手動調整的 Highroad 波次（收藏家、大型飛翼獸、移速與新增波次）及編輯器儲存的資源／場景 metadata。開始 HEAD=7881553，branch=experiment/routing-sandbox；fetch 後領先追蹤分支一筆、沒有落後。正常推送目前分支並包含先前基地商店／敵軍情報提交；origin/main 另有更新，本次不合併，不操作其他 worktree 或三份 stash，不強制推送。沿用已完成的新敵人 89 項、遊戲時鐘施法及金幣 29 項驗證；使用者新調整的 Highroad 波表尚未另跑整關測試，舊測試限制與 GPU 待驗收仍見 docs/elite_enemies.md。先前「正式波表未加入」與未 commit／push 為使用者編輯及本次授權前快照。快取、引擎、匯出與日誌保持忽略。
 
 - 精銳與支援敵人第一版：新增精銳士兵 200 HP、精銳重裝兵 400 HP／200 盾／0.45 移速、大型飛翼獸 180 HP／1.0 移速／模型 1.4 倍；前三者以現行 Art G 模型變色。號角手 200 HP／0.85 移速，每 5 秒停步吹奏 0.8 秒，單次給 2.5 格內其他敵人 +40% 移速、2 秒；與偵查兵痕跡分開到期、不疊加。收藏家 300 HP／0.7 移速，每 6 秒停步開籠，0.4 秒前搖後每 0.16 秒逐隻召喚五鼠，最後收勢 0.3 秒；鼠群移速改為 1.125。召喚鼠沿收藏家的剩餘原路、由門口跳出，最多每收藏家同時 10 隻／全場 30 隻，不給擊殺金幣，仍計入波次、漏怪與結算。施法隨癱瘓／遊戲暫停凍結，死亡／中止後不再召喚。兩個新模型由 Blender MCP 製作，來源在 tools/assets/blender/elite_enemies/，遊戲外觀在 assets/models/enemies/elite/，沿用共享敵人材質與輕量分件動畫。F6：tests/enemies/elite_playground.tscn（四種配方、觀察模式／實戰、隔離進度）；詳細規格與驗證見 docs/elite_enemies.md。89 項新回歸、一般遊戲時鐘施法流程及金幣 29 項通過；舊 synergy 的零秒步長失敗已用 HEAD 重現，正時間步長的獨立診斷 60 項通過，原檔未改。正式波表未自動換兵種；Godot GPU／Web 待人工驗收，本輪未 commit／push。

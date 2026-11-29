@@ -85,6 +85,8 @@ func verify() -> void:
 	_check(added != null and added.threat == 1.0 and added.num_towers_around == 1)
 	_check(manager.remove_tower(Vector3i(8, 0, 4)))
 	_check(added.threat == 0.0 and added.num_towers_around == 0)
+	# Opt in to the legacy tool; normal levels must never allow raw right-click edits.
+	manager.manual_input_allowed = true
 	# Exercise the actual right-click picker after a map rebuild.
 	await get_tree().process_frame
 	var at := Vector3i(3, 0, 3)
@@ -100,6 +102,7 @@ func verify() -> void:
 	_check(manager.towers.has(Vector2i(3, 3)))
 	manager._unhandled_input(click)
 	_check(manager.towers.is_empty())
+	manager.manual_input_allowed = false
 	await get_tree().process_frame
 	_check(controller.plan.score == 16.0) # default evaluation remains 1
 	# Only construction outside committed routes may proceed during a wave.
