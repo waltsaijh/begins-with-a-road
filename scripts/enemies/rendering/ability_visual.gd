@@ -44,7 +44,6 @@ func _ready() -> void:
 	area.top_level = true
 	area.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_area_material = SolidMaterials.transparent()
-	_area_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	area.material_override = _area_material
 	add_child(area)
 	var disc := CylinderMesh.new()
@@ -58,7 +57,6 @@ func _ready() -> void:
 	area_fill.top_level = true
 	area_fill.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_fill_material = SolidMaterials.transparent()
-	_fill_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	area_fill.material_override = _fill_material
 	add_child(area_fill)
 	_hide_area()

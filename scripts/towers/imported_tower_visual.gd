@@ -199,23 +199,14 @@ static func _make_lamp_meshes() -> void:
 	if _flame_mesh != null: return
 	_flame_mesh = SphereMesh.new(); _flame_mesh.radius = .036; _flame_mesh.height = .08
 	_flame_mesh.radial_segments = 6; _flame_mesh.rings = 3
-	var glow := StandardMaterial3D.new()
-	glow.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	glow.albedo_color = Color(0.86, 0.9, 0.98)
-	_flame_mesh.material = glow
+	_flame_mesh.material = SolidMaterials.transparent(Color(0.86, 0.9, 0.98))
 	_beacon_mesh = SphereMesh.new(); _beacon_mesh.radius = .06; _beacon_mesh.height = .13
 	_beacon_mesh.radial_segments = 8; _beacon_mesh.rings = 4
-	var gold := StandardMaterial3D.new()
-	gold.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	gold.albedo_color = Color(1.0, 0.93, 0.62)
-	_beacon_mesh.material = gold
+	_beacon_mesh.material = SolidMaterials.transparent(Color(1.0, 0.93, 0.62))
 	_halo_mesh = SphereMesh.new(); _halo_mesh.radius = .09; _halo_mesh.height = .18
 	_halo_mesh.radial_segments = 8; _halo_mesh.rings = 4
-	var halo := StandardMaterial3D.new()
-	halo.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	halo.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	halo.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
-	halo.albedo_color = Color(0.7, 0.8, 1.0, 0.11)
+	# Alpha-blended (shared SolidMaterials set), not additive.
+	var halo := SolidMaterials.transparent(Color(0.7, 0.8, 1.0, 0.11))
 	_halo_mesh.material = halo
 	_beacon_halo = _halo_mesh.duplicate()
 	var gold_halo := halo.duplicate() as StandardMaterial3D

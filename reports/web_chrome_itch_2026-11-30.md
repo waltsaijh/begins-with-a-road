@@ -2,6 +2,24 @@
 
 基準為 `experiment/routing-sandbox` 的 `cf30c5e`，使用 Godot 4.7.2 release、Compatibility、WebGL 2、單執行緒及 Web GDExtension。正式包使用遊戲的開場、主選單和原生導航。畫質維持 4× MSAA。
 
+## 合併遠端 main 後的發行包
+
+本地 Web 優化的 checkpoint 是 `d978de4`，合入的 `origin/main` 是 `86e5ba3`。目前的 `build/Begins-With-a-Road-itch.zip` 有 11 個檔案，共 42,670,325 bytes，SHA-256 為 `d88417eca38a064bced62e2567fff4701210d0ef83adc301b2895b8f64e94c5b`。PCK 為 54,587,400 bytes。打包工具已檢查 ZIP CRC，解壓出的檔案也逐一核對過本地發行目錄。下方「下載與開場」起的前後對照和雜湊，記錄的是合併前的實驗。
+
+從最終 ZIP 解壓後，以 Chrome SwiftShader、512×288 畫布、獨立設定檔在跨站 sandbox iframe 載入，`crossOriginIsolated=false`。本機 HTTP 的單次冷啟動首幀為 3.81 秒、主選單可操作為 8.52 秒。診斷副本的主選單標記則為 24.01 秒，耗時受測試負載影響。兩組都用軟體渲染。實際 itch.io CDN 與硬體 GPU 仍待量測。
+
+另一份診斷副本透過測試入口進入正式開場與 Frontier，使用正式放置、單位檢視及迫擊砲飛行與落地流程。下表記錄同一實例在各觀察區間內的 WebGL `linkProgram` 呼叫。時間區間涵蓋數幀與同時呈現的介面和戰鬥效果，統計僅能定位到操作區間。
+
+| 玩家操作或畫面 | 新增連結呼叫 | 畫面及狀態 |
+|---|---:|---|
+| 第一次選取已放置的迫擊砲 | 2 | 選中塔，射程可見 |
+| 第一枚砲彈飛行至落地後 | 3 | 一枚在途攻擊，觀察到正式落地爆炸 |
+| 首次顯示道路外瞄準圈、再移到基地後方 | 0 | 道路外可施放，基地後方仍看得到圓環與中心點 |
+
+初次合併時可在固定鏡頭重現城堡遮住瞄準點。修正後只讓施法指示穿透遮擋，並在開場預熱專用材質。兩次發行包試跑在主選單前分別計到 99 與 104 次連結呼叫。其餘合併回歸包含開場預熱、986 個資源的匯出相依、法術、塔攻擊、戰鬥特效與六塔展示 249 項。首次六塔測試留下原本寫死四格射程的失敗紀錄，修正後以正式弩箭範圍驗證縱向展示。匯出時沙箱阻止編輯器儲存使用者設定，發行包已另經 Chrome 載入。
+
+原始紀錄留在 `.godot/test-results/web-merge-86e5ba3/`。其中 `driver-web.json` 是命令列診斷未進入測試流程的原始嘗試。最終包的 `verified/stock-web.json` 記錄正式入口，`verified/driver-pack-web.json` 記錄操作區間，`verified/outside.png` 與 `verified/behind.png` 是實際畫面。
+
 ## 下載與開場
 
 下表採十進位 MB。gzip 以同一程式的 level 6 計算，可重做位元組比較。玩家實際等待時間還受 CDN、網速、WASM 編譯和顯示驅動影響。itch.io 會對未預壓的 PCK、WASM、JS 等檔案套用傳輸壓縮。[itch.io HTML5 上架與壓縮說明](https://itch.io/docs/creators/html5)

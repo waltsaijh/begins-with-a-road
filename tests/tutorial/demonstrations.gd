@@ -49,7 +49,8 @@ func verify() -> void:
 			for z in range(-8,5):
 				if Vector2i(0,z) in demo.range_view.cells: aligned += 1
 				if Vector2i(3,z) in demo.extra_range.cells: crossing += 1
-			check(absi(demo.tower.rotation_steps-demo.extra_tower.rotation_steps)%2 == 1 and aligned == 4 and crossing == 1,"Perpendicular ballistas cover four longitudinal cells versus one crossing")
+			var full_range: int = demo.definition.attack_area.offsets.size()
+			check(absi(demo.tower.rotation_steps-demo.extra_tower.rotation_steps)%2 == 1 and aligned == full_range and aligned > crossing and crossing == 1,"Aligned ballista covers its full firing line while the perpendicular one covers a single crossing")
 		var enemy: Node3D = demo.wave.living_enemies()[0]
 		var position := enemy.global_position
 		await frames(15)

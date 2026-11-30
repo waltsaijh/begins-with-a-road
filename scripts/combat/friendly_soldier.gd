@@ -68,17 +68,15 @@ func initialize(owner_tower: DefenseTower, slot: int, owner_manager: Node, rally
 		_normal = skin.material_override
 		_hit = SolidMaterials.opaque(Color("f7e8c6"))
 	var bar := MeshInstance3D.new()
+	bar.set_script(preload("res://scripts/combat/rendering/face_camera.gd"))
 	bar.mesh = QuadMesh.new()
 	bar.mesh.size = Vector2(0.35,0.035)
 	bar.position.y = float(model.get_meta("bar_height", 0.8))
-	var mat := StandardMaterial3D.new()
-	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	mat.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
-	mat.albedo_color = Color("173039")
+	var mat := SolidMaterials.transparent(Color("173039"))
 	bar.material_override = mat
 	add_child(bar)
-	# Billboarding drops node scale and turns node offsets with the soldier, so
-	# the fill is sized and shifted inside its own mesh (camera-facing space).
+	# The bar faces the camera (face_camera.gd), so the fill is sized and shifted
+	# inside its own mesh, in the bar's camera-facing space.
 	health_fill = MeshInstance3D.new()
 	health_fill.mesh = QuadMesh.new()
 	health_fill.material_override = mat.duplicate()

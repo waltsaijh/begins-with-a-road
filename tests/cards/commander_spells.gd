@@ -191,6 +191,7 @@ func run() -> void:
 	var expected := shot.targets_in(combat,outside)
 	cards._spell_ring.show()
 	cards._spell_ring.aim(shot,combat,outside,true)
+	check(cards._spell_ring.ring.material_override.no_depth_test and cards._spell_ring.center.material_override.no_depth_test, "Terrain and buildings leave the spell footprint and aim point readable")
 	check(expected == [victim] and cards._spell_ring.markers[0].visible, "Outside aim marks the same enemy as the damage query")
 	cards._append_spell(shot)
 	cards.select_card(cards.cards.size()-1)

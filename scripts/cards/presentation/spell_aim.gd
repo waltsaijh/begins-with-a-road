@@ -4,14 +4,16 @@ var markers: Array[MeshInstance3D] = []
 var ring: MeshInstance3D
 var center: MeshInstance3D
 var invalid: MeshInstance3D
-var material := StandardMaterial3D.new()
+var material := targeting_material()
 var marker_mesh: TorusMesh
 
+static func targeting_material() -> StandardMaterial3D:
+	var indicator := SolidMaterials.transparent(Color(1, 0.75, 0.3, 0.85))
+	# A legal ground target can sit behind the castle from the current camera angle.
+	indicator.no_depth_test = true
+	return indicator
+
 func _ready() -> void:
-	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	material.no_depth_test = true
-	material.albedo_color = Color(1, 0.75, 0.3, 0.85)
 	var mesh := TorusMesh.new()
 	mesh.inner_radius = 0.97
 	mesh.outer_radius = 1.0
