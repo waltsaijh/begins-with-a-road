@@ -14,9 +14,12 @@ extends SceneTree
 ## pillar_stone.tres (cel light + the existing cloud fade below local y -2..-4);
 ## no new material or shader. Origin = centre cell surface; gameplay footprint is
 ## 3×3 but the rock stays within ±1.0 (~0.5 margin). Towers are ≤1.62 tall.
+## Also writes the three meshes into assets/models/mesh_library.tres as items
+## 14–16 (TileConstants.MOUNTAIN_SCENES) so they can be painted on terrain GridMaps.
 ## Run: godot --headless --path . --script res://tools/assets/build_stone_pillars.gd
 const MATERIAL := preload("res://assets/materials/pillar_stone.tres")
 const OUT := "res://assets/models/environment/stone_pillar_%s.res"
+const LIBRARY := "res://assets/models/mesh_library.tres"
 const STONE := [Color("c2c8c1"), Color("b0b7b1"), Color("ccd1ca"), Color("a8afa9"), Color("b8beb7")]
 const LIGHT := [Color("d4d8d2"), Color("c9cec7")]
 const MOSS := [Color("8db653"), Color("7fa64a")]
@@ -220,5 +223,19 @@ func build() -> void:
 		var mesh := st.commit()
 		assert(ResourceSaver.save(mesh, OUT % variant) == OK)
 		print("STONE_PILLAR %s tris=%d aabb=%s" % [variant, triangles, mesh.get_aabb()])
+	# Expose the pillars in the terrain GridMap palette (editor-only MeshLibrary).
+	var library: MeshLibrary = load(LIBRARY)
+	for item: int in TileConstants.MOUNTAIN_SCENES:
+		var variant: String = TileConstants.MOUNTAIN_SCENES[item].get_file().get_basename().trim_prefix("stone_pillar_")
+		if not library.get_item_list().has(item): library.create_item(item)
+		library.set_item_name(item, "stone_pillar_%s" % variant)
+		library.set_item_mesh(item, load(OUT % variant))
+	# Keep the library's UID: every terrain scene references it by uid://.
+	# Read it from the file header: the editor's UID cache may hold a stale one.
+	var header := FileAccess.get_file_as_string(LIBRARY).get_slice("
+", 0)
+	var uid_text := header.get_slice("uid=\"", 1).get_slice("\"", 0)
+	assert(ResourceSaver.save(library, LIBRARY) == OK)
+	if uid_text.begins_with("uid://"): ResourceSaver.set_uid(LIBRARY, ResourceUID.text_to_id(uid_text))
 	print("STONE_PILLARS_BUILT")
 	quit()

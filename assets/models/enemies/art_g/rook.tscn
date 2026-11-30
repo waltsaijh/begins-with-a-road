@@ -1,7 +1,7 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://scripts/enemies/rendering/miniature_enemy.gd" id="1_cr0sb"]
-[ext_resource type="Material" path="res://assets/models/enemies/art_g/art_g_material.tres" id="2_aayt4"]
+[ext_resource type="Material" path="res://assets/materials/solid_color.tres" id="2_aayt4"]
 [ext_resource type="ArrayMesh" path="res://assets/models/enemies/art_g/rook_arm1.res" id="3_yy1q4"]
 [ext_resource type="ArrayMesh" path="res://assets/models/enemies/art_g/rook_armm1.res" id="4_xjnfr"]
 [ext_resource type="ArrayMesh" path="res://assets/models/enemies/art_g/rook_body.res" id="5_sooju"]

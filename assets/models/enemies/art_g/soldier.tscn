@@ -1,7 +1,7 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://scripts/enemies/rendering/miniature_enemy.gd" id="1_0bfo7"]
-[ext_resource type="Material" path="res://assets/models/enemies/art_g/art_g_material.tres" id="2_0df2b"]
+[ext_resource type="Material" path="res://assets/materials/solid_color.tres" id="2_0df2b"]
 [ext_resource type="ArrayMesh" path="res://assets/models/enemies/art_g/soldier_arm1.res" id="3_x2t58"]
 [ext_resource type="ArrayMesh" path="res://assets/models/enemies/art_g/soldier_armm1.res" id="4_lgb7c"]
 [ext_resource type="ArrayMesh" path="res://assets/models/enemies/art_g/soldier_body.res" id="5_0vuop"]

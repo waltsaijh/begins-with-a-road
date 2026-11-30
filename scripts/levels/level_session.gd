@@ -5,6 +5,7 @@ signal run_finished(victory: bool)
 signal preparation_changed(available: bool)
 const TIMELINE_ADVANCE_SECONDS := 1.0
 const WAVE_START_SECONDS := 1.5
+const TerrainLayout = preload("res://scripts/map/terrain/terrain_layout.gd")
 @export var level: LevelDefinition
 var current_wave := 0
 var finished := false
@@ -82,6 +83,8 @@ func _enter_tree() -> void:
 	map.cell_center_x = source.cell_center_x
 	map.cell_center_y = source.cell_center_y
 	map.cell_center_z = source.cell_center_z
+	# Palette-painted pillars become nodes before any cell reaches the live map.
+	TerrainLayout.extract_mountain_cells(source)
 	for cell in source.get_used_cells():
 		map.set_cell_item(cell, source.get_cell_item(cell), source.get_cell_item_orientation(cell))
 	var layout := level.endpoint_layout(source)

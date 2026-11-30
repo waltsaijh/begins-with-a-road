@@ -111,5 +111,23 @@ func verify() -> void:
 	map.add_child(extra)
 	check(Layout.read(map).error.contains("重疊"), "Overlapping mountains are reported")
 	map.free()
+	# Palette painting: a pillar MeshLibrary item on the formal Frontier GridMap is
+	# read as a mountain (cell cleared, rotation kept) and blocks like the node form.
+	var painted_map := (formal.terrain as PackedScene).instantiate() as GridMap
+	check(painted_map.mesh_library.get_item_name(14) == "stone_pillar_tall" and painted_map.mesh_library.get_item_mesh(16) != null, "Pillars are in the GridMap palette")
+	painted_map.set_cell_item(Vector3i(centre.x, 0, centre.y), 15, painted_map.get_orthogonal_index_from_basis(Basis(Vector3.UP, PI*0.5)))
+	var packed := PackedScene.new()
+	packed.pack(painted_map)
+	var painted_layout := Layout.read(painted_map)
+	check(painted_layout.error.is_empty() and painted_layout.mountains.size() == 1 and painted_map.get_cell_item(Vector3i(centre.x, 0, centre.y)) == GridMap.INVALID_CELL_ITEM, "A painted pillar becomes one mountain and leaves no cell")
+	painted_map.free()
+	var painted_level: LevelDefinition = formal.duplicate()
+	painted_level.terrain = packed
+	var painted := await open(painted_level)
+	var painted_towers: Node = painted.get_node("TowerMap")
+	var pillar_nodes := painted.find_children("Mountain*", "", false, false)
+	check(painted_towers.obstacles.size() == 9 and painted_towers.obstacles.has(centre+Vector2i(1, 1)) and not painted.get_node("TileMap").get_used_cells().has(Vector3i(centre.x, 0, centre.y)), "Painted pillar blocks its 3×3 in the live level and never reaches the live map")
+	check(pillar_nodes.size() == 1 and (pillar_nodes[0] as Node3D).get_child(0).mesh.resource_path.ends_with("stone_pillar_grove.res"), "Painted pillar uses the grove model")
+	await close(painted)
 	print("TERRAIN_MOUNTAINS %s %d/%d" % ["PASS" if failures == 0 else "FAIL", checks-failures, checks])
 	quit(1 if failures else 0)

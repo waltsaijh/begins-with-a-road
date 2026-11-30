@@ -1,7 +1,7 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://scripts/enemies/rendering/miniature_enemy.gd" id="1_2b37l"]
-[ext_resource type="Material" path="res://assets/models/enemies/art_g/art_g_material.tres" id="2_adacs"]
+[ext_resource type="Material" path="res://assets/materials/solid_color.tres" id="2_adacs"]
 [ext_resource type="ArrayMesh" path="res://assets/models/enemies/art_g/rats_body.res" id="3_pr471"]
 [ext_resource type="ArrayMesh" path="res://assets/models/enemies/art_g/rats_tail.res" id="4_hdnno"]
 [ext_resource type="ArrayMesh" path="res://assets/models/enemies/art_g/rats_legbl.res" id="5_ano2i"]

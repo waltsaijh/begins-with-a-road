@@ -3,6 +3,9 @@ extends RefCounted
 const DefaultScene = preload("res://assets/models/enemies/grunt.tscn")
 const DefaultMesh = preload("res://assets/models/enemies/grunt_mesh.res")
 const Appearance = preload("res://scripts/enemies/rendering/enemy_model.gd")
+## Scripts that only animate node transforms, so two scenes with the same mesh
+## formats and materials still share engine programs (Art Slice G miniatures).
+const TRANSFORM_ONLY_SCRIPTS := ["res://scripts/enemies/rendering/miniature_enemy.gd"]
 
 static func profile_keys(profile: Troop) -> Array[String]:
 	var gpu := Appearance.gpu_for(profile)
@@ -33,10 +36,12 @@ static func profile_keys(profile: Troop) -> Array[String]:
 			if mesh.skin != null or blended:
 				key += ":scene="+profile.model.resource_path
 			if not keys.has(key): keys.append(key)
-	# Non-transform animation tracks and scripts are opaque: never merge scenes.
+	# Non-transform animation tracks and scripts are opaque: never merge scenes,
+	# except scripts known to move transforms only (no material/mesh/visibility).
 	var opaque := false
 	for node in [root]+root.find_children("*", "", true, false):
-		if node.get_script() != null: opaque = true
+		var script: Script = node.get_script()
+		if script != null and not TRANSFORM_ONLY_SCRIPTS.has(script.resource_path): opaque = true
 		if node is AnimationPlayer:
 			for title in node.get_animation_list():
 				var animation: Animation = node.get_animation(title)

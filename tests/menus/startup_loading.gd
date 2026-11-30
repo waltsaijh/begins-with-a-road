@@ -6,6 +6,13 @@ var failures := 0
 func _initialize() -> void:
 	verify.call_deferred()
 
+func _is_miniature(profile: Troop) -> bool:
+	if profile.model == null: return false
+	var root := profile.model.instantiate()
+	var script: Script = root.get_script()
+	root.free()
+	return script != null and script.resource_path in Signatures.TRANSFORM_ONLY_SCRIPTS
+
 func check(value: bool, message: String) -> void:
 	if not value:
 		failures += 1
@@ -38,11 +45,15 @@ func verify() -> void:
 	var boot := current_scene
 	var selected: Array[Troop] = service.representatives(profiles, boot.renderer)
 	check(selected.has(soldier) and not selected.has(quick) and not selected.has(heavy), "Startup did not select one shared GPU representative")
+	# No distinct render combination may be dropped; transform-only miniature
+	# scripts (Art Slice G) no longer force one warmup pass per troop.
+	var covered := {}
+	for profile in selected:
+		for key in Signatures.profile_keys(profile): covered[key] = true
 	for profile in profiles:
-		if profile.gpu_model == null:
-			check(selected.has(profile), "Startup dropped a distinct scripted model")
-		else:
-			check(selected.has(profile) == (profile == soldier), "Duplicate rigid clip shader warmup")
+		check(Signatures.profile_keys(profile).all(func(key): return covered.has(key)), "Startup dropped a distinct render combination: %s" % profile.troop_name)
+	var miniatures := profiles.filter(_is_miniature)
+	check(miniatures.size() > 1 and miniatures.filter(func(p): return selected.has(p)).size() == 1, "Art Slice G miniatures were not merged into one representative")
 	var samples := {}
 	var finished := 0
 	var total := 0
@@ -82,8 +93,8 @@ func verify() -> void:
 		await process_frame
 	check(menu_loading_frames > 0, "Labeled startup handoff was not observed")
 	check(not transition.loading.visible, "Startup label leaked into the interactive menu")
-	check(total == selected.size()+1 and finished == total, "Startup work count did not complete")
-	check(service._retained_resources.size() == 1,"World palette representative was not retained")
+	check(total == selected.size()+2 and finished == total, "Startup work count did not complete")
+	check(service._retained_resources.has(load("res://assets/models/mesh_library.tres")) and service._retained_resources.has(load("res://assets/models/environment/distant_island_0.res")) and service._retained_resources.size() > 5, "World palette and level-only world materials were not retained")
 	check(randi() == expected, "Startup preparation consumed gameplay RNG")
 	check(same_viewport, "Startup drew into a separate viewport")
 	if DisplayServer.get_name() != "headless":
