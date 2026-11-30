@@ -1,6 +1,6 @@
 [gd_scene format=3]
 
-[ext_resource type="Material" path="res://assets/models/enemies/art_g/art_g_material.tres" id="1_o35w1"]
+[ext_resource type="Material" path="res://assets/materials/solid_color.tres" id="1_o35w1"]
 [ext_resource type="ArrayMesh" path="res://assets/models/enemies/art_g/rook_detail.res" id="2_207bf"]
 
 [node name="RookDetail" type="Node3D" unique_id=449671183]

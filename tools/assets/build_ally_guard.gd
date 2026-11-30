@@ -1,4 +1,5 @@
 extends SceneTree
+const ArtG = preload("res://tools/assets/build_enemy_art_g.gd")
 ## Barracks guard: wraps assets/models/allies/guard.glb (modelled in Blender:
 ## tools/assets/blender/art_slice_g/blend/guard.blend, exported with vertex colours) into guard.tscn with the metas
 ## friendly_soldier.gd animates: gait_sign on the legs, arm_sign on the arms,
@@ -12,7 +13,8 @@ const METAS := {"Body": ["friendly_skin", true], "LegL": ["gait_sign", 1.0], "Le
 func _initialize() -> void: call_deferred("build")
 
 func build() -> void:
-	var shared: Material = load("res://assets/models/enemies/art_g/art_g_material.tres")
+	# Same baked grade and shared material as the Art G enemies.
+	var shared: Material = ArtG.SolidColor
 	var imported := (load(DIR+"guard.glb") as PackedScene).instantiate()
 	var root := Node3D.new()
 	root.name = "FriendlySoldier"
@@ -30,7 +32,7 @@ func build() -> void:
 		part.name = title
 		part.transform = mesh.transform
 		var path := DIR+"guard_%s.res" % title.to_lower()
-		assert(ResourceSaver.save(mesh.mesh, path) == OK)
+		assert(ResourceSaver.save(ArtG.graded(mesh.mesh), path) == OK)
 		part.mesh = load(path)
 		part.material_override = shared
 		if METAS.has(title): part.set_meta(METAS[title][0], METAS[title][1])

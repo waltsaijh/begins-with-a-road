@@ -32,14 +32,59 @@ static func gait_for(node_name: String) -> int:
 	if node_name.begins_with("Leg1"): return 1
 	return 0
 
+## The enemies' dusty, low-contrast grade (formerly the enemy_muted shader),
+## baked into vertex colours so the meshes draw with the shared solid_color
+## material and add no shader program of their own.
+const SATURATION := 0.45
+const CONTRAST := 0.6
+const BRIGHTEN := 0.13
+const TINT := Vector3(0.96, 0.98, 1.02)
+const SolidColor := preload("res://assets/materials/solid_color.tres")
+
+static func graded_color(color: Color) -> Color:
+	var p := Vector3(pow(maxf(color.r, 0.0), 1.0/2.2), pow(maxf(color.g, 0.0), 1.0/2.2), pow(maxf(color.b, 0.0), 1.0/2.2))
+	var luma := p.dot(Vector3(0.299, 0.587, 0.114))
+	p = Vector3(luma, luma, luma).lerp(p, SATURATION)
+	p = Vector3(0.5, 0.5, 0.5).lerp(p, CONTRAST)+Vector3.ONE*BRIGHTEN
+	p *= TINT
+	p = p.clamp(Vector3.ZERO, Vector3.ONE)
+	return Color(pow(p.x, 2.2), pow(p.y, 2.2), pow(p.z, 2.2), color.a)
+
+## solid_color reads roughness / specular from CUSTOM1.xy; the old grade shader
+## drew enemies matte (roughness 0.9, no specular).
+const SURFACE := Vector2(0.9, 0.0)
+
+## A copy of the mesh with every surface's COLOR graded (white when missing).
+static func graded(mesh: Mesh) -> ArrayMesh:
+	return with_surface(mesh, true)
+
+## Copy with CUSTOM1 = SURFACE; `grade` also bakes the colour grade.
+static func with_surface(mesh: Mesh, grade: bool) -> ArrayMesh:
+	var result := ArrayMesh.new()
+	for surface in mesh.get_surface_count():
+		var arrays := mesh.surface_get_arrays(surface)
+		var vertices: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+		if grade:
+			var colors := PackedColorArray()
+			colors.resize(vertices.size())
+			var source = arrays[Mesh.ARRAY_COLOR]
+			for i in vertices.size(): colors[i] = graded_color(source[i] if source != null and i < source.size() else Color.WHITE)
+			arrays[Mesh.ARRAY_COLOR] = colors
+		var custom := PackedFloat32Array()
+		custom.resize(vertices.size()*4)
+		for i in vertices.size():
+			custom[i*4] = SURFACE.x
+			custom[i*4+1] = SURFACE.y
+		arrays[Mesh.ARRAY_CUSTOM1] = custom
+		result.add_surface_from_arrays(mesh.surface_get_primitive_type(surface), arrays, [], {}, Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM1_SHIFT)
+		result.surface_set_material(surface, SolidColor)
+	return result
+
 static func root_name(troop: String) -> String: return troop.capitalize().replace(" ", "")
 
 func build() -> void:
-	# Shared muted grade (assets/shaders/enemy_muted.gdshader) keeps enemies in the towers' dusty palette.
-	var material := ShaderMaterial.new()
-	material.shader = load("res://assets/shaders/enemy_muted.gdshader")
-	assert(ResourceSaver.save(material, DIR+"art_g_material.tres") == OK)
-	var shared: Material = load(DIR+"art_g_material.tres")
+	# The muted grade is baked into vertex colours; all parts share solid_color.
+	var shared: Material = SolidColor
 	var report := {}
 	var only := ""
 	for arg in OS.get_cmdline_user_args():
@@ -69,7 +114,7 @@ func build() -> void:
 			part.name = title
 			part.transform = imported.global_transform.affine_inverse()*mesh.global_transform if mesh.is_inside_tree() else mesh.transform
 			var path := DIR+"%s_%s.res" % [troop, title.to_lower().replace("-", "m")]
-			assert(ResourceSaver.save(mesh.mesh, path) == OK)
+			assert(ResourceSaver.save(graded(mesh.mesh), path) == OK)
 			part.mesh = load(path)
 			part.material_override = shared
 			var gait := gait_for(title)
@@ -110,7 +155,7 @@ func build() -> void:
 				part.name = "Detail"
 				part.transform = Transform3D(Basis(Vector3.UP, PI), Vector3.ZERO)*mesh.transform  # catalog camera sits on +Z: face it
 				var mesh_path := DIR+troop+"_detail.res"
-				assert(ResourceSaver.save(mesh.mesh, mesh_path, ResourceSaver.FLAG_COMPRESS) == OK)
+				assert(ResourceSaver.save(graded(mesh.mesh), mesh_path, ResourceSaver.FLAG_COMPRESS) == OK)
 				part.mesh = load(mesh_path)
 				part.material_override = shared
 				detail_root.add_child(part)

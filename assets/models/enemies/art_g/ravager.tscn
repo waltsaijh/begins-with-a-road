@@ -1,7 +1,7 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://scripts/enemies/rendering/miniature_enemy.gd" id="1_44wf1"]
-[ext_resource type="Material" path="res://assets/models/enemies/art_g/art_g_material.tres" id="2_gpxa6"]
+[ext_resource type="Material" path="res://assets/materials/solid_color.tres" id="2_gpxa6"]
 [ext_resource type="ArrayMesh" path="res://assets/models/enemies/art_g/ravager_body.res" id="3_qbkee"]
 [ext_resource type="ArrayMesh" path="res://assets/models/enemies/art_g/ravager_tail.res" id="4_4ayaj"]
 [ext_resource type="ArrayMesh" path="res://assets/models/enemies/art_g/ravager_legfl.res" id="5_k1fms"]
