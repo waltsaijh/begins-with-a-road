@@ -1,5 +1,7 @@
 # Agent 工作共識
 
+- 2026-11-30 援軍瞄準錯誤修正與空艇間隔：選援軍卡、游標在道路外時，spell_aim.gd 的 `spell.targets_in(...) if legal else []` 把無型別 [] 指派給 Array[Node3D] 而報錯；改為先宣告有型別空陣列、合法時才填入。瞄準道路外實測不再報錯，commander_spells 0 失敗。同時提交使用者把 broadside.tres 的 attack_interval 由 2.0 改為 0.5 秒（傷害 5 不變）；未重跑平衡測試。依使用者要求一併提交並推到 origin/main。
+
 - 2026-11-30 弩砲數值調整：使用者自行修改 assets/data/towers/ballista.tres（傷害 30→50、間隔 1.4→1.8 秒）、ranges/ballista.tres（前方射程 4→5 格）與 attacks/ballista.tres（巨箭 bolt_length 2.0、bolt_width 0.1，只影響外觀），三檔另有 Godot 補上的 UID。比照空艇提交並推到 origin/main，其他本機改動不納入。未重跑平衡測試。
 
 - 2026-11-30 空艇數值調整：使用者自行修改 assets/data/towers/broadside.tres，單發傷害 8→5、attack_interval 1.0（預設）→2.0 秒；ranges/broadside.tres 與 broadside.tres 另有 Godot 補上的 UID。使用者要求提交並推到 origin/main，只納入這兩個檔案與文件數值，法術、highroad、tutorial.tres 與 translation 的本機改動不納入。未重跑平衡測試。
@@ -339,7 +341,7 @@
 
 - Frontier 五 ACT／十五波，沒有自動新增入口。防線 20，普通漏敵扣 1，攻城巨獸漏敵立即敗北；敗北取消後續排程與場上敵人，不發過波獎勵。勝敗均鎖定建造／交易／開波；結果頁重新開始重載場景、恢復 1x 與未暫停狀態。勝敗都有「回到主畫面」；獲勝且 LevelCatalog 順序中此關之後有已解鎖關卡時另顯示「下一關」，走與選圖相同的 prepare_for_play 載入；通關在顯示結果前保存，才能帶到剛解鎖的關卡。教學通關提示不再自帶返回按鈕。base_health=0 保留舊獨立測試不敗北的語意。
 - 初始三張免費塔牌、9 Gold、第一波前可買商店。擊殺 Gold 全為 0；完成波次依序給 9／9／9、11／11／11、12／12／12、14／14／14、15／15／0，共 168。重刷原價 1、設施 3／三波、金幣遺物 20 不變。疊塔不重複收費。
-- 塔價依 sentry／ballista／broadside／crossfire／mortar／barracks 為 9／8／8／10／9／8；單發傷害為 12／50／5／4／24，弩砲間隔 1.8 秒、射程前方 5 格、巨箭長 2.0／寬 0.1（2026-11-30 使用者調整，原 30／1.4 秒／4 格／1.0／0.09），兵營每名友軍 6；空艇為六門砲各自 5、攻擊間隔 2 秒（2026-11-30 使用者調整，原 8／1 秒）、交叉火力為每 0.4 秒一次的 4（總輸出未重新校準）。除空艇與弩砲外原攻擊間隔、範圍、生命、Lv.3 上限及成長倍率保留。Resource 的 script 必須先於自訂屬性，驗證 Inspector 載入值，不只讀文字。
+- 塔價依 sentry／ballista／broadside／crossfire／mortar／barracks 為 9／8／8／10／9／8；單發傷害為 12／50／5／4／24，弩砲間隔 1.8 秒、射程前方 5 格、巨箭長 2.0／寬 0.1（2026-11-30 使用者調整，原 30／1.4 秒／4 格／1.0／0.09），兵營每名友軍 6；空艇為六門砲各自 5、攻擊間隔 0.5 秒（2026-11-30 使用者調整，原 8／1 秒，中間曾短暫改為 2 秒）、交叉火力為每 0.4 秒一次的 4（總輸出未重新校準）。除空艇與弩砲外原攻擊間隔、範圍、生命、Lv.3 上限及成長倍率保留。Resource 的 script 必須先於自訂屬性，驗證 Inspector 載入值，不只讀文字。
 - 最終一隻攻城巨獸適配舊專案裝甲撞槌模型與雙塔癱瘓：1200 HP、速度 ×0.4、冷卻 8 秒後蓄力 1.2 秒，再癱瘓 3 格內最多兩塔 3 秒。沿目前固定道路，狩獵不處決 boss，減速／冰霜／攔截仍適用。模型已烘焙到本專案；不能引入舊路線、管理器、法術或動態插怪依賴。
 - BalanceTrace 預設關閉；實驗明確啟用，shop／relic／spawn 三條 RNG 分離，預覽不消耗出兵亂數。實際遊戲可用 --balance-trace=res://.godot/phase5/play.jsonl 與 --balance-seed=23；--balance-summary 只供概況，完整獨立傷害重算需詳細模式。
 - tests/balance 驅動正式戰鬥與交易，保留基準、否決候選、七策略、能力／交通因子對照、敏感度與預留驗證。tools/balance/analyze.py 從 JSONL 獨立重算帳本。原始輸出與壓縮包留在 .godot/phase5，reports/phase5 只放彙整與診斷圖。人類遊玩、Web、release 與效能驗證不可由 Windows 自動測試推論，詳見 docs/balance/phase5_final.md。

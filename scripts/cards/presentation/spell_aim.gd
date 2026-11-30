@@ -51,7 +51,9 @@ func aim(spell: CommanderSpell, combat: Node, cell: Vector3i, legal: bool) -> vo
 	invalid.visible = not legal
 	center.visible = legal
 	material.albedo_color = Color(spell.accent_color, 0.85) if legal else Color(1, 0.16, 0.13, 0.9)
-	var targets: Array[Node3D] = spell.targets_in(combat, cell) if legal else []
+	# Typed fallback: an untyped [] cannot be assigned to Array[Node3D] (off-road reinforcements).
+	var targets: Array[Node3D] = []
+	if legal: targets = spell.targets_in(combat, cell)
 	while markers.size() < targets.size():
 		markers.append(_part(marker_mesh))
 	for i in markers.size():
