@@ -4,7 +4,11 @@
 
 時段光源：`godot --path . --script res://tests/levels/time_of_day.gd`（實際渲染；`--headless` 只驗資料）。以 Frontier 套用早上／中午／黃昏／夜晚，驗證 Sun 顏色／強度／角度、複製後的 Environment、雲色全域參數、陰影與預熱 key 不變、離場與交疊換場的雲色還原、頂列沒有底色、夜晚切換淡色文字與圖示、其他時段維持原深色字、中午等於原設定及四時段畫面不同；截圖 `.godot/test-results/levels/time_of_day/`。
 
-底部部署UI：`godot --path . res://tests/cards/deployment_ui.tscn`。檢查淺弧扇形手牌、懸停置頂放大與離開後回位、無常駐商店牌堆、HUD補給按鈕／基地模型點擊、相機拖曳與持牌／單位優先、階段鎖、Esc收回、反覆開關不交易、書籤及繁中／英文兩種尺寸。截圖在`.godot/test-results/deployment/`。原`cards/card_shop`保留購買／刷新／庫存回歸，`tutorial/intro`的開店焦點改為小型補給按鈕。
+底部部署UI：`godot --path . res://tests/cards/deployment_ui.tscn`。檢查淺弧扇形手牌、懸停置頂放大與離開後回位、無常駐商店牌堆、無 HUD 商店按鈕／基地模型開店、相機拖曳與持牌／單位優先、階段鎖、Esc收回、反覆開關不交易、書籤及繁中／英文兩種尺寸。截圖在`.godot/test-results/deployment/`。原`cards/card_shop`保留購買／刷新／庫存回歸，`tutorial/intro` 的開店焦點追蹤基地模型。`cards/base_upgrade_coins.tscn` 另驗證從基地逐張發牌、購買／刷新與升級共存、塔形進度、硬幣選取及五連點彩蛋。
+
+敵軍情報手動試玩：在 Godot 開啟 `tests/enemies/intelligence_playground.tscn`，按 **F6**。場景會先模擬一種新敵人，點頂部情報圖示即可查看；左側工具可指定兵種、下一種、三種同時出現、重複已知兵種及重設。點基地也能查看商店，F8 停止。使用 `.godot/test-results/enemies/intelligence-playground/progress.cfg`，不寫正式存檔；離場恢復原記憶體進度。這裡模擬通知來源，不驗戰鬥出兵，正式出兵由下列回歸驗證。可加 `--headless -- --verify` 有限驗證工具流程及原存檔雜湊不變。
+
+敵軍情報：`godot --headless --path . --max-fps 60 res://tests/ui_slice_a/hud.tscn`。驗證未知敵人實際出生才出現按鈕、點擊消除通知、獨立視窗不開進度頁、多種切換、暫停期間模型旋轉、Tab／Esc、關閉釋放預覽、下一種再通知及跨局已知種類不重複。真實畫面需另外使用 renderer 驗收。
 
 單位檢視：`godot --path . --script res://tests/levels/unit_inspection.gd`（可加 `--headless`）。驗證真實滑鼠／鏡頭 click 仲裁、六塔與方向／多格原點、升級／加成即時數值、選取不暫停、敵人血量／護盾／主堡傷害、正常移動、UI 不穿透、持牌優先、Esc 與暫停、空白／離場清除及死亡敵人的無 Node 快照、重疊的深度優先、固定資料不重建、準備期避讓手牌及 800×600 英文。截圖 `.godot/test-results/levels/inspection_*.png`。
 
@@ -79,6 +83,8 @@ godot --path . res://tests/combat/attack_area.tscn
 godot --path . res://tests/levels/act_spawn_expansion.tscn
 godot --path . res://tests/levels/pause_menu.tscn
 godot --path . res://tests/levels/camera_orbit.tscn
+godot --headless --path . res://tests/levels/tower_pointer_input.tscn
+godot --headless --path . res://tests/levels/build_undo.tscn
 godot --path . res://tests/enemies/enemy_status.tscn
 godot --editor --path . -- --test-wave-editor
 godot --editor --path . -- --test-card-resource-refresh
@@ -105,6 +111,8 @@ godot --editor --path . -- --test-card-resource-refresh
 `godot --path . --script tests/enemies/solid_material.gd` 核對道路／木橋的 surface 合併、塔／三兵種的材質身分、烘焙步態參數、特殊材質排除，以及原 StandardMaterial3D 與共用材質的實際像素差異；結果放 `.godot/test-results/rendering/shared_material/`。Headless 只驗證資料，不能替代像素檢查。工具由測試引用，正式匯出仍排除 tests／tools。
 
 `camera_orbit` 使用實際輸入與獨立 viewport 驗證旋轉速度上限、目前角速度平滑過渡到目標角速度、加速／反向／減速一致、快速多圈不累積及放開後停止、正反向完整畫圓、變動半徑、地面／非卡牌 UI 起拖、左鍵平移跨過商店卡牌／放開、右鍵由卡牌起拖旋轉、中心死區、跨 UI 捕捉／放開、左鍵卡牌排除、點擊與拖曳分流、暫停選單及地形不變。`camera_limits` 保留方形平移範圍與 0.6x 縮小限制驗證。
+
+`tower_pointer_input` 使用獨立地形及正式關卡場景，從 viewport 注入右鍵並經相機 deferred 點擊仲裁；驗證點塔不刪塔、點空地不免費生成哨塔，取消選牌／暫停恢復／關店／波次結束也不重新開啟舊工具。另確認塔牌右鍵旋轉、法術右鍵取消不消耗、右鍵拖曳轉視角；不寫入玩家存檔。支援 headless 輸入邏輯驗證，不能代替 GPU 畫面驗收。`combat/towers` 僅在舊工具測試段明確啟用 `manual_input_allowed`。
 
 `cards/card_drag_placement` 使用獨立 viewport 與實際滑鼠輸入驗證較小的 hover 上提、選中上提與平滑切換、卡面搖動及穩定命中範圍，另驗證手牌拖放、點選後點地圖、有效／無效落點、拖到手牌或商店牌背時取消選取、UI 排除、保留旋轉、鏡頭不被起動，以及 Esc／暫停／開波／離開視窗取消。拖曳預覽截圖與結果寫入 `.godot/test-results/cards/`。
 
@@ -189,3 +197,9 @@ godot --path . res://scenes/level.tscn --quit-after 180
 F6 或命令列執行 res://tests/ui_slice_a/hud.tscn；headless檢查保存、四塔卡池、通知／暫停與RNG，實際渲染另檢查真實滑鼠／鍵盤、十種模型、三種尺寸並輸出截圖。測試使用隔離保存，不寫玩家通關檔。現行商店四商品＋重刷牌，情報需實際遭遇後解鎖；取代本文件較早的雙排及準備期直接情報假設。結果、依賴與限制見 [UI Slice A](../docs/ui_slice_a.md)。
 
 2026-11-19 入口直接放置／資訊精簡回歸：`levels/act_spawn_expansion` 覆蓋四區、只排除上次區域、同區回退、獨立路優先、受阻早合流、路長／占格／舊路保護與 native 真實出兵；省略方位按鈕，等待玩家直接點落點，拒絕被排除區域，暫停／相機拖曳不誤放。`levels/wave_expansion` 加速完成十五波、兩次玩家入口放置及事件／遺物串接；`levels/road_flow_preview` 驗證文字 Hover、事件後最終入口數量、鐘擺邊界／固定點擊區／暫停與真正出兵一致；`ui_slice_a/hud` 驗證逐筆未讀 Badge、遺物收合及 800×600 下方展開。完整入口及預設見 [現行規則](../docs/ui_ux_expansion.md)。
+
+## 精銳與支援敵人
+
+- `enemies/elite_playground.tscn`：F6 人工試玩；四組配方、100 金幣、觀察／實戰切換，使用隔離遭遇存檔。`-- --verify` 以一般遊戲時鐘驗證真實吹號、加速與召喚。
+- `enemies/elite_enemies.tscn`：有界 headless 回歸，檢查五種 Resource、外觀／姿勢、停步與癱瘓、加速獨立到期、逐隻出籠、原路快照、兩層存活上限、金幣、單次結算與 abort 清理。
+- 驗證結果與既有 synergy 零秒步長測試的限制，見 [新敵人說明](../docs/elite_enemies.md)。

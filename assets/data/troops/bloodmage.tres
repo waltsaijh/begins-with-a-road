@@ -3,10 +3,10 @@
 [ext_resource type="Script" uid="uid://dgcrivy0014vd" path="res://scripts/enemies/troops/troop.gd" id="1"]
 [ext_resource type="Script" uid="uid://6lmw73mlflxf" path="res://scripts/enemies/abilities/enemy_ability.gd" id="1_evq6m"]
 [ext_resource type="PackedScene" path="res://assets/models/enemies/art_g/bloodmage.tscn" id="2"]
-[ext_resource type="PackedScene" path="res://assets/models/enemies/art_g/bloodmage_detail.tscn" id="detail"]
 [ext_resource type="Script" uid="uid://cqiial8p7uqi7" path="res://scripts/enemies/abilities/taunt_ability.gd" id="2_kla7u"]
 [ext_resource type="Texture2D" uid="uid://c0v5lfpyh11tr" path="res://assets/sprites/enemies/bloodmage.png" id="3"]
 [ext_resource type="Script" uid="uid://cmiri4sb3e634" path="res://scripts/enemies/abilities/heal_ability.gd" id="3_23arm"]
+[ext_resource type="PackedScene" path="res://assets/models/enemies/art_g/bloodmage_detail.tscn" id="detail"]
 
 [sub_resource type="Resource" id="Resource_caak3"]
 script = ExtResource("2_kla7u")
@@ -15,9 +15,9 @@ radius = 1.0
 [sub_resource type="Resource" id="Resource_fa4u0"]
 script = ExtResource("3_23arm")
 amount = 5.0
-cast_seconds = 0.55
 interval = 1.0
 radius = 2.0
+cast_seconds = 0.55
 
 [resource]
 script = ExtResource("1")

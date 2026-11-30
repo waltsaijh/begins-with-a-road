@@ -1,0 +1,54 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/enemies/rendering/support_enemy.gd" id="1_lm1tx"]
+[ext_resource type="Material" path="res://assets/materials/solid_color.tres" id="2_adf0q"]
+[ext_resource type="ArrayMesh" path="res://assets/models/enemies/elite/rat_collector_leg1.res" id="3_vihqn"]
+[ext_resource type="ArrayMesh" path="res://assets/models/enemies/elite/rat_collector_legm1.res" id="4_lgaqk"]
+[ext_resource type="ArrayMesh" path="res://assets/models/enemies/elite/rat_collector_arms.res" id="5_g0sps"]
+[ext_resource type="ArrayMesh" path="res://assets/models/enemies/elite/rat_collector_body.res" id="6_kp2u0"]
+[ext_resource type="ArrayMesh" path="res://assets/models/enemies/elite/rat_collector_cage.res" id="7_aqios"]
+[ext_resource type="ArrayMesh" path="res://assets/models/enemies/elite/rat_collector_door.res" id="8_x6k7l"]
+
+[node name="RatCollector" type="Node3D" unique_id=406713500]
+script = ExtResource("1_lm1tx")
+gesture = "cage"
+style = "walk"
+rate = 8.0
+bob = 0.022
+sway = 0.025
+
+[node name="Leg1" type="MeshInstance3D" parent="." unique_id=1119015251]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.12953684, 0.4342421, -0.05233881)
+material_override = ExtResource("2_adf0q")
+mesh = ExtResource("3_vihqn")
+metadata/gait = 1
+
+[node name="Leg-1" type="MeshInstance3D" parent="." unique_id=512005457]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.051406637, 0.43260434, 0.011104524)
+material_override = ExtResource("2_adf0q")
+mesh = ExtResource("4_lgaqk")
+metadata/gait = -1
+
+[node name="Rig" type="Node3D" parent="." unique_id=910301849]
+
+[node name="Arms" type="MeshInstance3D" parent="Rig" unique_id=1955397954]
+material_override = ExtResource("2_adf0q")
+mesh = ExtResource("5_g0sps")
+
+[node name="Body" type="MeshInstance3D" parent="Rig" unique_id=742524343]
+material_override = ExtResource("2_adf0q")
+mesh = ExtResource("6_kp2u0")
+
+[node name="Cage" type="MeshInstance3D" parent="Rig" unique_id=2067475364]
+material_override = ExtResource("2_adf0q")
+mesh = ExtResource("7_aqios")
+
+[node name="DoorPivot" type="Node3D" parent="Rig" unique_id=281404242]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.14, 0.23, -0.44)
+
+[node name="Door" type="MeshInstance3D" parent="Rig/DoorPivot" unique_id=1658851060]
+material_override = ExtResource("2_adf0q")
+mesh = ExtResource("8_x6k7l")
+
+[node name="SummonOrigin" type="Marker3D" parent="Rig" unique_id=1340114333]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.39, 0.26, -0.44)

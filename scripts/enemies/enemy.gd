@@ -19,6 +19,12 @@ var effect_icons: Dictionary[StringName, Texture2D] = {}
 var move_direction := Vector3.FORWARD
 var travelled_distance := 0.0
 var enemy_id := -1
+## Spawned rats remain real combat targets, but cannot generate infinite gold.
+var kill_gold := 1
+var summoner_id := -1
+var summon_hop_remaining := 0.0
+var summon_hop_origin := Vector3.ZERO
+const SUMMON_HOP_SECONDS := 0.32
 var route: Dictionary = {}
 var waypoints := PackedVector3Array()
 var _next := 1
@@ -32,6 +38,7 @@ func stun(seconds: float) -> void:
 	set_effect_icon(&"stun", preload("res://assets/sprites/effects/disabled.svg"))
 var _haste_bonus := 0.0
 var _haste_remaining := 0.0
+var _haste_effects: Dictionary[StringName, Dictionary] = {}
 var _frost: Array[Dictionary] = []
 ## A friendly can pause this immutable trip; it never replaces route/waypoints.
 var engaged_by: Node3D
@@ -42,6 +49,10 @@ var abilities: Array[EnemyAbility] = []
 var damage_reduction := 0.0
 var base_damage := 1
 var ability_visual: Node3D
+## Display only: 1 on a hit / heal, faded by the enemy renderer (hit nudge, green +).
+var hit_flash := 0.0
+var heal_flash := 0.0
+var heal_amount := 0.0
 var _snapshot_ready := false
 
 ## Spawn hands over the wave-start snapshot; follow() falls back to the troop.
@@ -85,12 +96,17 @@ func take_damage(amount: float, source := "unattributed") -> void:
 		set_process(false)
 		died.emit(self)
 		queue_free()
+	# Re-trigger only once the last flash has mostly faded, so rapid fire pulses.
+	if absorbed+applied > 0 and hit_flash < 0.35: hit_flash = 1.0
 	damaged.emit(self, absorbed+applied)
 
 func heal(amount: float) -> float:
 	if not can_be_targeted() or not is_finite(amount) or amount <= 0: return 0.0
 	var gained := minf(amount,max_health-health)
 	health += gained
+	if gained > 0:
+		heal_amount = gained if heal_flash <= 0.0 else heal_amount+gained
+		heal_flash = 1.0
 	if BalanceTrace.enabled and gained > 0: BalanceTrace.event("heal",str(enemy_id),{"amount":gained,"remaining":health+shield})
 	return gained
 
@@ -112,21 +128,35 @@ func apply_slow(multiplier: float, duration: float, icon: Texture2D = null) -> v
 	_slow_remaining = maxf(_slow_remaining, duration)
 	if BalanceTrace.enabled: BalanceTrace.event("debuff",str(enemy_id),{"kind":"slow","multiplier":_slow_multiplier,"seconds":_slow_remaining})
 
-## Speed-up of (1+bonus) times own speed; like slow, the strongest bonus and the
-## longest remaining time merge independently and never stack.
-func apply_haste(bonus: float, duration: float, icon: Texture2D = null) -> void:
+## Strongest active speed-up wins. Trail refreshes cannot prolong a horn pulse.
+func apply_haste(bonus: float, duration: float, icon: Texture2D = null, source: StringName = &"trail") -> void:
 	if not can_be_targeted() or not is_finite(bonus) or not is_finite(duration) or bonus <= 0 or duration <= 0:
 		return
-	if _haste_remaining <= 0 or bonus >= _haste_bonus: set_effect_icon(&"haste", icon)
-	_haste_bonus = maxf(_haste_bonus, bonus)
-	_haste_remaining = maxf(_haste_remaining, duration)
+	if not _haste_effects.has(source): _haste_effects[source] = {"bonus":0.0, "remaining":0.0, "icon":icon}
+	var effect: Dictionary = _haste_effects[source]
+	if bonus >= float(effect.bonus): effect.icon = icon
+	effect.bonus = maxf(effect.bonus, bonus)
+	effect.remaining = maxf(effect.remaining, duration)
+	_refresh_haste()
+
+func _refresh_haste() -> void:
+	_haste_bonus = 0.0
+	_haste_remaining = 0.0
+	var icon: Texture2D
+	for effect: Dictionary in _haste_effects.values():
+		if float(effect.bonus) >= _haste_bonus:
+			_haste_bonus = effect.bonus
+			_haste_remaining = effect.remaining
+			icon = effect.icon
+	set_effect_icon(&"haste", icon)
 
 func _speed_factor(delta: float) -> float:
 	var factor := _slow_multiplier*(1.0+_haste_bonus)
-	_haste_remaining = maxf(0.0, _haste_remaining-delta)
-	if _haste_remaining <= 0 and _haste_bonus > 0:
-		_haste_bonus = 0.0
-		set_effect_icon(&"haste", null)
+	if not _haste_effects.is_empty():
+		for source: StringName in _haste_effects.keys():
+			_haste_effects[source].remaining -= delta
+			if _haste_effects[source].remaining <= 0.0: _haste_effects.erase(source)
+		_refresh_haste()
 	var intensity := 0.0
 	var cap := 0.0
 	for i in range(_frost.size()-1,-1,-1):
@@ -177,11 +207,13 @@ func follow(id: int, selected_route: Dictionary, points: PackedVector3Array, sha
 	waypoints = points if shared_snapshot else points.duplicate()
 	_next = 1
 	_finished = false
+	summon_hop_remaining = 0.0
 	travelled_distance = 0.0
 	_slow_multiplier = 1.0
 	_slow_remaining = 0.0
 	_haste_bonus = 0.0
 	_haste_remaining = 0.0
+	_haste_effects.clear()
 	_frost.clear()
 	effect_icons.clear()
 	skill_progress = -1.0
@@ -198,9 +230,24 @@ func begin_descent() -> void:
 	_descent_remaining = DESCENT_SECONDS
 	global_position = waypoints[0]+Vector3.UP*4.5
 
+func begin_summon_hop(origin: Vector3) -> void:
+	summon_hop_origin = origin
+	summon_hop_remaining = SUMMON_HOP_SECONDS
+
+## Rendering only: logic remains on the committed road, with feet planted during exit.
+func summon_display_offset() -> Vector3:
+	if summon_hop_remaining <= 0.0: return Vector3.ZERO
+	var t := 1.0-summon_hop_remaining/SUMMON_HOP_SECONDS
+	return (summon_hop_origin-global_position)*(1.0-t)+Vector3.UP*(0.22*4.0*t*(1.0-t))
+
 func _process(delta: float) -> void:
 	if _finished or waypoints.is_empty():
 		return
+	var effect_delta := delta
+	if summon_hop_remaining > 0.0:
+		var step := minf(delta, summon_hop_remaining)
+		summon_hop_remaining -= step
+		delta -= step
 	if _descent_remaining > 0.0:
 		var step := minf(delta,_descent_remaining)
 		_descent_remaining -= step
@@ -214,7 +261,7 @@ func _process(delta: float) -> void:
 	var hold := stun_remaining
 	for entry in abilities:
 		hold = maxf(hold, entry.movement_hold_remaining())
-	var remaining := maxf(0.0, delta-hold)*move_speed*_speed_factor(maxf(0.0, delta))
+	var remaining := maxf(0.0, delta-hold)*move_speed*_speed_factor(maxf(0.0, effect_delta))
 	if is_instance_valid(engaged_by):
 		move_direction = (engaged_by.global_position-global_position).normalized()
 		return

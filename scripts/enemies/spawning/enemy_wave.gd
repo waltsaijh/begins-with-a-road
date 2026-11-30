@@ -56,6 +56,8 @@ var _committed_routes: Array[Dictionary] = []
 var visuals: MultiMeshInstance3D
 var _boss_ground: Node3D
 var _boss_tiles := {}
+## Global bound includes rats whose collector has already died.
+const MAX_SUMMONED_ALIVE := 30
 
 func _ready() -> void:
 	spawn_rng.seed = spawn_seed
@@ -231,7 +233,7 @@ func _process(delta: float) -> void:
 		_countdown = maxf(0.0, spawn_interval)
 	_update_button()
 
-func _spawn_entry(data: Dictionary) -> void:
+func _spawn_entry(data: Dictionary) -> Node3D:
 	var enemy := EnemyScene.instantiate()
 	enemy.troop = data.get("profile", _wave_troop)
 	enemy.max_health = data.get("health", _wave_health)
@@ -239,6 +241,8 @@ func _spawn_entry(data: Dictionary) -> void:
 	enemy.max_shield = data.get("shield", _wave_shield)
 	enemy.shield = enemy.max_shield
 	enemy.move_speed = data.get("speed", _wave_speed)
+	enemy.kill_gold = int(data.get("kill_gold", 1))
+	enemy.summoner_id = int(data.get("summoner_id", -1))
 	enemy.apply_snapshot(data["combat"] if data.has("combat") else enemy.troop.combat_snapshot())
 	enemy.arrived.connect(_on_arrived)
 	enemy.died.connect(_on_enemy_died)
@@ -247,6 +251,7 @@ func _spawn_entry(data: Dictionary) -> void:
 	add_child(enemy)
 	_living[enemy] = true
 	enemy.follow(data.id, data.route, data.points, true)
+	if data.has("hop_origin"): enemy.begin_summon_hop(data.hop_origin)
 	if data.route.has("connector"):
 		_show_boss_ground(data.route)
 		enemy.landed.connect(_boss_impact, CONNECT_ONE_SHOT)
@@ -256,6 +261,35 @@ func _spawn_entry(data: Dictionary) -> void:
 	alive += 1
 	enemy_spawned.emit(enemy)
 	if BalanceTrace.enabled: BalanceTrace.event("spawn",str(enemy.enemy_id),{"troop":enemy.troop.troop_name,"hp":enemy.health,"shield":enemy.shield,"route":str(data.route.cells),"start":data.get("start_index",0)},"spawn")
+	return enemy
+
+func can_summon(caster: Node3D, per_caster_limit: int) -> bool:
+	if not active or not is_instance_valid(caster) or not _living.has(caster): return false
+	if not caster.can_be_targeted() or caster._next >= caster.waypoints.size(): return false
+	var own := 0
+	var all := 0
+	for unit in living_enemies():
+		if unit.summoner_id < 0: continue
+		all += 1
+		if unit.summoner_id == caster.enemy_id: own += 1
+	return own < per_caster_limit and all < MAX_SUMMONED_ALIVE
+
+## Spawn one individual (not another cohort) on the summoner's immutable trip.
+## No delayed callbacks survive death/abort, and ordinary wave accounting owns it.
+func spawn_summoned(caster: Node3D, profile: Troop, per_caster_limit: int) -> Node3D:
+	if profile == null or profile.troop_name != "rats" or not can_summon(caster, per_caster_limit): return null
+	var points := PackedVector3Array([caster.global_position])
+	points.append_array(caster.waypoints.slice(caster._next))
+	var selected: Dictionary = caster.route.duplicate()
+	selected.cells = caster.route.cells.slice(maxi(0, caster._next-1))
+	selected.erase("connector")
+	var id := _next_enemy_id
+	_next_enemy_id += 1
+	total += 1
+	return _spawn_entry({"id":id, "profile":profile, "health":profile.max_health,
+		"shield":profile.max_shield, "speed":move_speed*profile.speed_multiplier,
+		"combat":profile.combat_snapshot(), "route":selected, "points":points,
+		"kill_gold":0, "summoner_id":caster.enemy_id, "hop_origin":visuals.summon_origin(caster)})
 
 func _show_boss_ground(route: Dictionary) -> void:
 	var map: GridMap = controller.map

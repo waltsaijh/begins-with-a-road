@@ -197,6 +197,16 @@ func _on_card_placed(card: BuildCard,_instance: Node3D,_cell: Vector3i,_turns: i
 	refresh_towers()
 	session.refresh_event_wave()
 
+func undo_card_placed(card: BuildCard) -> void:
+	if card.special == null or not batches.has(card.event_batch): return
+	var batch: Dictionary = batches[card.event_batch]
+	if batch.remaining == 0:
+		_gem_bonus -= float(batch.damage_bonus)
+		wave_gold_bonus -= int(batch.wave_gold)
+	batch.remaining += 1
+	refresh_towers()
+	session.refresh_event_wave()
+
 func refresh_towers() -> void:
 	if not is_instance_valid(towers): return
 	for tower: DefenseTower in towers.towers.values():

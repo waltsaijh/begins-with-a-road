@@ -84,7 +84,7 @@ func run() -> void:
 	check(timeline._get_tooltip(timeline.event_position("wave",0)).contains("1 / 15"),"wave node explains global progress")
 	check(timeline._get_tooltip(timeline.event_position("relic",2)).contains("ACT I"),"relic node explains its ACT reward")
 	check(scene.level.wave_count() == 15 and scene.level.acts.size() == 5,"formal five ACT/fifteen waves unchanged")
-	check(guide.seen.is_empty() and guide.pending.is_empty(),"preparation does not discover future troops")
+	check(guide.seen.is_empty() and guide.pending.is_empty() and not guide.toggle.visible,"No permanent intelligence button before discovery")
 	check(not choice.get_node("RelicBar").visible,"empty relic bar has no empty slots")
 	check(shop.offers.size() == 4 and shop.view.slots.size() == 5,"opening shop four offers plus reroll")
 	for i in 20:
@@ -219,22 +219,61 @@ func run() -> void:
 	await capture("discovery_notice")
 	if DisplayServer.get_name() == "headless": guide.open_notifications()
 	else: await click(guide.toggle)
-	var page: Control = hud.progress_page
-	check(page.visible and get_tree().paused and page.selected_section == 1,"clicking the notice opens the progress page on enemies")
+	var page: Control = guide.detail
+	check(page.visible and not hud.progress_page.visible and get_tree().paused and hud.inspection_owner == guide,"Notification opens only the local enemy window and pauses combat")
 	var shown := TroopCatalog.find("quickfeet").localized_name()
-	check(page.column.get_node("Name").text == shown and page.preview.model != null,"the first discovered enemy is shown in detail")
-	check(guide.pending.size() == 2 and guide.read.size() == 1 and guide.toggle.get_node("Badge/Count").text == "2","Only the displayed enemy entry becomes read")
-	page.focus_entry("soldier")
-	check(guide.pending.size() == 1 and guide.toggle.get_node("Badge/Count").text == "1","Reading another entry decrements the badge")
-	page.focus_entry("heavy")
-	check(guide.pending.is_empty() and guide.read.size() == 3 and not guide.toggle.get_node("Badge").visible,"Badge disappears when all entries are read")
+	check(page.column.get_node("Name").text == shown and page.preview.model != null,"The first new enemy uses the catalog model and text")
+	check(guide.pending.is_empty() and guide.read.size() == 1 and not guide.toggle.visible,"Click consumes the notification batch without marking unseen pages read")
+	var preview_rotation: float = page.preview._pivot.rotation.y
+	await wait_real(0.12)
+	check(not is_equal_approx(preview_rotation,page.preview._pivot.rotation.y),"Enemy model keeps rotating while gameplay is paused")
+	await click(page.next)
+	check(page.profiles[page.selected].troop_name == "soldier" and guide.read.size() == 2,"Next button shows the second newly discovered enemy")
+	await click(page.next)
+	check(page.profiles[page.selected].troop_name == "heavy" and guide.read.size() == 3,"Next button shows the last newly discovered enemy")
+	for i in 5:
+		var tab := InputEventKey.new()
+		tab.keycode = KEY_TAB
+		tab.pressed = true
+		get_viewport().push_input(tab,true)
+		check(page.is_ancestor_of(get_viewport().gui_get_focus_owner()),"Keyboard focus stays in the intelligence window")
+	var intel_window := get_tree().root
+	var intel_original_size := intel_window.size
+	var intel_original_scale := intel_window.content_scale_size
+	var intel_original_locale := TranslationServer.get_locale()
+	for locale in ["en","zh_TW"]:
+		TranslationServer.set_locale(locale)
+		intel_window.content_scale_size = Vector2i(640,480)
+		intel_window.size = Vector2i(640,480)
+		await frames(4)
+		check(Rect2(Vector2.ZERO,get_viewport().get_visible_rect().size).encloses(page.panel.get_global_rect()),"Intelligence panel fits a 640x480 viewport in "+locale)
+		check(page.column.size.x > 200 and page.preview.size.x >= 180,"Narrow view preserves room for model and scrollable text")
+	intel_window.size = intel_original_size
+	intel_window.content_scale_size = intel_original_scale
+	TranslationServer.set_locale(intel_original_locale)
+	await frames(4)
 	await capture("new_enemy_detail")
-	page.close()
-	hud.set_paused(false)
+	var close_key := InputEventKey.new()
+	close_key.keycode = KEY_ESCAPE
+	close_key.pressed = true
+	get_viewport().push_input(close_key,true)
 	await frames()
+	check(not page.visible and not get_tree().paused and page.preview.model == null and hud.inspection_owner == null,"Escape closes intelligence, releases preview, and restores gameplay")
+	check(not guide.toggle.visible,"Reading the batch removes the notification button")
 	check(wave.spawned >= spawned+2,"UI keeps real spawned enemy instances")
 	guide._on_enemy_spawned(wave.living_enemies()[0])
-	check(guide.pending.is_empty(),"later appearance does not notify again in this run")
+	check(guide.pending.is_empty(),"Later appearance does not notify again")
+	# A different previously unknown profile causes a new notification after dismissal.
+	var scout_profile := TroopCatalog.find("scout")
+	var scout_batch: Dictionary = scene.get_node("PortalMap").prepare_route_batch(scout_profile,1)
+	var scout_route: Dictionary = scout_batch.routes[0]
+	var scout_points: PackedVector3Array = preload("res://scripts/enemies/spawning/route_waypoints.gd").for_route(scout_route,scene.get_node("TileMap"),{},0)
+	wave._spawn_entry({"id":20000,"profile":scout_profile,"route":scout_route,"points":scout_points,"health":scout_profile.max_health,"shield":scout_profile.max_shield,"speed":0.1})
+	check(guide.pending.size() == 1 and guide.toggle.visible,"Another unknown enemy brings the notification back")
+	await click(guide.toggle)
+	check(page.visible and page.profiles.size() == 1 and not page.get_node("Panel/Margin/Layout/Footer").visible,"One new enemy has no redundant page controls")
+	page.close()
+	check(not guide.toggle.visible,"Closing the next batch also dismisses its notification")
 	hud.set_paused(true)
 	hud.open_progress()
 	hud.progress_page._select(1)
@@ -266,7 +305,12 @@ func run() -> void:
 	add_child(scene)
 	await frames(8)
 	guide = scene.enemy_intelligence
-	check(guide.seen.is_empty() and guide.pending.is_empty() and LevelProgress.enemy_unlocked("heavy"),"new run resets notices but retains codex")
+	check(guide.seen.is_empty() and guide.pending.is_empty() and LevelProgress.enemy_unlocked("heavy"),"New run retains discovered enemies without restoring old notifications")
+	var known := preload("res://scenes/enemies/enemy.tscn").instantiate()
+	known.troop = TroopCatalog.find("heavy")
+	guide._on_enemy_spawned(known)
+	check(guide.pending.is_empty() and not guide.toggle.visible,"Known enemies do not notify again in another run")
+	known.free()
 	scene.free()
 	LevelProgress.save_path = old_path
 	LevelProgress._completed = old_completed

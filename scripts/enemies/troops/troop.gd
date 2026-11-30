@@ -48,7 +48,7 @@ func has_tag(tag: StringName) -> bool:
 		if is_finite(value) and value > 0 and max_health != value:
 			max_health = value
 			emit_changed()
-@export_range(0.1, 5.0, 0.1, "or_greater") var speed_multiplier := 1.0:
+@export_range(0.1, 5.0, 0.025, "or_greater") var speed_multiplier := 1.0:
 	set(value):
 		if is_finite(value) and value > 0 and speed_multiplier != value:
 			speed_multiplier = value

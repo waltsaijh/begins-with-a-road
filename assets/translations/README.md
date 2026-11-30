@@ -28,4 +28,3 @@ Troop 與 TowerDefinition 的 **Name Key** 與 TilePreset 的 **Prefix Key** 填
 - F1／F2 除錯面板的按鈕、說明與地塊資訊：`ui.debug.*`（threat 等欄位名刻意保留英文）。
 
 刻意不放進本表的文字：只給開發者看的設定錯誤／驗證訊息（Resource 的 configuration_error、地形端點與石柱錯誤、建造驗證失敗原因等，正式遊戲只出現在 F1 面板或 log）、編輯器工具與試驗場（addons、塔牌編輯器、Construction 原型、tests）、語言選單的「繁體中文／English」（語言名稱慣例以各自原文顯示），以及兵種 Resource 的 `ability_text` 舊備援文字（正式畫面讀 `enemy.intelligence.*`）。`text.enemy_codex_text.6` 兩語都是一個空白，是刻意的分隔字元。
-

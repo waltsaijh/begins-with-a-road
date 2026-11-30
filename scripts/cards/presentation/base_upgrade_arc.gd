@@ -8,8 +8,8 @@ var _goal: WeakRef
 var _opened_usec := 0
 var _ids: Array[String] = []
 var _progress: Label
-var _hint: Label
-var _names: Array[Label] = []
+var tower_goal := 0
+var towers_filled := 0
 var _options: Control
 const COIN_SCALE := 0.68
 const ROW_GAP := 58.0
@@ -25,7 +25,6 @@ func _ready() -> void:
 	add_child(_options)
 	_progress = _label(13)
 	_progress.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_hint = _label(11)
 	hide()
 	set_process(false)
 
@@ -40,20 +39,17 @@ func _label(font_size: int) -> Label:
 	add_child(label)
 	return label
 
-func set_options(options: Array[Dictionary], progress: String, hint: String) -> void:
-	_progress.text = progress
-	_hint.text = hint
+func set_options(options: Array[Dictionary], level: int, count: int, milestone_reached := false) -> void:
+	_progress.text = tr("spell.base_level").format({"level":level})
+	tower_goal = level*5 if level < 4 else 0
+	towers_filled = tower_goal if milestone_reached else clampi(count,0,tower_goal)
 	var ids: Array[String] = []
 	for option in options: ids.append(option.id)
 	if ids != _ids:
 		for coin in coins:
 			_options.remove_child(coin)
 			coin.queue_free()
-		for label in _names:
-			remove_child(label)
-			label.queue_free()
 		coins.clear()
-		_names.clear()
 		_ids = ids
 		for option in options:
 			var coin := Coin.new()
@@ -62,15 +58,8 @@ func set_options(options: Array[Dictionary], progress: String, hint: String) -> 
 			coin.pressed.connect(func(): upgrade_requested.emit(str(coin.name)))
 			coin.mouse_entered.connect(func(): GameAudio.play_effect(&"hover"))
 			coins.append(coin)
-			var label := _label(13)
-			label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-			label.size = Vector2(132,40)
-			label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
-			label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-			_names.append(label)
 	for i in options.size():
 		coins[i].configure(options[i])
-		_names[i].text = options[i].title
 	if visible: _process(0)
 
 func open_for(goal: Node3D) -> void:
@@ -109,17 +98,11 @@ func _process(_delta: float) -> void:
 		coins[i].position = center-coins[i].size*0.5*coins[i].scale
 		coins[i].modulate.a = reveal
 		coins[i].mouse_filter = Control.MOUSE_FILTER_STOP if reveal >= 0.6 else Control.MOUSE_FILTER_IGNORE
-		_names[i].position = center+Vector2(29,-20)*_layout_scale
-		_names[i].scale = Vector2.ONE*_layout_scale
-		_names[i].modulate.a = reveal
 	var half_height := maxf(0,coins.size()-1)*ROW_GAP*0.5
-	_progress.position = _arc_anchor+Vector2(-24,-half_height-66)*_layout_scale
-	_progress.size = Vector2(196,40)
+	var rows := ceili(tower_goal/5.0)
+	_progress.position = _arc_anchor+Vector2(-50,-half_height-48-rows*18)*_layout_scale
+	_progress.size = Vector2(100,24)
 	_progress.scale = Vector2.ONE*_layout_scale
-	_hint.position = _arc_anchor+Vector2(-24,half_height+30)*_layout_scale
-	_hint.size = Vector2(196,64)
-	_hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_hint.scale = Vector2.ONE*_layout_scale
 	queue_redraw()
 
 func _row_offset(index: float) -> Vector2:
@@ -129,6 +112,16 @@ func _row_offset(index: float) -> Vector2:
 	return Vector2(bend,y)
 
 func _draw() -> void:
+	# One silhouette per real tower; five per row makes each milestone readable.
+	var half_height := maxf(0,coins.size()-1)*ROW_GAP*0.5
+	var rows := ceili(tower_goal/5.0)
+	for i in tower_goal:
+		var origin := _arc_anchor+Vector2((i%5-2)*18-6,-half_height-22-rows*18+(i/5)*18)*_layout_scale
+		var points := PackedVector2Array([Vector2(0,0),Vector2(3,0),Vector2(3,3),Vector2(5,3),Vector2(5,0),Vector2(8,0),Vector2(8,3),Vector2(10,3),Vector2(10,0),Vector2(13,0),Vector2(13,13),Vector2(0,13)])
+		for j in points.size(): points[j] = origin+points[j]*_layout_scale
+		draw_colored_polygon(points,Color("edcb82") if i < towers_filled else Color(0.13,0.18,0.19,0.65))
+		points.append(points[0])
+		draw_polyline(points,Color("fff0bd") if i < towers_filled else Color(0.9,0.86,0.73,0.65),1.0,true)
 	if coins.size() < 2: return
 	var points := PackedVector2Array()
 	for i in 25:

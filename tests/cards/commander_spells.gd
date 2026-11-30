@@ -78,7 +78,7 @@ func run() -> void:
 	check(not shop.upgrade_base("wizard"), "Tower composition checked")
 	check(not shop.view.has_node("BaseUpgrades/Options/wizard"), "Ineligible upgrades are hidden")
 	shop.view.finish_animation()
-	check(shop.view.get_node("BaseUpgrades").visible and not shop.view.get_node("Root").visible, "World-anchored base coins")
+	check(shop.view.get_node("BaseUpgrades").visible and shop.view.get_node("Root").visible, "Base coins coexist with the shop")
 	check(towers.remove_tower(Vector3i(19,0,5)), "Remove fifth tower")
 	check(not shop.view.get_node("BaseUpgrades/Options/marksman").disabled, "Recorded options survive tower loss")
 	shop.view.get_node("BaseUpgrades/Options/marksman").pressed.emit()

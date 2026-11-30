@@ -1,0 +1,49 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/enemies/rendering/miniature_enemy.gd" id="1_qipkj"]
+[ext_resource type="Material" path="res://assets/materials/solid_color.tres" id="2_v7h5m"]
+[ext_resource type="ArrayMesh" path="res://assets/models/enemies/elite/elite_soldier_arm1.res" id="3_dt34j"]
+[ext_resource type="ArrayMesh" path="res://assets/models/enemies/elite/elite_soldier_armm1.res" id="4_1pq8g"]
+[ext_resource type="ArrayMesh" path="res://assets/models/enemies/elite/elite_soldier_body.res" id="5_hbcta"]
+[ext_resource type="ArrayMesh" path="res://assets/models/enemies/elite/elite_soldier_leg1.res" id="6_oun41"]
+[ext_resource type="ArrayMesh" path="res://assets/models/enemies/elite/elite_soldier_legm1.res" id="7_hae7l"]
+
+[node name="EliteSoldier" type="Node3D" unique_id=1076502154]
+script = ExtResource("1_qipkj")
+style = "walk"
+rate = 11.0
+bob = 0.035
+sway = 0.022
+lean = 0.07
+swing = 0.5
+lift = 0.05
+
+[node name="Rig" type="Node3D" parent="." unique_id=398702219]
+
+[node name="Arm1" type="MeshInstance3D" parent="Rig" unique_id=1191952413]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.17927651, 0.6213327, 0.0026547974)
+material_override = ExtResource("2_v7h5m")
+mesh = ExtResource("3_dt34j")
+metadata/arm = 0.55
+
+[node name="Arm-1" type="MeshInstance3D" parent="Rig" unique_id=830957411]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.11447251, 0.6627603, 0.004975304)
+material_override = ExtResource("2_v7h5m")
+mesh = ExtResource("4_1pq8g")
+metadata/arm = -0.2
+
+[node name="Body" type="MeshInstance3D" parent="Rig" unique_id=1591166091]
+material_override = ExtResource("2_v7h5m")
+mesh = ExtResource("5_hbcta")
+
+[node name="Leg1" type="MeshInstance3D" parent="." unique_id=516703890]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.12953684, 0.4342421, -0.05233881)
+material_override = ExtResource("2_v7h5m")
+mesh = ExtResource("6_oun41")
+metadata/gait = 1
+
+[node name="Leg-1" type="MeshInstance3D" parent="." unique_id=2140745095]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.051406637, 0.43260434, 0.011104524)
+material_override = ExtResource("2_v7h5m")
+mesh = ExtResource("7_hae7l")
+metadata/gait = -1

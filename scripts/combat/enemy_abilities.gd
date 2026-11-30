@@ -81,6 +81,12 @@ func cell_of(enemy: Node3D) -> Vector2i:
 func living_enemies() -> Array:
 	return combat.wave.living_enemies()
 
+func can_summon_rat(caster: Node3D, limit: int) -> bool:
+	return combat.wave.can_summon(caster, limit)
+
+func summon_rat(caster: Node3D, profile: Troop, limit: int) -> Node3D:
+	return combat.wave.spawn_summoned(caster, profile, limit)
+
 func enemies_near(position: Vector3, radius: float) -> Array:
 	return combat._index.targets_near(position,radius)
 
@@ -92,6 +98,11 @@ func distance(from: Vector3, to: Vector3) -> float:
 
 func beam(from: Vector3, to: Vector3, color: Color, width := 0.025, seconds := 0.12) -> void:
 	combat.visuals.add_beam(from,to,color,width,seconds)
+
+## A radius in cells (as the abilities use) in world units.
+func world_radius(cells: float) -> float:
+	var map: GridMap = combat.map
+	return cells*map.cell_size.x*map.global_basis.x.length() if map != null else cells
 
 func visual(enemy: Node3D) -> Node3D:
 	if not is_instance_valid(enemy.ability_visual):

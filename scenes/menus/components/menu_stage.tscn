@@ -1,8 +1,6 @@
 [gd_scene format=3]
 
-[ext_resource type="MeshLibrary" path="res://assets/models/menu/menu_bridge_library.res" id="1_ceyph"]
-[ext_resource type="PackedScene" path="res://assets/models/endpoints/start.tscn" id="6_64rj4"]
-[ext_resource type="PackedScene" path="res://assets/models/endpoints/goal.tscn" id="7_tv47f"]
+[ext_resource type="Script" path="res://scripts/menus/menu_diorama.gd" id="diorama"]
 [ext_resource type="Shader" path="res://assets/shaders/menu_cloud_layer.gdshader" id="8_iu8cr"]
 [ext_resource type="Texture2D" path="res://assets/materials/cloud_noise.tres" id="9_v4xk8"]
 [ext_resource type="Shader" path="res://assets/shaders/cloud_mist.gdshader" id="10_rc0mf"]
@@ -73,23 +71,7 @@ _data = {
 [node name="MenuStage" type="Node3D" unique_id=1529478138]
 
 [node name="Bridge" type="Node3D" parent="." unique_id=1949389124]
-
-[node name="Tiles" type="GridMap" parent="Bridge" unique_id=443976894]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.5, 0, -0.5)
-mesh_library = ExtResource("1_ceyph")
-cell_size = Vector3(1, 1, 1)
-cell_center_y = false
-collision_layer = 0
-collision_mask = 0
-data = {
-"cells": PackedInt32Array(18, 2, 0, 18, 3, 1, 18, 4, 2, 18, 5, 3, 18, 6, 4, 18, 7, 5, 18, 8, 6, 18, 9, 7, 18, 10, 8, 18, 11, 9, 18, 12, 10, 18, 13, 11, 18, 14, 12, 18, 15, 13, 18, 16, 14, 18, 17, 15, 18, 18, 16, 18, 19, 17, 18, 20, 2, 18, 21, 18, 18, 22, 19, 11, 2, 20, 12, 2, 21, 13, 2, 22, 14, 2, 23, 15, 2, 24, 16, 2, 25, 17, 2, 26, 11, 65526, 27, 11, 65527, 28, 11, 65528, 13, 11, 65529, 29, 11, 65530, 30, 11, 65531, 2, 11, 65532, 17, 11, 65533, 31, 11, 65534, 32, 11, 65535, 6, 11, 0, 5, 11, 1, 33, 5, 65526, 34, 6, 65526, 35, 7, 65526, 36, 8, 65526, 37, 9, 65526, 38, 10, 65526, 39, 5, 65514, 40, 5, 65515, 41, 5, 65516, 30, 5, 65517, 2, 5, 65518, 5, 5, 65519, 42, 5, 65520, 32, 5, 65521, 6, 5, 65522, 9, 5, 65523, 43, 5, 65524, 44, 5, 65525, 45)
-}
-
-[node name="Entrance" type="Node3D" parent="Bridge" unique_id=1298827159 instance=ExtResource("6_64rj4")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 18, 0.0305, 22)
-
-[node name="Citadel" type="Node3D" parent="Bridge" unique_id=871288794 instance=ExtResource("7_tv47f")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5, 0.0305, -22)
+script = ExtResource("diorama")
 
 [node name="Environment" type="WorldEnvironment" parent="." unique_id=244955734]
 environment = SubResource("Environment_m3r44")

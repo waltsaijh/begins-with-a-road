@@ -210,7 +210,7 @@ func verify() -> void:
 		motion(destination_point, MOUSE_BUTTON_MASK_LEFT)
 		left(destination_point, false)
 		check(cards.selected == -1 and cards.cards.size() == count and not cards.preview.visible and not cards.hand.is_dragging(), "Dropping onto a hand card did not cancel focus safely")
-	# The compact supply entry also cancels a dragged card without transacting.
+	# Dragging a build card onto the base must not open the shop.
 	var shop: Node = cards.get_node("Shop")
 	shop._on_wave_started()
 	shop._on_wave_finished()
@@ -219,11 +219,11 @@ func verify() -> void:
 	var deals: int = shop.deals
 	drag_to(point)
 	await frames(2)
-	var back: Button = shop.view.entry
-	var back_point := back.get_global_transform_with_canvas()*(back.size*0.5)
+	var base: Node3D = scene.get_node("Goal")
+	var back_point := camera.unproject_position(base.global_position+Vector3.UP*1.4)
 	motion(back_point, MOUSE_BUTTON_MASK_LEFT)
 	left(back_point, false)
-	check(cards.selected == -1 and cards.cards.size() == count and shop.coins == wallet and shop.deals == deals and not shop.view.opened, "Dropping onto a shop back did not cancel focus or triggered a transaction")
+	check(cards.cards.size() == count and shop.coins == wallet and shop.deals == deals and not shop.view.opened, "Dropping onto the base opened the shop or triggered a transaction")
 	# Esc pauses gameplay and cancels capture; the release cannot place anything.
 	drag_to(point)
 	var escape := InputEventKey.new()

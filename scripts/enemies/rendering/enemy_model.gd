@@ -127,6 +127,7 @@ static var _torch_parts := {}
 static var _torch_count := 0
 static var _sheathed := {}
 func _carry_torch(troop: String) -> void:
+	troop = {"elite_soldier":"soldier", "elite_heavy":"heavy", "large_winged":"winged"}.get(troop, troop)
 	_make_fire_meshes()
 	var spots: Array = FIRE.get(troop, [])
 	if spots.is_empty():

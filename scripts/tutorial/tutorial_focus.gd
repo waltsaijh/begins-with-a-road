@@ -2,7 +2,7 @@ extends Control
 ## Presentation-only spotlight: never steals input or moves the highlighted UI.
 @export var veil_alpha := 0.42
 @export var frame_color := Color(0.7,0.61,0.38,1)
-var target: Control
+var target: Node
 var _rect := Rect2()
 var _age := 0.0
 var _alpha := 0.0
@@ -12,7 +12,7 @@ var _outgoing_alpha := 0.0
 var _quad := PackedVector2Array()
 var _outgoing_quad := PackedVector2Array()
 
-func follow(next: Control) -> void:
+func follow(next: Node) -> void:
 	if target == next: return
 	_outgoing = _rect
 	_outgoing_quad = _quad.duplicate()
@@ -39,9 +39,24 @@ func _process(_delta: float) -> void:
 
 func target_quad(padding := 0.0) -> PackedVector2Array:
 	if not is_instance_valid(target): return PackedVector2Array()
+	if target is Node3D:
+		var camera := get_viewport().get_camera_3d()
+		if camera == null or camera.is_position_behind(target.global_position): return PackedVector2Array()
+		var rect := Rect2()
+		var first := true
+		for part in preload("res://scripts/levels/presentation/unit_pick.gd").mesh_parts(target):
+			for corner in 8:
+				var point := camera.unproject_position(part.transform*part.bounds.get_endpoint(corner))
+				if first:
+					rect = Rect2(point,Vector2.ZERO)
+					first = false
+				else: rect = rect.expand(point)
+		if first: return PackedVector2Array()
+		rect = rect.grow(padding)
+		return PackedVector2Array([rect.position,Vector2(rect.end.x,rect.position.y),rect.end,Vector2(rect.position.x,rect.end.y)])
 	# Follow the rendered artwork, including fan rotation and selected-card sway.
 	var artwork := target.get_node_or_null("Visuals") as Control
-	if artwork == null: artwork = target
+	if artwork == null: artwork = target as Control
 	var transform := get_global_transform_with_canvas().affine_inverse()*artwork.get_global_transform_with_canvas()
 	var inset := Vector2(padding/maxf(0.001,transform.x.length()),padding/maxf(0.001,transform.y.length()))
 	var lo := -inset
@@ -54,6 +69,7 @@ func _refresh_geometry() -> void:
 	if not is_instance_valid(target) or not target.is_visible_in_tree(): return
 	var shrink := 1.0-smoothstep(0.0,0.5,_age)
 	_quad = target_quad(3.0+42.0*shrink+(1.0+sin(_age*TAU/1.5)))
+	if _quad.is_empty(): return
 	_rect = Rect2(_quad[0],Vector2.ZERO)
 	for point in _quad: _rect = _rect.expand(point)
 

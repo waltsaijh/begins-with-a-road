@@ -9,6 +9,8 @@ const ShopIcon = preload("res://assets/sprites/cards/shop_icon.png")
 const RerollIcon = preload("res://assets/sprites/cards/reroll_icon.png")
 @export_group("Layout")
 @export var vertical_offset := 2.5
+@export_range(0,4) var fan_angle := 1.5
+@export var edge_margin := 8.0
 @export_group("Artwork")
 ## Shared by every card price. Original image colors are kept.
 @export var coin_texture: Texture2D:
@@ -34,16 +36,12 @@ var _reroll_price := 0
 var _hovered := -1
 var _fresh := {}
 var _entering := {}
-var _entry_locked := false
-@onready var entry: Button = $Entry
+var _deal_goal: WeakRef
 
 func _ready() -> void:
 	_refresh_artwork()
 	if Engine.is_editor_hint(): return
 	layer = 4
-	entry.pressed.connect(func():
-		if opened: close_requested.emit()
-		else: open_requested.emit())
 	for i in $Root/Slots.get_child_count():
 		var slot: Control = $Root/Slots.get_child(i)
 		slots.append(slot)
@@ -52,21 +50,19 @@ func _ready() -> void:
 	get_viewport().size_changed.connect(_layout.bind(false, false))
 	get_viewport().mouse_exited.connect(_set_hover.bind(-1))
 	$Root.hide()
-	_refresh_entry()
 
 func set_entry_locked(value: bool) -> void:
-	if value and $BaseUpgrades.visible: close_requested.emit()
-	_entry_locked = value
-	_refresh_entry()
+	if value and opened: close_requested.emit()
 
-func _refresh_entry() -> void:
-	if not is_node_ready(): return
-	entry.visible = available and not _entry_locked and not get_tree().paused
-	entry.set_pressed_no_signal(opened)
-	entry.tooltip_text = tr("ui.shop.close") if opened else tr("ui.shop.open")
+func set_deal_source(goal: Node3D) -> void:
+	_deal_goal = weakref(goal) if goal != null else null
 
-func _notification(what: int) -> void:
-	if what in [NOTIFICATION_TRANSLATION_CHANGED,NOTIFICATION_PAUSED,NOTIFICATION_UNPAUSED] and is_node_ready(): _refresh_entry()
+func deal_origin() -> Vector2:
+	var goal: Node3D = _deal_goal.get_ref() if _deal_goal != null else null
+	var camera := get_viewport().get_camera_3d()
+	if is_instance_valid(goal) and camera != null and not camera.is_position_behind(goal.global_position):
+		return camera.unproject_position(goal.to_global(Vector3(0,1.4,0)))
+	return get_viewport().get_visible_rect().size*0.5
 
 func _refresh_artwork() -> void:
 	if not is_node_ready(): return
@@ -80,7 +76,7 @@ func price_view(index: int) -> HBoxContainer:
 	return slot.get_node("Face/Back/Price") if index == 0 else slot.get_node("Face/Card").get_node("%Price")
 
 func _input(event: InputEvent) -> void:
-	if opened and not $BaseUpgrades.visible and not _animating and event is InputEventMouseMotion:
+	if opened and not _animating and event is InputEventMouseMotion:
 		_set_hover(CardFanLayout.pick(slots, event.position, 0, _hovered))
 
 func _set_hover(index: int) -> void:
@@ -141,7 +137,7 @@ func show_offers(offers: Array[BuildCard], prices: PackedInt32Array, sold: Packe
 func update_balance(coins: int, reroll_price: int) -> void:
 	_coins = coins
 	_reroll_price = reroll_price
-	if opened and not $BaseUpgrades.visible:
+	if opened:
 		_update_purchase_controls()
 
 func _update_purchase_controls() -> void:
@@ -181,7 +177,6 @@ func set_open(value: bool) -> void:
 	_hovered = -1
 	if opened: _update_purchase_controls()
 	else: _stop_reroll_animation()
-	_refresh_entry()
 	_layout(true, value)
 
 func set_available(value: bool) -> void:
@@ -194,7 +189,6 @@ func set_available(value: bool) -> void:
 	_entering.clear()
 	_stop_reroll_animation()
 	if _motion != null: _motion.kill()
-	_refresh_entry()
 	_close_presentation(not value)
 
 func _show_face(index: int, face_up: bool) -> void:
@@ -239,7 +233,7 @@ func _layout(animate: bool, entering: bool, flip := true) -> void:
 	if not opened:
 		_close_presentation(animate)
 		return
-	$Root.visible = not $BaseUpgrades.visible
+	$Root.show()
 	$Root/ShopArea.mouse_filter = Control.MOUSE_FILTER_STOP
 	if not animate:
 		_fresh.clear()
@@ -249,16 +243,15 @@ func _layout(animate: bool, entering: bool, flip := true) -> void:
 	var active := active_indices()
 	var step := card.x-CardFanLayout.OVERLAP
 	var width := CardFanLayout.width_for(card.x, slots.size(), step)
-	var scale_factor := minf(CardFanLayout.CARD_SCALE, (viewport.x-ShopConstants.MARGIN*2)/width) if opened else CardFanLayout.CARD_SCALE
-	var base := Vector2(viewport.x-ShopConstants.MARGIN-(width if opened else card.x)*scale_factor, viewport.y-24-card.y*scale_factor+vertical_offset)
-	if opened: base.y -= CardFanLayout.drop_for(slots.size(), step)*scale_factor
+	var scale_factor := minf(CardFanLayout.CARD_SCALE, (viewport.x-edge_margin*2)/width) if opened else CardFanLayout.CARD_SCALE
+	var base := Vector2(viewport.x-edge_margin-(width if opened else card.x)*scale_factor, viewport.y-8-card.y*scale_factor+vertical_offset)
+	# The shop scene offsets this CanvasLayer; keep margins in viewport space.
+	base -= offset
+	if opened: base.y -= CardFanLayout.drop_for(slots.size(), step, fan_angle)*scale_factor
 	$Root/ShopArea.position = base-Vector2(16, 60)
-	var upgrade: Button = $Root/BaseUpgrade
-	upgrade.reset_size()
-	upgrade.position = Vector2(viewport.x - ShopConstants.MARGIN - upgrade.size.x, base.y - 64 - upgrade.size.y)
 	$Root/ShopArea.size = Vector2((width if opened else card.x)*scale_factor+32, card.y*scale_factor+68)
 	_animating = animate and (flip or not _entering.is_empty())
-	var duration := CardFanLayout.INSERT_TIME if not _entering.is_empty() else (ShopConstants.ANIMATION_TIME if flip else CardFanLayout.SHIFT_TIME)
+	var duration := 0.38 if entering else (CardFanLayout.INSERT_TIME if not _entering.is_empty() else (ShopConstants.ANIMATION_TIME if flip else CardFanLayout.SHIFT_TIME))
 	if animate:
 		_motion = create_tween().set_parallel(true).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 		if entering:
@@ -278,34 +271,43 @@ func _layout(animate: bool, entering: bool, flip := true) -> void:
 		# Scale around the bottom centre; compensate so the fan stays anchored.
 		slot.pivot_offset = Vector2(card.x*0.5, card.y)
 		var compensation := slot.pivot_offset*(scale_factor-1)
-		var target := base+CardFanLayout.offset(rank, active.size(), step, 1, card)*scale_factor+compensation if opened else base+ShopConstants.STACK_OFFSET*i*scale_factor+compensation
+		var target := base+CardFanLayout.offset(rank, active.size(), step, 1, card, fan_angle)*scale_factor+compensation if opened else base+ShopConstants.STACK_OFFSET*i*scale_factor+compensation
 		var angle := 0.0
 		if opened:
 			var row := row_indices(true)
 			var row_rank := row.find(i)
 			var row_width := CardFanLayout.width_for(card.x,row.size(),step)
 			var row_base := base+Vector2((width-row_width)*scale_factor, 0.0)
-			target = row_base+CardFanLayout.offset(row_rank,row.size(),step,1,card)*scale_factor+compensation
-			angle = CardFanLayout.angle(row_rank,row.size(),1)
+			target = row_base+CardFanLayout.offset(row_rank,row.size(),step,1,card,fan_angle)*scale_factor+compensation
+			angle = CardFanLayout.angle(row_rank,row.size(),1,fan_angle)
 		var lift := CardFanLayout.HOVER_LIFT if i == _hovered else 0.0
 		if lift > 0: target += Vector2.UP.rotated(angle)*lift*scale_factor
 		slot.get_node("Face/Card").hover_lift = lift
 		slot.get_node("Face/Back").hover_lift = lift
 		slot.z_index = (7 if i == 0 else i) if opened else slots.size()-i
-		if entering or _fresh.erase(i):
-			slot.position = target+Vector2(0,10) if entering else Vector2(target.x, viewport.y+32+i*4)
+		var delay := row_indices(true).find(i)*0.045 if entering else 0.0
+		if entering:
+			var origin: Vector2 = slot.get_parent().get_global_transform_with_canvas().affine_inverse()*deal_origin()
+			slot.scale = Vector2.ONE*scale_factor*0.18
+			slot.rotation = 0.0
+			slot.position = origin-slot.pivot_offset-(card*0.5-slot.pivot_offset)*slot.scale
+			slot.modulate.a = 0.0
+		elif _fresh.erase(i):
+			slot.position = Vector2(target.x, viewport.y+32+i*4)
 			slot.scale = Vector2.ONE*scale_factor
 			slot.rotation = 0.0
 		if animate:
-			_motion.tween_property(slot, "position", target, duration)
-			_motion.tween_property(slot, "scale", Vector2.ONE*scale_factor, duration)
-			_motion.tween_property(slot, "rotation", angle, duration)
+			_motion.tween_property(slot, "position", target, duration).set_delay(delay)
+			_motion.tween_property(slot, "scale", Vector2.ONE*scale_factor, duration).set_delay(delay)
+			_motion.tween_property(slot, "rotation", angle, duration).set_delay(delay)
+			_motion.tween_property(slot, "modulate:a", 1.0, 0.16).set_delay(delay)
 			if flip and not entering and i > 0:
 				_motion.tween_property(face, "scale:x", 0.0, 0.1)
 				_motion.tween_callback(_show_face.bind(i, opened)).set_delay(0.1)
 				_motion.tween_property(face, "scale:x", 1.0, 0.12).set_delay(0.1)
 			else: _show_face(i, opened)
 		else:
+			slot.modulate.a = 1.0
 			slot.position = target
 			slot.scale = Vector2.ONE*scale_factor
 			slot.rotation = angle

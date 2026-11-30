@@ -1,4 +1,5 @@
 keys,en,zh_TW
+build.undo,Undo placement (Ctrl+Z),上一步（Ctrl＋Z）
 tower.generic.name,Tower,防禦塔
 tower.sentry.name,Sentry,哨塔
 tower.crossfire.name,Crossfire,交叉火力
@@ -14,7 +15,7 @@ construction.preset.pocket,Wide Pocket,大環繞
 card.name_format,{prefix} {tower},{prefix}{tower}
 card.unassigned,Unassigned card,未設定卡片
 troop.soldier.name,Soldier,士兵
-troop.quickfeet.name,Hound,獵犬
+troop.quickfeet.name,Knight,騎士
 troop.heavy.name,Heavy,重裝兵
 ui.pause.resume,Resume game,繼續遊戲
 ui.menu.subtitle,A bridge above the clouds,開局一座橋
@@ -379,10 +380,10 @@ After the wave ends,
 visit the shop to reinforce.","觀察防禦塔如何守住道路。
 這一波結束後，
 再到商店補強。"
-tutorial.buy_sentry,"Open the lower-right shop.
+tutorial.buy_sentry,"Click the base for the shop.
 Buy the {upgrade_tower} card.
 Use it to upgrade the matching
-tower already on the map.","點開右下角商店，
+tower already on the map.","點擊基地開啟商店，
 購買{upgrade_tower}卡。
 用它升級地圖上的同種塔。"
 tutorial.upgrade,"Place the {upgrade_tower} card
@@ -392,10 +393,10 @@ No extra roads or coins needed.","把剛買的{upgrade_tower}卡，
 放到原本的{upgrade_tower}上，
 升級至 Lv.2。
 升級不會增加道路或額外花費。"
-tutorial.reroll,"Open the shop.
+tutorial.reroll,"Click the base for the shop.
 Click its lower-right reroll card
 to refresh the offers.
-Rerolling costs gold.","點開商店，
+Rerolling costs gold.","點擊基地開啟商店，
 再點右下角的刷新牌。
 刷新商品會花費金幣。"
 tutorial.buy_new,"Buy {new_tower} from the shop.
@@ -493,7 +494,7 @@ card.info.range.around,Surrounding area,周圍範圍
 card.info.range.guns,Ahead of each gun,各砲口前方
 card.info.range.garrison,Around road garrisons,道路駐點周圍
 enemy.story.soldier,"Frontline infantry, the backbone of the advancing force.",沿道路推進的前線步兵，是敵軍隊伍的中堅。
-enemy.story.quickfeet,A lean hound that slips through gaps in the defense.,精瘦的獵犬穿過防線空隙，迅速向終點奔去。
+enemy.story.quickfeet,A light knight who rides through gaps in the defense.,輕裝騎士策馬穿過防線空隙，迅速向終點奔去。
 enemy.story.heavy,An armored warrior that advances slowly toward the goal.,沉重裝甲掩護著緩慢推進的戰士。
 enemy.story.rats,Small creatures that surge down the same road in packs.,成群奔竄的小型敵人，沿同一條道路湧向防線。
 enemy.story.rook,A shield bearer that draws fire away from nearby allies.,舉盾前行的守衛，以自身掩護周圍的隊伍。
@@ -757,7 +758,7 @@ ui.inspection.killed,Defeated,已擊殺
 ui.intelligence.title,Enemy intelligence,敵軍情報
 ui.relics.expand,Expand relics,展開遺物
 ui.relics.collapse,Collapse relics,收合遺物
-ui.shop.open,Open shop (or click the base),開啟商店（也可點擊基地）
+ui.shop.open,Click the base to open the shop,點擊基地開啟商店
 ui.shop.close,Close shop,關閉商店
 spell.shot.name,Shot,射擊
 spell.area_damage,"{damage} damage
@@ -837,3 +838,24 @@ placement.reason.base,Cannot occupy the base area.,不能占用基地範圍。
 placement.reason.outside,Choose a position within the buildable area.,請選擇可建造範圍內的位置。
 placement.reason.ground,The entire building needs supporting ground.,建築物必須完整放在地塊上。
 placement.reason.failed,Cannot place here. Try another position.,此處無法放置，請換個位置。
+
+ui.intelligence.close,Close,關閉
+ui.intelligence.previous,Previous new enemy,上一個新敵人
+ui.intelligence.next,Next new enemy,下一個新敵人
+"troop.elite_soldier.name","Elite Soldier","精銳士兵"
+"troop.elite_heavy.name","Elite Heavy","精銳重裝兵"
+"troop.large_winged.name","Great Winged Beast","大型飛翼獸"
+"troop.horn_player.name","Horn Bearer","號角手"
+"troop.rat_collector.name","Rat Collector","老鼠收藏家"
+"enemy.story.elite_soldier","Veteran infantry in blue livery. Tougher than ordinary soldiers, with the same steady advance.","穿著藍色戰袍的老練士兵，承受更多傷害，仍以相同節奏穩步推進。"
+"enemy.story.elite_heavy","A veteran in dark red plate, advancing under a reinforced shield through the strongest defenses.","穿著暗紅重甲的精銳戰士，以強化護盾迎向最密集的防線。"
+"enemy.story.large_winged","A dark, broad-winged beast. Slower than its smaller kin, but much harder to shoot down.","羽翼深沉而龐大的飛獸，速度比小型同類慢，但更難擊落。"
+"enemy.story.horn_player","The broad brass horn signals a sudden charge. Stop the bearer before the next call.","寬大的銅號角會讓隊伍突然衝鋒，趁下一聲號令響起前阻止他。"
+"enemy.story.rat_collector","A keeper carries an iron cage down the road, periodically opening it to release a pack of rats.","帶著鐵籠沿路前進的收藏家，會定時開籠，放出成群老鼠。"
+"enemy.intelligence.elite_soldier","Higher health; other combat values match the Soldier.","生命更高，其餘戰鬥數值與士兵相同。"
+"enemy.intelligence.elite_heavy","High health and shield. Slow, and favors heavy defenses.","高生命與護盾，行進緩慢，偏好火力密集的道路。"
+"enemy.intelligence.large_winged","A larger, tougher flying beast. Cannot be intercepted by soldiers.","更大型、耐打的飛行敵人，無法被士兵攔截。"
+"enemy.intelligence.horn_player","Stops to blow its horn, briefly speeding up nearby allies. This is a pulse, not an aura.","停步吹奏號角，短暫加速周圍同伴；是單次號令，並非持續光環。"
+"enemy.intelligence.rat_collector","Stops to open its cage and release rats one by one. Summoned rats award no kill gold.","停步開啟鐵籠，讓老鼠逐隻跳出。召喚鼠不提供擊殺金幣。"
+"enemy.ability.horn","Every {interval}s, stops for {windup}s to blow the horn. Other enemies within {radius} tiles gain +{bonus}% movement speed for {duration}s. Does not stack with other haste; only enemies present at the pulse are affected.","每 {interval} 秒停步吹奏 {windup} 秒，使 {radius} 格內其他敵人移速增加 {bonus}%，持續 {duration} 秒。只影響號令響起時範圍內的敵人，加速不疊加。"
+"enemy.ability.summon_rats","Every {interval}s, stops to open the cage and release {count} rats one by one. Up to {max_alive} living summons per collector and 30 total. Rats follow the remaining road and award no kill gold. Killing the keeper stops further releases; existing rats remain.","每 {interval} 秒停步開籠，依序召喚 {count} 隻鼠。每名收藏家最多同時存活 {max_alive} 隻，全場召喚鼠最多 30 隻。老鼠沿剩餘道路前進，不提供擊殺金幣；擊殺收藏家可阻止後續釋放，已出籠的鼠仍會前進。"

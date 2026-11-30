@@ -1,0 +1,28 @@
+[gd_resource type="Resource" script_class="Troop" format=3]
+
+[ext_resource type="Script" uid="uid://dgcrivy0014vd" path="res://scripts/enemies/troops/troop.gd" id="1"]
+[ext_resource type="PackedScene" path="res://assets/models/enemies/elite/large_winged.tscn" id="2"]
+[ext_resource type="PackedScene" path="res://assets/models/enemies/elite/large_winged_detail.tscn" id="detail"]
+[ext_resource type="Texture2D" uid="uid://dbhjpym3xc7q2" path="res://assets/sprites/enemies/winged.png" id="3"]
+
+[resource]
+script = ExtResource("1")
+flight_height = 1.2
+ability_text = "沿道路上方飛行，無法被兵營攔截。普通迫擊砲無法攻擊；空中打擊可解鎖防空。"
+ability_text_en = "Flies above roads; cannot be intercepted. Mortars need Air Strike to target or damage it. Other shooting towers can attack it."
+tags = Array[StringName]([&"flying"])
+troop_name = "large_winged"
+name_key = "troop.large_winged.name"
+sort_order = 32
+icon = ExtResource("3")
+accent_color = Color(0.3, 0.42, 0.47, 1)
+debug_color = Color(0.3, 0.42, 0.47, 1)
+max_health = 180.0
+speed_multiplier = 1.0
+score_threshold = 0.5
+route_selection = 0
+search_budget = 4
+model = ExtResource("2")
+detail_model = ExtResource("detail")
+body_size = "large"
+model_scale = Vector3(1.4, 1.4, 1.4)

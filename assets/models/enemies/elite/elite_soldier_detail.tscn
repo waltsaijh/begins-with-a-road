@@ -1,0 +1,11 @@
+[gd_scene format=3]
+
+[ext_resource type="Material" path="res://assets/materials/solid_color.tres" id="1_r4vpg"]
+[ext_resource type="ArrayMesh" path="res://assets/models/enemies/elite/elite_soldier_detail_detail.res" id="2_e6nkb"]
+
+[node name="EliteSoldierDetail" type="Node3D" unique_id=1877633488]
+
+[node name="Detail" type="MeshInstance3D" parent="." unique_id=1072221657]
+transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 0, 0, 0)
+material_override = ExtResource("1_r4vpg")
+mesh = ExtResource("2_e6nkb")

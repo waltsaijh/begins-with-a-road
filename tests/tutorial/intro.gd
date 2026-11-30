@@ -39,6 +39,13 @@ func click(control: Control) -> void:
 	mouse(point,MOUSE_BUTTON_LEFT,true)
 	mouse(point,MOUSE_BUTTON_LEFT,false)
 	await frames()
+func click_base() -> void:
+	var camera: Camera3D = session.get_node("Camera3D")
+	var point := camera.unproject_position(session.get_node("Goal").global_position+Vector3.UP*1.4)
+	motion(point,Vector2.ZERO,0)
+	mouse(point,MOUSE_BUTTON_LEFT,true)
+	mouse(point,MOUSE_BUTTON_LEFT,false)
+	await frames()
 func place_input(card: BuildCard, cell: Vector3i, turns: int) -> Node3D:
 	var cards: Node = session.get_node("CardPlacement")
 	cards.select_card(-1)
@@ -141,7 +148,9 @@ func verify() -> void:
 	check(await place_input(data.starting_cards[1],data.guided_cells[1],data.guided_turns[1]) != null and director.stage == director.Stage.FREE,"Rotated hologram accepts exactly 90 degrees")
 	check(cards.placement.map.get_cell_item(Vector3i(4,0,2)) > 0 and cards.towers.occupied.has(Vector2i(6,1)),"Second tower adds the rotated bypass")
 	while session.get_node("PortalMap").computing: await frames(1)
-	check(cards.towers.validate_card(data.starting_cards[2],Vector3i(9,0,4),0).is_empty() and cards.towers.validate_card(data.starting_cards[2],Vector3i(10,0,4),0).is_empty(),"Third placement has multiple legal choices")
+	# (10,4) would reach into the castle's 3x3 around the goal, so the second legal choice is (8,4).
+	check(cards.towers.validate_card(data.starting_cards[2],Vector3i(9,0,4),0).is_empty() and cards.towers.validate_card(data.starting_cards[2],Vector3i(8,0,4),0).is_empty(),"Third placement has multiple legal choices")
+	check(cards.towers.validate_card(data.starting_cards[2],Vector3i(10,0,4),0) == "城堡範圍內不能建造","Castle cells around the goal reject placement")
 	check(await place_input(data.starting_cards[2],Vector3i(9,0,4),0) != null and director.stage == director.Stage.START,"Free placement enables the real next-wave control")
 	while session.get_node("PortalMap").computing: await frames(1)
 	await snapshot("02_built")
@@ -158,12 +167,12 @@ func verify() -> void:
 	check(director.stage == director.Stage.BUY_SENTRY and shop.available and shop.offers[0].tower == data.upgrade_card.tower and not session.choosing_relic,"Wave reward guarantees Sentry before any end-of-ACT relic choice")
 	check(not shop.view.opened,"Step four must let the player open the shop")
 	await frames()
-	check(director.focus.target == shop.view.entry,"The closed shop must receive the focus frame")
+	check(director.focus.target == session.get_node("Goal"),"The base receives the shop tutorial focus frame")
 	var expanded_width: float = director.focus._rect.size.x
 	await get_tree().create_timer(0.6,true,false,true).timeout
 	check(director.focus._rect.size.x < expanded_width and director.focus._alpha > 0.95 and director.focus.mouse_filter == Control.MOUSE_FILTER_IGNORE,"The focus frame must contract without intercepting clicks")
 	await snapshot("03_open_shop_focus")
-	await click(shop.view.entry)
+	await click_base()
 	shop.view.finish_animation()
 	await frames()
 	check(shop.view.opened and director.focus.target == shop.view.slots[1].get_node("Face/Card"),"Opening the shop moves the focus frame to the required purchase")
@@ -183,7 +192,7 @@ func verify() -> void:
 	check(director.stage == director.Stage.REROLL and cards.placement.map.get_used_cells() == cells and session.get_node("PortalMap").revision == revision,"Upgrade keeps roads and navigation unchanged")
 	coins = shop.coins
 	check(not shop.view.opened,"The reroll lesson must also let the player open the shop")
-	await click(shop.view.entry)
+	await click_base()
 	shop.view.finish_animation()
 	await click(shop.view.slots[0].get_node("Face/Back"))
 	check(shop.coins == coins-shop.reroll_price and director.stage == director.Stage.BUY_NEW,"Player reroll charges the normal fee and advances")
