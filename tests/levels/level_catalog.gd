@@ -105,7 +105,7 @@ func verify():
 	check(not catalog.by_id.frontier.unlocked and not catalog.by_id.bridge.unlocked,"Legacy completions bypassed the tutorial prerequisite")
 	catalog.refresh({"tutorial":true})
 	check(catalog.by_id.frontier.unlocked and not catalog.by_id.bridge.unlocked,"Tutorial completion unlocks the next level while keeping later prerequisites")
-	catalog.refresh({"tutorial":true,"frontier":true})
+	catalog.refresh({"tutorial":true,"frontier":true,"highroad":true})
 	check(catalog.by_id.bridge.unlocked,"Later level did not unlock after all prerequisites")
 	if catalog.by_id.has("bridge") and catalog.by_id.bridge.requirements.has("frontier"):
 		check(ids(catalog).find("frontier")<ids(catalog).find("bridge"),"Formal Bridge appeared before its Frontier prerequisite")

@@ -4,6 +4,9 @@ extends Button
 @export var checkbox := false
 @export_range(0.05, 0.5, 0.01) var focus_seconds := 0.2
 @export_range(0.0, 10.0, 1.0) var underline_inset := 5.0
+## Hover turns the text black. The main menu and map selection turn this off so
+## their text keeps one colour (and its day/night tint) under the cursor.
+var hover_darkens := true
 var underline := 0.0
 var _last_usec := 0
 
@@ -26,6 +29,9 @@ func _reserve_text_width() -> void:
 	queue_redraw()
 
 func _update_hover() -> void:
+	if not hover_darkens:
+		queue_redraw()
+		return
 	if is_hovered() and not disabled:
 		add_theme_color_override("font_focus_color", Color.BLACK)
 	else:

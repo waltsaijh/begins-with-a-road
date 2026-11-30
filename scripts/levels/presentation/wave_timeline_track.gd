@@ -51,6 +51,8 @@ func refresh(timeline: WaveTimeline) -> void:
 		var caption: Label = marker.get_node("Caption")
 		caption.text = timeline.event_caption(event)
 		caption.add_theme_color_override("font_color",timeline.muted_color)
+		caption.add_theme_color_override("font_outline_color",timeline.outline_color)
+		caption.add_theme_constant_override("outline_size",HudTextPalette.OUTLINE_SIZE if timeline.outline_color.a > 0.0 else 0)
 		if timeline.act_font != null: caption.add_theme_font_override("font",timeline.act_font)
 	var boundaries := timeline.act_boundaries()
 	while _act_dividers.size() > boundaries.size(): _act_dividers.pop_back().free()
