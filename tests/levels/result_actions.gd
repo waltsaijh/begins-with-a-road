@@ -45,18 +45,18 @@ func verify() -> void:
 
 	scene = await play("frontier")
 	scene._end_run(true)
-	check(scene.run_status.next_map != null and scene.run_status.next_map.id == "bridge", "Frontier's win leads to bridge")
+	check(scene.run_status.next_map != null and scene.run_status.next_map.id == "highroad", "Frontier's win leads to highroad")
 	scene.run_status.next_level()
 	var transition: Node = root.get_node("ScreenTransition")
 	for frame in 600:
 		await process_frame
 		if not transition.active: break
-	check(current_scene != scene and current_scene.level.progress_id() == "bridge" and not current_scene.finished, "Next level did not open bridge")
+	check(current_scene != scene and current_scene.level.progress_id() == "highroad" and not current_scene.finished, "Next level did not open highroad")
 	check(not paused and Engine.time_scale == 1.0, "Next level left the game paused or sped up")
 
 	current_scene._end_run(true)
 	column = current_scene.run_status.column
-	check(not column.get_node("NextLevel").visible and column.get_node("Home").visible, "The last level only offers the main menu")
+	check(column.get_node("NextLevel").visible and current_scene.run_status.next_map != null and current_scene.run_status.next_map.id == "bridge", "Highroad's win leads to bridge")
 	current_scene.run_status.return_home()
 	for frame in 600:
 		await process_frame

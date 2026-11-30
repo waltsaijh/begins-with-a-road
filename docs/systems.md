@@ -665,7 +665,7 @@ Web 匯出引用 `assets/web/shell.html`，白底只顯示內嵌 Godot／團隊 
 
 ### 時段光源與雲色（早上／中午／黃昏／夜晚）
 
-LevelDefinition 的 Presentation 群組有 `time_of_day`，可引用 `assets/data/rendering/time_of_day/` 的 morning／noon／dusk／night（TimeOfDayPreset）。整局固定、立即套用，沒有漸變；空白維持 `main.tscn` 的 Sun 原設定，noon.tres 與原設定相同。LevelSession 在 `_enter_tree` 載入地形後呼叫 `TimeOfDayPreset.claim()`，一次套用三組設定：
+LevelDefinition 的 Presentation 群組有 `time_of_day`，可引用 `assets/data/rendering/time_of_day/` 的 morning／noon／dusk／night（TimeOfDayPreset）。整局固定、立即套用，沒有漸變；空白維持 `main.tscn` 的 Sun 原設定，dawn.tres（清晨，原本的中午）與原設定相同。noon.tres 是晴天：雲隙天藍，並以 `sun_glow`（shader global，`assets/shaders/cloud_sun.gdshaderinc`）在雲海與選單雲層的右上角畫出太陽圓盤、暖色光暈與緩慢旋轉的光芒；只是全域參數，不增加材質變體。LevelSession 在 `_enter_tree` 載入地形後呼叫 `TimeOfDayPreset.claim()`，一次套用三組設定：
 
 - **方向光**：關卡 `Sun` 的顏色、強度與 rotation_degrees（X 為仰角，越負越高；Y 為方位）。陰影開關、透明度、模糊與模式保持場景設定，不增加 shader 變體，光源 key 不變。色塊式明暗依實際光向量量化，換方向會讓明暗分界跟著移動。
 - **環境**：複製一份 Environment 後改背景色、環境光顏色與強度，不改寫 Boot 共用的 `level_environment.tres`。DisplayWarmup 的 context key 改用 `environment_key()`，忽略這三個只影響 uniform 的欄位，所以換時段的關卡沿用 Boot 預熱，不重複準備。
@@ -676,13 +676,14 @@ LevelDefinition 的 Presentation 群組有 `time_of_day`，可引用 `assets/dat
 | 時段 | 光色 | 強度 | rotation_degrees | 環境光（強度） | cloud_low → cloud_high |
 | --- | --- | --- | --- | --- | --- |
 | morning | (1, 0.86, 0.72) 杏色 | 0.55 | (-40, 60, 0) 偏低、東側 | (0.68, 0.7, 0.82)（0.25） | (0.74, 0.76, 0.88) 淡藍 → (1, 0.9, 0.8) 杏色 |
-| noon | (1, 0.941, 0.847) 原設定 | 0.6 | (-55, -25, 0) | 原設定（0.23） | 原預設 (0.79, 0.84, 0.88) → (0.995, 0.997, 1) |
+| dawn | (1, 0.941, 0.847) 原設定 | 0.6 | (-55, -25, 0) | 原設定（0.23） | 原預設 (0.79, 0.84, 0.88) → (0.995, 0.997, 1) |
+| noon | (1, 0.96, 0.88) | 0.6 | (-60, -30, 0) | (0.6, 0.72, 0.86)（0.23） | 天藍 (0.54, 0.75, 0.94) → 純白；`sun_glow` 1 |
 | dusk | (1, 0.55, 0.32) 橙紅 | 0.5 | (-40, -120, 0) 偏低、西側 | (0.78, 0.52, 0.42)（0.28） | (0.86, 0.46, 0.34) → (1, 0.78, 0.56) 橙紅 |
 | night | (0.6, 0.7, 1) 冷藍月光 | 0.25 | (-45, 150, 0) | (0.32, 0.4, 0.62)（0.4） | (0.16, 0.2, 0.32) → (0.38, 0.44, 0.6) 深藍 |
 
-背景色在 noon 為原 (0.9, 0.925, 0.94)，其餘接近各自的雲色。dusk 依使用者要求以橙紅為主，不帶紫色；morning 依使用者要求為杏色帶一點藍：雲頂杏色、雲隙淡藍。noon 的雲色、背景與環境光須等於 project 預設與 `level_environment.tres`（回歸檢查）。頂列 HUD 是透明的，不加任何底色或漸層。夜晚雲色太暗時，預設的 `hud_light_text`（目前只有 night 為 true）讓 LevelSession 在建立 HUD 後呼叫 `HudTextPalette.apply_light()`（`scripts/levels/presentation/hud_text_palette.gd`），只對既有控制項加顏色覆寫：時間軸以 `WaveTimeline.set_palette()` 改 ACT 名稱／波次標籤／軌道為淡色，目前波次為淡色實心點、其他波次改深色填心成為空心環；金幣數字、防線數字、倍速／暫停圖示、Boss 標籤、遺物疊加數量（RelicChoice.count_color）與新敵人通知文字都改成淡色。`integrity.svg` 本身以 #527b7d 描邊，Button 的圖示顏色是相乘，所以防線圖示使用大於 1 的倍率換算回同一淡色。暫停選單、手牌、商店、對話框與結算都有自己的底板，維持原配色。
+背景色在 noon 為原 (0.9, 0.925, 0.94)，其餘接近各自的雲色。dusk 依使用者要求以橙紅為主，不帶紫色；morning 依使用者要求為杏色帶一點藍：雲頂杏色、雲隙淡藍。dawn 的雲色、背景與環境光須等於 project 預設與 `level_environment.tres`（回歸檢查）。頂列 HUD 是透明的，不加任何底色或漸層。夜晚雲色太暗時，預設的 `hud_light_text`（目前只有 night 為 true）讓 LevelSession 在建立 HUD 後呼叫 `HudTextPalette.apply_light()`（`scripts/levels/presentation/hud_text_palette.gd`），只對既有控制項加顏色覆寫：時間軸以 `WaveTimeline.set_palette()` 改 ACT 名稱／波次標籤／軌道為淡色，目前波次為淡色實心點、其他波次改深色填心成為空心環；金幣數字、防線數字、倍速／暫停圖示、Boss 標籤、遺物疊加數量（RelicChoice.count_color）與新敵人通知文字都改成淡色。`integrity.svg` 本身以 #527b7d 描邊，Button 的圖示顏色是相乘，所以防線圖示使用大於 1 的倍率換算回同一淡色。暫停選單、手牌、商店、對話框與結算都有自己的底板，維持原配色。
 
-色塊式明暗以 NdotL>0.6 為全亮，平地 NdotL＝sin(仰角)，所以仰角低於約 37° 時地面只到中階、整體偏暗；dusk 原為 -18° 偏暗，依使用者要求提高到 -40°；morning 也同樣由 -25° 提高到 -40°。正式關卡指定為：tutorial 早上、frontier 黃昏、bridge 夜晚。bridge 的地形目前有「Endpoints/Start2 必須放在道路地塊上」設定錯誤、無法載入，時段要等地形修好才會生效。回歸：`godot --path . --script res://tests/levels/time_of_day.gd`（實際渲染；`--headless` 只驗資料），驗證四份預設的光源／環境／雲色、陰影設定與共用 Environment 不變、預熱 key 不變、離場還原雲色、新舊關卡交疊時不誤還原、中午等於原設定與未設定時的畫面，頂列沒有底色、只有 hud_light_text 的時段改用淡色文字與圖示、其他時段維持原深色字，以及四時段兩兩畫面不同；截圖在 `.godot/test-results/levels/time_of_day/`。
+色塊式明暗以 NdotL>0.6 為全亮，平地 NdotL＝sin(仰角)，所以仰角低於約 37° 時地面只到中階、整體偏暗；dusk 原為 -18° 偏暗，依使用者要求提高到 -40°；morning 也同樣由 -25° 提高到 -40°。正式關卡指定為：tutorial 清晨、frontier 早上、highroad 中午（第三關）、bridge 黃昏（第四關，前置加上 highroad）、lantern_pass 夜晚。主選單封面循環一整天：dawn → morning → noon（有太陽）→ dusk → night，再回到 dawn。bridge 的地形目前有「Endpoints/Start2 必須放在道路地塊上」設定錯誤、無法載入，時段要等地形修好才會生效。回歸：`godot --path . --script res://tests/levels/time_of_day.gd`（實際渲染；`--headless` 只驗資料），驗證四份預設的光源／環境／雲色、陰影設定與共用 Environment 不變、預熱 key 不變、離場還原雲色、新舊關卡交疊時不誤還原、中午等於原設定與未設定時的畫面，頂列沒有底色、只有 hud_light_text 的時段改用淡色文字與圖示、其他時段維持原深色字，以及四時段兩兩畫面不同；截圖在 `.godot/test-results/levels/time_of_day/`。
 
 ### 色塊式明暗（Cel shading）
 

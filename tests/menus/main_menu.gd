@@ -67,7 +67,7 @@ func verify() -> void:
 	root.push_input(hover, true)
 	await create_timer(0.25).timeout
 	await frames(2)
-	check(menu.start_button.scale.is_equal_approx(Vector2.ONE) and menu.start_button.get_theme_font("font") == load("res://assets/fonts/NotoSansTC-Light.ttf") and menu.start_button.get_theme_color("font_hover_color") == Color.BLACK and menu.start_button.get_theme_color("font_focus_color") == Color.BLACK, "Start menu hover must turn black without changing scale or font weight")
+	check(menu.start_button.scale.is_equal_approx(Vector2.ONE) and menu.start_button.get_theme_font("font") == load("res://assets/fonts/NotoSansTC-Light.ttf") and menu.start_button.get_theme_color("font_hover_color") == menu.start_button.get_theme_color("font_color") and menu.start_button.get_theme_color("font_focus_color") == menu.start_button.get_theme_color("font_color"), "Start menu hover keeps its colour without changing scale or font weight")
 	await RenderingServer.frame_post_draw
 	root.get_texture().get_image().save_png(Artifacts.path("menus/main_menu.png"))
 	for extent in [Vector2i(1000, 750), Vector2i(1600, 900)]:
