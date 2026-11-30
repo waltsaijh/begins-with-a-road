@@ -133,10 +133,23 @@ static func _assigned_origins(definition: WaveDefinition, additional_starts: Pac
 	for group in definition.groups:
 		var key := "%d:%d" % [group.troop.get_instance_id(),group.start_index]+(":fixed" if group.fixed_start else "")
 		var origins := origins_for(group,additional_starts)
+		# The authored entrance weighs 1; entrances the player added weigh added_start_weight.
+		var weights := PackedFloat32Array()
+		var weight_total := 0.0
+		for o in origins.size():
+			var w := 1.0 if o == 0 else definition.added_start_weight
+			weights.append(w)
+			weight_total += w
 		var assigned := PackedInt32Array()
 		for first in range(0, group.enemy_count, group.troop.cohort_size):
 			var fraction := (int(source_used[key])+0.5)/int(source_totals[key])
-			var origin := origins[mini(origins.size()-1,floori(fraction*origins.size()))]
+			var origin := origins[origins.size()-1]
+			var reach := fraction*weight_total
+			for o in origins.size():
+				reach -= weights[o]
+				if reach < 0.0:
+					origin = origins[o]
+					break
 			for i in mini(group.troop.cohort_size,group.enemy_count-first): assigned.append(origin)
 			source_used[key] += 1
 		assignments.append(assigned)

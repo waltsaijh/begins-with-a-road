@@ -4,6 +4,8 @@ signal map_changed(definition: MenuMapDefinition)
 signal launch_requested(definition: MenuMapDefinition, run_options: Dictionary)
 signal back_requested
 enum Step { MAP, OPTIONS }
+## Level ids that show the "still under construction" notice and refuse Next.
+@export var under_construction := PackedStringArray()
 var maps: Array[MenuMapDefinition] = []
 var selected := 0
 var current_step := Step.MAP
@@ -69,7 +71,7 @@ func select_map(step: int) -> void:
 
 func advance() -> void:
 	if maps.is_empty() or start_button.disabled: return
-	if maps[selected].id == "bridge":
+	if under_construction.has(maps[selected].id):
 		_shake_unfinished()
 		return
 	if current_step == Step.MAP:
@@ -128,7 +130,7 @@ func refresh() -> void:
 
 func _refresh() -> void:
 	_reset_unfinished()
-	$Footer/Column/Details/Construction.visible = not maps.is_empty() and maps[selected].id == "bridge" and current_step == Step.MAP
+	$Footer/Column/Details/Construction.visible = not maps.is_empty() and under_construction.has(maps[selected].id) and current_step == Step.MAP
 	_refresh_construction_hint()
 	previous_button.disabled = current_step != Step.MAP or maps.size() < 2
 	next_button.disabled = current_step != Step.MAP or maps.size() < 2

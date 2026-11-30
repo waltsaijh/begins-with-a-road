@@ -177,8 +177,12 @@ func _execute(index: int,target: DefenseTower = null) -> bool:
 	return true
 
 func _give_cards(id: String,count: int) -> void:
+	give_cards(load("res://assets/data/events/cards/%s.tres" % id), count)
+
+## Adds `count` copies of a special card to the hand as one batch (events, expansion rewards).
+func give_cards(definition: SpecialCardDefinition,count: int) -> void:
 	_next_batch += 1
-	var definition: SpecialCardDefinition = load("res://assets/data/events/cards/%s.tres" % id)
+	var id := String(definition.id)
 	batches[_next_batch] = {"id":id,"remaining":count,"damage_bonus":definition.damage_bonus,"wave_gold":definition.wave_gold,"incomplete_multiplier":definition.incomplete_damage_multiplier}
 	for i in count:
 		var card := BuildCard.new()

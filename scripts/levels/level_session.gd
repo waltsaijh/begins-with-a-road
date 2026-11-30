@@ -148,7 +148,7 @@ func _ready() -> void:
 	enemy_intelligence.setup(self)
 	timeline = get_node("LevelHUD/Header/WaveTimeline")
 	timeline.configure(level)
-	if level.time_of_day != null and level.time_of_day.hud_light_text: HudTextPalette.apply_light(self)
+	if level.time_of_day != null and level.time_of_day.hud_light_text: _apply_light_hud()
 	var shop: Node = get_node("CardPlacement/Shop")
 	_balance = get_node("LevelHUD/Header/Balance/Amount")
 	shop.balance_changed.connect(_on_balance_changed)
@@ -340,6 +340,7 @@ func _finish_wave_transition() -> void:
 	_settling_wave = false
 	set_process(false)
 	current_wave += 1
+	_shift_sky_for_next_act()
 	if tutorial != null and tutorial.after_wave():
 		get_node("CardPlacement").set_entry_selection(false)
 		_prepare_wave()
@@ -413,6 +414,23 @@ func refresh_event_wave() -> void:
 	_wave.apply_definition(definition)
 	get_node("CardPlacement/Shop").wave_reward = definition.reward
 
+## An ACT with its own time_of_day takes over the sky once the previous ACT is
+## cleared, so the relic choice and the next preparation already sit under it.
+func _shift_sky_for_next_act() -> void:
+	var count := 0
+	for act in level.acts:
+		if count == current_wave and count > 0:
+			if act.time_of_day != null:
+				TimeOfDayPreset.blend_to(self, act.time_of_day, get_node_or_null("Sun") as DirectionalLight3D, get_node_or_null("WorldEnvironment") as WorldEnvironment)
+				if act.time_of_day.hud_light_text and not _light_hud: _apply_light_hud()
+			return
+		count += act.waves.size()
+
+var _light_hud := false
+func _apply_light_hud() -> void:
+	_light_hud = true
+	HudTextPalette.apply_light(self)
+
 func _is_act_boundary(index: int) -> bool:
 	var count := 0
 	for act in level.acts:
@@ -433,6 +451,11 @@ func _on_start_added(index: int) -> void:
 	if index >= 0:
 		_wave.additional_start_indices.append(index)
 		_wave.routes_changed.emit()
+		if special_events != null:
+			var counts := {}
+			for card in level.expansion_cards:
+				if card != null: counts[card] = int(counts.get(card, 0))+1
+			for card: SpecialCardDefinition in counts: special_events.give_cards(card, counts[card])
 	choosing_start = false
 	timeline.set_expansion_active(false)
 	_continue_after_expansion()
