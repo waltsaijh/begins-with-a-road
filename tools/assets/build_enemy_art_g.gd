@@ -1,10 +1,11 @@
 extends SceneTree
 ## Art Slice G enemies: wraps the Blender exports in assets/models/enemies/art_g/<troop>.glb
 ## into lightweight scenes driven by miniature_enemy.gd (legs swing on their hip pivots).
-## Run: godot --headless --path . --script res://tools/assets/build_enemy_art_g.gd [-- --use]
+## Run: godot --headless --path . --script res://tools/assets/build_enemy_art_g.gd [-- --use] [--only=ravager]
+##   ravager.glb comes from tools/assets/blender/art_slice_g/ravager.py (the others from Blender).
 ##   --use  also points assets/data/troops/<troop>.tres at the new scenes (GPU model cleared).
 const DIR := "res://assets/models/enemies/art_g/"
-const TROOPS := ["soldier", "heavy", "quickfeet", "rook", "bloodmage", "scout", "bomber", "rats", "winged"]
+const TROOPS := ["soldier", "heavy", "quickfeet", "rook", "bloodmage", "scout", "bomber", "rats", "winged", "ravager"]
 const Miniature := preload("res://scripts/enemies/rendering/miniature_enemy.gd")
 ## Per-troop motion (see miniature_enemy.gd). "arms" = counter-swing radians per arm.
 const MOTION := {
@@ -16,6 +17,7 @@ const MOTION := {
 	"bloodmage": {"style": "glide", "rate": 6.0, "bob": 0.045, "sway": 0.05, "lean": 0.04, "arms": {"Arm-1": 0.15}},
 	"quickfeet": {"style": "gallop", "rate": 15.0, "bob": 0.05, "sway": 0.02, "lean": 0.03, "pitch": 0.06, "swing": 0.55, "lift": 0.05, "wag": 0.3},
 	"rats": {"style": "gallop", "rate": 20.0, "bob": 0.012, "sway": 0.03, "lean": 0.0, "pitch": 0.03, "swing": 0.5, "lift": 0.015, "wag": 0.25},
+	"ravager": {"style": "gallop", "rate": 5.0, "bob": 0.035, "sway": 0.02, "lean": 0.0, "pitch": 0.02, "swing": 0.3, "lift": 0.06, "wag": 0.35},
 	"winged": {"style": "fly", "rate": 9.0, "bob": 0.06, "sway": 0.04, "pitch": 0.04, "flap": 0.55, "wag": 0.3},
 }
 
@@ -30,16 +32,65 @@ static func gait_for(node_name: String) -> int:
 	if node_name.begins_with("Leg1"): return 1
 	return 0
 
+## The enemies' dusty, low-contrast grade (formerly the enemy_muted shader),
+## baked into vertex colours so the meshes draw with the shared solid_color
+## material and add no shader program of their own.
+const SATURATION := 0.45
+const CONTRAST := 0.6
+const BRIGHTEN := 0.13
+const TINT := Vector3(0.96, 0.98, 1.02)
+const SolidColor := preload("res://assets/materials/solid_color.tres")
+
+static func graded_color(color: Color) -> Color:
+	var p := Vector3(pow(maxf(color.r, 0.0), 1.0/2.2), pow(maxf(color.g, 0.0), 1.0/2.2), pow(maxf(color.b, 0.0), 1.0/2.2))
+	var luma := p.dot(Vector3(0.299, 0.587, 0.114))
+	p = Vector3(luma, luma, luma).lerp(p, SATURATION)
+	p = Vector3(0.5, 0.5, 0.5).lerp(p, CONTRAST)+Vector3.ONE*BRIGHTEN
+	p *= TINT
+	p = p.clamp(Vector3.ZERO, Vector3.ONE)
+	return Color(pow(p.x, 2.2), pow(p.y, 2.2), pow(p.z, 2.2), color.a)
+
+## solid_color reads roughness / specular from CUSTOM1.xy; the old grade shader
+## drew enemies matte (roughness 0.9, no specular).
+const SURFACE := Vector2(0.9, 0.0)
+
+## A copy of the mesh with every surface's COLOR graded (white when missing).
+static func graded(mesh: Mesh) -> ArrayMesh:
+	return with_surface(mesh, true)
+
+## Copy with CUSTOM1 = SURFACE; `grade` also bakes the colour grade.
+static func with_surface(mesh: Mesh, grade: bool) -> ArrayMesh:
+	var result := ArrayMesh.new()
+	for surface in mesh.get_surface_count():
+		var arrays := mesh.surface_get_arrays(surface)
+		var vertices: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+		if grade:
+			var colors := PackedColorArray()
+			colors.resize(vertices.size())
+			var source = arrays[Mesh.ARRAY_COLOR]
+			for i in vertices.size(): colors[i] = graded_color(source[i] if source != null and i < source.size() else Color.WHITE)
+			arrays[Mesh.ARRAY_COLOR] = colors
+		var custom := PackedFloat32Array()
+		custom.resize(vertices.size()*4)
+		for i in vertices.size():
+			custom[i*4] = SURFACE.x
+			custom[i*4+1] = SURFACE.y
+		arrays[Mesh.ARRAY_CUSTOM1] = custom
+		result.add_surface_from_arrays(mesh.surface_get_primitive_type(surface), arrays, [], {}, Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM1_SHIFT)
+		result.surface_set_material(surface, SolidColor)
+	return result
+
 static func root_name(troop: String) -> String: return troop.capitalize().replace(" ", "")
 
 func build() -> void:
-	# Shared muted grade (assets/shaders/enemy_muted.gdshader) keeps enemies in the towers' dusty palette.
-	var material := ShaderMaterial.new()
-	material.shader = load("res://assets/shaders/enemy_muted.gdshader")
-	assert(ResourceSaver.save(material, DIR+"art_g_material.tres") == OK)
-	var shared: Material = load(DIR+"art_g_material.tres")
+	# The muted grade is baked into vertex colours; all parts share solid_color.
+	var shared: Material = SolidColor
 	var report := {}
+	var only := ""
+	for arg in OS.get_cmdline_user_args():
+		if arg.begins_with("--only="): only = arg.trim_prefix("--only=")
 	for troop: String in TROOPS:
+		if not only.is_empty() and troop != only: continue
 		var source: PackedScene = load(DIR+troop+".glb")
 		assert(source != null, "Missing "+troop+".glb")
 		var imported := source.instantiate()
@@ -63,7 +114,7 @@ func build() -> void:
 			part.name = title
 			part.transform = imported.global_transform.affine_inverse()*mesh.global_transform if mesh.is_inside_tree() else mesh.transform
 			var path := DIR+"%s_%s.res" % [troop, title.to_lower().replace("-", "m")]
-			assert(ResourceSaver.save(mesh.mesh, path) == OK)
+			assert(ResourceSaver.save(graded(mesh.mesh), path) == OK)
 			part.mesh = load(path)
 			part.material_override = shared
 			var gait := gait_for(title)
@@ -94,7 +145,7 @@ func build() -> void:
 		root.free()
 		report[troop] = {"parts": parts, "height": snappedf(height, 0.01)}
 		# High-detail catalog version (single mesh, no decimation).
-		var detail_source: PackedScene = load(DIR+troop+"_detail.glb")
+		var detail_source: PackedScene = load(DIR+troop+"_detail.glb") if ResourceLoader.exists(DIR+troop+"_detail.glb") else null
 		if detail_source != null:
 			var detail_imported := detail_source.instantiate()
 			var detail_root := Node3D.new()
@@ -104,7 +155,7 @@ func build() -> void:
 				part.name = "Detail"
 				part.transform = Transform3D(Basis(Vector3.UP, PI), Vector3.ZERO)*mesh.transform  # catalog camera sits on +Z: face it
 				var mesh_path := DIR+troop+"_detail.res"
-				assert(ResourceSaver.save(mesh.mesh, mesh_path, ResourceSaver.FLAG_COMPRESS) == OK)
+				assert(ResourceSaver.save(graded(mesh.mesh), mesh_path, ResourceSaver.FLAG_COMPRESS) == OK)
 				part.mesh = load(mesh_path)
 				part.material_override = shared
 				detail_root.add_child(part)
@@ -116,6 +167,7 @@ func build() -> void:
 			detail_root.free()
 	if "--use" in OS.get_cmdline_user_args():
 		for troop: String in TROOPS:
+			if not only.is_empty() and troop != only: continue
 			var path := "res://assets/data/troops/%s.tres" % troop
 			var text := FileAccess.get_file_as_string(path)
 			var lines := text.split("\n")

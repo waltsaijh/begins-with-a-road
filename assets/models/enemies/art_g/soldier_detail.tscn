@@ -1,6 +1,6 @@
 [gd_scene format=3]
 
-[ext_resource type="Material" path="res://assets/models/enemies/art_g/art_g_material.tres" id="1_mhr8w"]
+[ext_resource type="Material" path="res://assets/materials/solid_color.tres" id="1_mhr8w"]
 [ext_resource type="ArrayMesh" path="res://assets/models/enemies/art_g/soldier_detail.res" id="2_lxmqj"]
 
 [node name="SoldierDetail" type="Node3D" unique_id=1877633488]

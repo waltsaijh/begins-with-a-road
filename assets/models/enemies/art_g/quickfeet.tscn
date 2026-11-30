@@ -1,7 +1,7 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://scripts/enemies/rendering/miniature_enemy.gd" id="1_lvrgd"]
-[ext_resource type="Material" path="res://assets/models/enemies/art_g/art_g_material.tres" id="2_r7dev"]
+[ext_resource type="Material" path="res://assets/materials/solid_color.tres" id="2_r7dev"]
 [ext_resource type="ArrayMesh" path="res://assets/models/enemies/art_g/quickfeet_body.res" id="3_fcx42"]
 [ext_resource type="ArrayMesh" path="res://assets/models/enemies/art_g/quickfeet_cape.res" id="4_0ro43"]
 [ext_resource type="ArrayMesh" path="res://assets/models/enemies/art_g/quickfeet_tail.res" id="5_bilni"]

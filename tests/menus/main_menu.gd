@@ -58,8 +58,9 @@ func verify() -> void:
 	check(not paused and Engine.time_scale == 1.0 and menu.home.visible, "Menu inherited gameplay pause state")
 	check(not menu.map_previews.visible and menu.get_node_or_null("PortalMap") == null and menu.get_node_or_null("EnemyWave") == null, "Menu booted gameplay systems or exposed the map preview")
 	var bridge := menu.get_node("Stage/Bridge")
-	var tiles := bridge.get_node_or_null("Tiles") as GridMap
-	check(tiles != null and tiles.get_used_cells().size() == 58 and tiles.mesh_library.resource_path == "res://assets/models/menu/menu_bridge_library.res", "Scenic bridge is not the scene-saved 58-cell road-surface GridMap")
+	# The scenic backdrop is the sky-island diorama (scripts/menus/menu_diorama.gd): road-surface
+	# tiles from the camp to the castle, built at runtime with the in-game road surface.
+	check(bridge.get_script() == load("res://scripts/menus/menu_diorama.gd") and bridge.path.size() > 10 and bridge._tiles.size() >= bridge.path.size() and bridge.get_node_or_null("Start/Visual") != null and bridge.get_node_or_null("Goal/Visual") != null, "Scenic backdrop is not the road-surface sky island with its camp and castle")
 	check(menu.start_button.get_parent().get_child_count() == 4, "Start menu lacks its four explicit actions")
 	var hover := InputEventMouseMotion.new()
 	hover.position = menu.start_button.get_global_transform_with_canvas()*(menu.start_button.size*0.5)
@@ -76,8 +77,8 @@ func verify() -> void:
 		for button in [menu.start_button, menu.settings_button, menu.exit_button]:
 			check(available.encloses(button.get_global_rect()), "Menu action is clipped at %s" % extent)
 		var camera: Camera3D = menu.get_node("Stage/Camera3D")
-		var entrance: Node3D = bridge.get_node("Entrance")
-		check(not camera.is_position_behind(entrance.global_position) and available.has_point(camera.unproject_position(entrance.global_position)), "Menu's bridge entrance is outside the camera")
+		var entrance: Node3D = bridge.get_node("Start")
+		check(not camera.is_position_behind(entrance.global_position) and available.has_point(camera.unproject_position(entrance.global_position)), "Menu's enemy camp is outside the camera")
 		await RenderingServer.frame_post_draw
 		root.get_texture().get_image().save_png(Artifacts.path("menus/menu_%dx%d.png" % [extent.x, extent.y]))
 	root.size = Vector2i(1280, 800)

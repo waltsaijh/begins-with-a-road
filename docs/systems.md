@@ -513,6 +513,7 @@ F5 先完成啟動顯示預熱並進入開始選單，經選圖與本局設定�
 
 - `LevelDefinition`：穩定 ID、前置關卡 ID、必含端點的地形 GridMap 場景、ACT 列表與 Phase 5 的 base_health／starting_gold／opening_shop／reward_final_act。標題／描述 key 由 ID 推導為 `ui.maps.title.<id>`／`ui.maps.description.<id>`，不保存額外名稱、翻譯 key、起終點座標、來源開關或 Marker Height。高度由 TerrainEndpoint.height_offset 控制，ACT 新入口及其預覽沿用第一個地形入口在 GridMap 局部座標中的高度偏移。準備時間、自動開始、開波額外獎勵與全局 ACT 擴張欄位已移除；各波完成獎勵仍由 WaveDefinition.reward 設定。新增 expansion_wave_interval：正整數覆蓋 ACT 旗標，按全局已完成波數觸發入口擴張，0 沿用各 ACT 的規則；最後一波一律不擴張。正式流程與時間軸共用 LevelDefinition.expands_after。
 - 地形石柱（TerrainMountain 類別）：地形 GridMap 場景可放 `assets/models/environment/stone_pillar_tall.tscn`、`stone_pillar_grove.tscn` 或 `stone_pillar_ruin.tscn` 作為子節點，節點位於中心格、占該格 ±1 的 3×3。TerrainLayout 與端點一起讀取，石柱必須放在空格上，不可蓋住地塊、起終點或另一座石柱，否則回報設定錯誤。LevelSession 把它們複製進關卡，於 `_ready` 以 `TowerMap.add_obstacle()` 寫進 `occupied`（另記於 `obstacles`），因此行為等同一座預先蓋好的塔：防禦塔與地基不能疊上去（提示「被山擋住」），卡牌道路經過的格子會被 `card_ground` 裁掉，導航阻擋、兵營駐點與輔助設施檢查都直接沿用；它不是 DefenseTower，不進 `towers`，不能升級或移除，不參與遺物鄰塔、爆破手目標或單位檢視。入口擴張規劃把石柱格與輔助設施一起視為保留格。Frontier 使用 `scenes/maps/frontier.tscn`（繼承 `tile_map.tscn`）；2026-11-30 依使用者要求移除原本的高塔石柱 (9,-3) 與遺跡石柱 (16,3)，目前沒有正式關卡放石柱，兩座石柱的配置改存於測試副本 `tests/levels/fixtures/frontier_mountains.tscn` 供 terrain_mountains 回歸使用；`tile_map.tscn` 本身仍是 main.tscn／所有關卡共用的基底，不放石柱。選圖預覽取景會納入地形中可見模型在雲面以上的外框，避免石柱蓋到下方文字。
+- 石柱也能從 GridMap 編輯器的調色盤直接畫：`mesh_library.tres` 的項目 14／15／16 是 stone_pillar_tall／grove／ruin（TileConstants.MOUNTAIN_SCENES，網格直接引用石柱 .res，由 build_stone_pillars.gd 一併寫入）。畫在石柱中心格即可，GridMap 的格子旋轉會沿用。TerrainLayout.extract_mountain_cells() 在讀取地形時（LevelSession 複製格子前、選圖預覽、關卡設定檢查）把這些格子換成石柱場景並清空該格，之後的 3×3 空格檢查、阻擋與入口避讓都與實例化子場景的擺法相同，遊戲地圖不會出現這些項目。
 - `ActDefinition`：ACT 名稱、有順序的波次列表與 `add_start_after_completion`（預設 true）。完成這個 ACT 後若還有下一個 ACT，勾選才進入新增出生點流程；取消則直接進入不限時、手動開始的下一波準備。最後 ACT 直接完成關卡，即使選項勾選也不額外擴張。不同 ACT 各自保存設定。
 - `WaveDefinition`：出生群組列表、共用移動速度與完成獎勵。
 - `WaveSpawnGroup`：兵種、開始刻度、總數、每批隻數、批次間隔刻度與入口索引。
@@ -732,6 +733,10 @@ LevelProgress 只在最後一波完成時保存穩定 Level Id 到 user://level_
 LevelSession 依序準備入口圖、第一波獨立兵種／入口的候選池、尚未準備的顯示代表；這階段的總工作數已知，完成一項才推進一格。Frontier 第一波依目前 Resource 準備各兵種／入口組合（恢復的本地編成目前只有 Quickfeet／入口 0）；工作數依候選池與尚未預熱的代表動態計算，顯示代表包含 Phase 5 Boss。耗時不相等，因此條形不是時間估算。候選池只查詢 plan，不分配配額或打亂出發順序。準備期間拒絕開波，完成後仍為手動第一波準備。
 
 `enemies/rendering/display_warmup.gd` 是保留 Resource 與完成紀錄的 Autoload。`enemy_render_signatures.gd` 依有效材質的儲存設定、shader code、紋理身分、每個 surface 的頂點格式及 primitive、一般／MultiMesh、蒙皮／blend shape、陰影與 overlay 計算組合；排除網格形狀、模型名稱、變換動畫及 Resource 名稱。含腳本或非變換動畫軌的場景保守區分。原三種 GPU 模型共用 shader 與頂點格式，僅 Soldier 作為繪製代表；各自步態參數不產生新的 shader source。新六種兵帶有獨立模型腳本，保守地各自預熱。啟動場景另以塔底座的純顯示網格實際繪製普通 MeshInstance 路徑，與敵人 MultiMesh 共用材質；因引擎可能依繪製方式分出 program，仍保留兩種繪製代表，不初始化塔或戰鬥。外部場景材質仍保守區分，不宣稱已枚舉引擎所有 shader 版本。
+
+2026-11-30 補齊：簽章把只改節點 transform 的腳本（`TRANSFORM_ONLY_SCRIPTS`，目前 Art Slice G 的 `miniature_enemy.gd`）視為可合併，九種 Art G 敵人共用一個代表，開場敵人預熱只剩 soldier 與 ravager 兩輪。`boot.gd` 的 `_warm_world()` 另畫只在關卡出現的世界材質：GridMap 道路與柱子道路（solid_color／pillar_fade 的 instancing 版本）、石柱、遠方島嶼，以及雲層、道路流量、放置格面與教學 hologram 材質的面片；畫兩幀後釋放節點、資源由 DisplayWarmup 保留。`boot.tscn` 的 Sun 陰影設定與 `main.tscn` 相同，避免開場編到沒有陰影的 shader 版本。
+
+Web 量測（2026-11-30，AMD 內顯／ANGLE，探針包住 WebGL linkProgram）：從開場到教學關，整個遊戲約需 105～110 個 WebGL program；預熱只決定它們在開場還是進關卡時編譯，不會減少總數。要縮短總等待時間只能減少 shader 種類，每多一支 shader 通常多 5～14 個 program（一般／instancing／陰影／深度等版本）。Art G 敵人因此改用 solid_color（調色烘進頂點色、CUSTOM1 寫粗糙度 0.9 與無高光），不再有獨立的 enemy_muted shader。預熱時島嶼與效果面片不投影，與遊戲設定一致，避免多編陰影版本。
 
 完成紀錄以主 viewport、MSAA、Environment 設定、可見光源種類與陰影配置分組；改設定、新材質或不同配置會重新準備。代表 Resource 保留到執行結束，避免換場景釋放材質；不跨次啟動保存 GPU 編譯結果。獨立 `enemy_render_warmup.gd` 將代表放在目前相機前，使用原 renderer 推進模型／步態與頭頂狀態並等待實際 draw，再移除；目標 renderer 中途離場則取消，未完成項目不記入快取。代表不進入正式敵群，不操作行程、戰鬥或 RNG；不重建 256 個敵人，也不增加正常移動的工作。Headless 只完成工作計數；直接 F6 執行關卡不經選單準備契約。新特效或執行期更換材質未保證涵蓋；單個同步動作仍可能令載入 UI 暫停，沒有假動畫進度。
 

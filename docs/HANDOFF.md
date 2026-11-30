@@ -1,5 +1,11 @@
 # Routing Sandbox — Phase 5 交接
 
+## 2026-11-30 本地與遠端同步
+
+先以 76cd643 保存本地「雲海警報」六波第一關與既有 Frontier 空值移除，再合併 origin/experiment/routing-sandbox 65a007e（含 origin/main a61f32e）。保留新城堡、營帳、守衛、敵人呈現、主畫面與預熱更新，以及本地教學／採購／示範／撤回流程。AGENTS 衝突保留雙方紀錄；舊三波教學測試由新版六波流程取代；CSV 自動整合後重新匯入 translation，雙方 key 無遺失。
+
+本次 headless 匯入完成，完整流程94、分支137、轉場15、自然戰鬥29、撤回19、右鍵11項全部通過。自然六波通關剩12HP；翻譯逐值比對無差異。仍有部分退出 ObjectDB／Resource 清理警告；既有 Bridge Start2 道路缺陷保留，未跑 GPU／Web。日誌 .godot/sync-2026-11-30。依同步要求正常推送目前分支，不修改另外 main 工作樹或三份 stash。下方未提交註記為先前快照。
+
 ## 2026-11-30 第一關：雲海警報
 
 基於 `experiment/routing-sandbox`／`fe4e254`，完成兩幕六波的劇情首關，本輪未 commit／push。使用者原有的 Frontier 30 行空值移除保持原樣。F6 開 `scenes/levels/first_campaign.tscn`，或 F5 從第一關正式選圖進入；每次可選完整／略過引導，正式試玩會保存通關進度。

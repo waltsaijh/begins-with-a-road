@@ -1,7 +1,7 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://scripts/enemies/rendering/miniature_enemy.gd" id="1_8q87u"]
-[ext_resource type="Material" path="res://assets/models/enemies/art_g/art_g_material.tres" id="2_8uovp"]
+[ext_resource type="Material" path="res://assets/materials/solid_color.tres" id="2_8uovp"]
 [ext_resource type="ArrayMesh" path="res://assets/models/enemies/elite/large_winged_body.res" id="3_tj5m7"]
 [ext_resource type="ArrayMesh" path="res://assets/models/enemies/elite/large_winged_tail.res" id="4_mgi4e"]
 [ext_resource type="ArrayMesh" path="res://assets/models/enemies/elite/large_winged_wing1.res" id="5_bpk0a"]
