@@ -1,5 +1,7 @@
 # Agent 工作共識
 
+- 2026-11-30 本次 Git 授權：使用者要求「推到遠端 origin main」，授權把 feat/life-quality-changes 目前的提交（材質組合統一、shader 合併、點光源預熱、開場相機固定寬度、合併 origin/main 82caff6 與 tower_range 預熱）以快轉方式推送到 origin/main，不強制推送、不開 PR。合併上游時 unit_range 採用上游的 tower_range shader，Boot 預熱同時把 tower_range.tres 加入 _warm_world 的面片材質，避免第一次點選塔時才編譯；tutorial/demonstrations 的示範循環／看門狗失敗在乾淨的 origin/main 同樣出現（既有）。使用者自己改的 assets/data/spells/*.tres 與 scenes/maps/highroad.tscn 不納入；.claude/、tests/_tmp/、build/ 為本機檔。
+
 - 2026-11-30 本次 Git 授權：使用者要求「commit 但別 pr。git pull origin main」，授權在 feat/life-quality-changes 提交材質組合統一、shader 合併、點光源預熱與開場相機固定寬度及相關測試／文件，之後合併 origin/main；不 push、不開 PR。使用者自己改的 assets/data/spells/*.tres 與 scenes/maps/highroad.tscn 不納入；.claude/、tests/_tmp/ 為本機檔不提交。下方「本輪未 commit／push」為授權前快照。
 
 - 2026-11-30 點光源預熱與 Web 量測：使用者要求把第一波才編譯的 program 補進預熱。在 Web 匯出頁以 linkProgram 探針比對完整 shader 原始碼，晚到的是 solid_color 被 OmniLight（迫擊砲落地光、夜間火把／塔燈）照到的版本，一般與 instancing 各一。boot.gd 的 _warm_world() 加一盞不投影、範圍 1.2 的 OmniLight，旁邊放一般網格、方塊與敵群格式 MultiMesh（顏色＋custom data）；GridMap 道路須在光源範圍外，以保留 instancing 無光版本；光源在敵人預熱前立即 free()。另一原因是開場正交相機原本固定高度，F12 停靠讓畫布變窄時，預熱場景左右兩端被裁出畫面、不會繪製；boot.tscn 相機改為 keep_aspect 寬度、size 14.2（16:9 時取景約同原本）。使用者 Chrome（AMD 內顯／ANGLE）結果：主選單前 19.1 秒、79 個 program，進關卡與第一波 0 個新 program（原本第一波 2～6 個、最長一幀 4.3 秒），準備期與第一波都約 144 fps、最長一幀 14 ms，link 等待共 12.5 秒（原本約 17～18 秒）。內建瀏覽器 500×900 窄視窗也確認四種 solid_color 版本都在開場編譯；石柱 pillar_fade 多一個點光版本。startup_loading 仍只有既有的 RNG 一項失敗。量測工具（tests/_tmp/temp_speed.gd、.godot/web_speed 的探針頁）為本機暫存。本輪未 commit／push。
