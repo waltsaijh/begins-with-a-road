@@ -1,5 +1,7 @@
 # Agent 工作共識
 
+- 2026-11-30 兵營血條閃爍：使用者回報偶爾出現短暫的綠色橫條閃爍。原因是材質合併時兵營士兵血條改用 face_camera.gd 每幀轉向相機，但士兵的轉向在 BarracksSystem._process 的 unit.advance() 更新；血條若先轉向，那一幀就繼承士兵新的朝向而歪掉。face_camera.gd 改為 process_priority 1000（在同幀所有一般節點之後執行），並在 _ready 立即轉向一次（新生／重生士兵第一幀不歪）。本機量測 900 幀、3600 次血條檢查：修正前 32 次未正對相機，修正後 0 次。依使用者要求與使用者在編輯器修改的 scenes/maps/highroad.tscn（新增／移除格子含石柱 14／16、終點移到 (15,8)、起終點轉向；highroad.tres 的 configuration_error 為空）一起提交，未推送。
+
 - 2026-11-30 援軍瞄準錯誤修正與空艇間隔：選援軍卡、游標在道路外時，spell_aim.gd 的 `spell.targets_in(...) if legal else []` 把無型別 [] 指派給 Array[Node3D] 而報錯；改為先宣告有型別空陣列、合法時才填入。瞄準道路外實測不再報錯，commander_spells 0 失敗。同時提交使用者把 broadside.tres 的 attack_interval 由 2.0 改為 0.5 秒（傷害 5 不變）；未重跑平衡測試。依使用者要求一併提交並推到 origin/main。
 
 - 2026-11-30 弩砲數值調整：使用者自行修改 assets/data/towers/ballista.tres（傷害 30→50、間隔 1.4→1.8 秒）、ranges/ballista.tres（前方射程 4→5 格）與 attacks/ballista.tres（巨箭 bolt_length 2.0、bolt_width 0.1，只影響外觀），三檔另有 Godot 補上的 UID。比照空艇提交並推到 origin/main，其他本機改動不納入。未重跑平衡測試。
