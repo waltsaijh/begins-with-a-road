@@ -219,13 +219,9 @@ static func _custom_flags(source: Mesh) -> int:
 static func _make_fire_meshes() -> void:
 	if not _torch_parts.is_empty(): return
 	var unshaded := func(color: Color, alpha := 1.0) -> StandardMaterial3D:
-		var m := StandardMaterial3D.new(); m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-		m.albedo_color = Color(color, alpha)
-		if alpha < 1.0:
-			m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA; m.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
-		return m
+		return SolidMaterials.transparent(Color(color, alpha))
 	var stick := CylinderMesh.new(); stick.top_radius = .014; stick.bottom_radius = .011; stick.height = .22; stick.radial_segments = 5
-	var wood := StandardMaterial3D.new(); wood.albedo_color = Color("5a3b28"); stick.material = wood
+	stick.material = SolidMaterials.opaque(Color("5a3b28"))
 	var flame := SphereMesh.new(); flame.radius = .04; flame.height = .095; flame.radial_segments = 6; flame.rings = 3
 	flame.material = unshaded.call(Color(1.0, 0.62, 0.2))
 	var tip := CylinderMesh.new(); tip.top_radius = 0.0; tip.bottom_radius = .028; tip.height = .075; tip.radial_segments = 5

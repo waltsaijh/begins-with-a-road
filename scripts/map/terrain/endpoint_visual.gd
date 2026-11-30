@@ -56,12 +56,9 @@ func _light() -> void:
 	if not is_inside_tree(): return
 	if _flame == null:
 		_flame = SphereMesh.new(); _flame.radius = .045; _flame.height = .1; _flame.radial_segments = 6; _flame.rings = 3
-		var fire := StandardMaterial3D.new(); fire.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-		fire.albedo_color = Color(1.0, 0.66, 0.25); _flame.material = fire
+		_flame.material = SolidMaterials.transparent(Color(1.0, 0.66, 0.25))
 		_halo = SphereMesh.new(); _halo.radius = .12; _halo.height = .24; _halo.radial_segments = 8; _halo.rings = 4
-		var glow := StandardMaterial3D.new(); glow.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-		glow.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA; glow.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
-		glow.albedo_color = Color(1.0, 0.5, 0.15, 0.3); _halo.material = glow
+		_halo.material = SolidMaterials.transparent(Color(1.0, 0.5, 0.15, 0.3))
 	for node in find_children("*", "Node3D", true, false):
 		if not String(node.name).ends_with("Lamp"): continue
 		for mesh in [_flame, _halo]:

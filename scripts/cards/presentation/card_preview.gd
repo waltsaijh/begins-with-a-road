@@ -13,7 +13,10 @@ var _definition: Resource
 var _ghost_stamp := ""
 var _material: ShaderMaterial
 var _flash_started := -1
-var _rejection_tint := StandardMaterial3D.new()
+## Overlay tint on a rejected ghost. The shared transparent set multiplies it by
+## the model's vertex colours, so darker parts flash a darker red.
+const REJECTION_COLOR := Color(1, 0.07, 0.035, 0.75)
+var _rejection_tint := SolidMaterials.transparent()
 var _flashed_meshes: Array[MeshInstance3D] = []
 var _ghost_rest := Vector3.ZERO
 var _preview_key := ""
@@ -29,7 +32,7 @@ func flash_invalid() -> void:
 			if piece.material_overlay == null:
 				piece.material_overlay = _rejection_tint
 				_flashed_meshes.append(piece)
-	_rejection_tint.albedo_color = Color(1,0.07,0.035,0.75)
+	_rejection_tint.albedo_color = REJECTION_COLOR
 	_material.set_shader_parameter("rejection_flash", 1.0)
 	set_process(true)
 
@@ -64,8 +67,6 @@ var displayed_ground: Array[Vector2i] = []
 func _ready() -> void:
 	_material = ground.material_override.duplicate()
 	ground.material_override = _material
-	_rejection_tint.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	_rejection_tint.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	set_process(false)
 	upgrade_label = Label3D.new()
 	upgrade_label.font = preload("res://assets/fonts/NotoSansTC-Light.ttf")

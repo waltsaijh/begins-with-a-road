@@ -46,10 +46,7 @@ func _ready() -> void:
 	_spark = MeshInstance3D.new()
 	var sphere := SphereMesh.new(); sphere.radius = 0.035; sphere.height = 0.07
 	_spark.mesh = sphere
-	var glow := StandardMaterial3D.new()
-	glow.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	glow.albedo_color = Color("ffd25a")
-	_spark.material_override = glow
+	_spark.material_override = SolidMaterials.transparent(Color("ffd25a"))
 	_spark.position = Vector3(0, 0.13, 0)
 	_body.add_child(_spark)
 	_flash = _burst_mesh(Color(1.0, 0.5, 0.1, 1.0), 0.3, 2)
@@ -61,11 +58,7 @@ func _burst_mesh(color: Color, radius: float, priority := 0) -> MeshInstance3D:
 	var sphere := SphereMesh.new(); sphere.radius = radius; sphere.height = radius*2.0
 	sphere.radial_segments = 12; sphere.rings = 6
 	mesh.mesh = sphere
-	var material := StandardMaterial3D.new()
-	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	material.albedo_color = color
-	material.no_depth_test = true   # the burst reads over the tower it hits
+	var material := SolidMaterials.transparent(color)
 	material.render_priority = priority   # fire draws over its own smoke
 	mesh.material_override = material
 	add_child(mesh)
@@ -91,12 +84,7 @@ func explode() -> void:
 	_ring = MeshInstance3D.new()
 	var torus := TorusMesh.new(); torus.inner_radius = 0.42; torus.outer_radius = 0.5; torus.rings = 24; torus.ring_segments = 4
 	_ring.mesh = torus
-	var ring_material := StandardMaterial3D.new()
-	ring_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	ring_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	ring_material.no_depth_test = true
-	ring_material.albedo_color = Color(1.0, 0.8, 0.45, 0.8)
-	_ring.material_override = ring_material
+	_ring.material_override = SolidMaterials.transparent(Color(1.0, 0.8, 0.45, 0.8))
 	_ring.scale = Vector3(0.3, 0.2, 0.3)
 	add_child(_ring)
 	var rng := RandomNumberGenerator.new(); rng.seed = hash(to)
@@ -107,9 +95,8 @@ func explode() -> void:
 		if spark:
 			var ball := SphereMesh.new(); ball.radius = 0.05; ball.height = 0.1; ball.radial_segments = 6; ball.rings = 3
 			chip.mesh = ball
-			var m := StandardMaterial3D.new(); m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-			m.no_depth_test = true; m.render_priority = 10
-			m.albedo_color = fire.lerp(Color("ffe27a"), rng.randf()); chip.material_override = m
+			var m := SolidMaterials.transparent(fire.lerp(Color("ffe27a"), rng.randf())); m.render_priority = 10
+			chip.material_override = m
 		else:
 			var box := BoxMesh.new(); var size := rng.randf_range(0.06, 0.11); box.size = Vector3(size, size*0.7, size)
 			chip.mesh = box; chip.material_override = SolidMaterials.opaque(Color("6f716b").darkened(rng.randf()*0.3))

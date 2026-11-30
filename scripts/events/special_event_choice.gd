@@ -246,10 +246,7 @@ func highlight_towers(mode: String) -> void:
 		ring.inner_radius = 0.55; ring.outer_radius = 0.64
 		ring.rings = 12; ring.ring_segments = 24
 		marker.mesh = ring
-		var material := StandardMaterial3D.new()
-		material.albedo_color = Color("71c8a6")
-		material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-		marker.material_override = material
+		marker.material_override = SolidMaterials.transparent(Color("71c8a6"))
 		tower.add_child(marker)
 		marker.position.y = 0.1
 		markers.append(marker)

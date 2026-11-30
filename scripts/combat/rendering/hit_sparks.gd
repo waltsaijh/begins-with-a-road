@@ -44,12 +44,9 @@ func _ready() -> void:
 	multimesh.mesh = box
 	multimesh.instance_count = LIMIT
 	multimesh.visible_instance_count = 0
-	var glow := StandardMaterial3D.new()
-	glow.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	glow.vertex_color_use_as_albedo = true
-	glow.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	# Brief and small: drawn over the struck body so big enemies never hide them.
-	glow.no_depth_test = true
+	# Shared transparent flag set (SolidMaterials); depth-tested like every
+	# other effect, so a chip inside a big body is hidden by it.
+	var glow := SolidMaterials.transparent()
 	glow.render_priority = 1
 	material_override = glow
 	set_process(false)

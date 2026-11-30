@@ -184,7 +184,7 @@ tests/maps/tile_variants.gd 包含配置、接口不變、起終點、模型高�
 
 3×3 地形石柱的網格由 `tools/assets/build_stone_pillars.gd` 離線產生（依使用者要求由「大山」改為頂部比底部小的石柱，不用錐體、底面不只四方形；之後捨棄柱狀節理款，以層疊款延伸出三個變種）。共用造型：4～7 邊不規則石塊逐層微縮堆疊（底約 2.0、頂約 1.0），每層略偏轉與漂移，雲下只用一段，雲上每層側面切成兩段抖動岩層、每面不同石色；扶壁石柱一律從雲海下長上來貼著主體，裝飾只放在頂面上並依頂面傾斜高度下沉 0.03，不允許浮空石塊。頂面依使用者要求不平：沿隨機方向傾斜（斜率 0.12～0.32），沒有裝飾的較寬頂面約六成機率沿對角折成兩斜面（不是錐體）。三個變種以高度、削角（每個角以機率換成沿兩鄰邊截去的兩點）與裝飾區分：`stone_pillar_tall` 頂約 3.6、削角少而尖、頂上散落小岩石；`stone_pillar_grove` 頂約 2.7、大量削角、頂上一棵方塊樹（木幹＋兩層收分 0.85／0.8 的樹冠，含樹約 3.6）；`stone_pillar_ruin` 頂約 3.1、不規則削角、沒有裝飾的單純石頂（原斷石門依使用者要求移除，最高點約 3.25）。三座最上層的頂面都是苔綠色，其餘各層維持低處苔綠、高處淺灰。頂部實測約 1.01×0.94、0.87×0.89、0.98×1.01（要求 0.75～1.25）；三角形約 565／774／554。沿用 `pillar_stone.tres`（色塊明暗與雲霧漸變），不新增材質或 shader。原點為中心格表面，岩體在 ±1.0 內（3×3 占格內每邊留約 0.5），底部到 -4.8 沒入雲海，最高點比最高的塔（兵營約 1.62）高約 2。修改後用 Godot 4.7.2 執行 `godot --headless --path . --script res://tools/assets/build_stone_pillars.gd` 重建。
 
-遠方裝飾島嶼（Art Slice G）由 `scripts/environment/distant_islands.gd` 依地圖邊界在 CloudLayer 下環狀擺放，網格是 `tools/assets/build_distant_islands.gd` 離線產生的 `assets/models/environment/distant_island_0～2.res`。建模工具的 `face()` 翻轉朝外法線時必須同時反轉頂點順序：Godot 依繞向（順時針為正面）剔除，只改法線會讓面內外顛倒，原本會被剔除的背面就露出來。疊放的部件不可共用平面，草地與土層、土層與第一塊岩石、石柱／石塊／樹幹與草地之間一律互相嵌入 `SINK`（0.02），避免島嶼上下浮動時兩面搶深度而閃爍。修改工具後用 Godot 4.7.2 執行 `godot --headless --path . --script res://tools/assets/build_distant_islands.gd` 重建三個 .res。
+遠方裝飾島嶼（Art Slice G）由 `scripts/environment/distant_islands.gd` 依地圖邊界在 CloudLayer 下環狀擺放，網格是 `tools/assets/build_distant_islands.gd` 離線產生的 `assets/models/environment/distant_island_0～2.res`。建模工具的 `face()` 翻轉朝外法線時必須同時反轉頂點順序：Godot 依繞向（順時針為正面）剔除，只改法線會讓面內外顛倒，原本會被剔除的背面就露出來。疊放的部件不可共用平面，草地與土層、土層與第一塊岩石、石柱／石塊／樹幹與草地之間一律互相嵌入 `SINK`（0.02），避免島嶼上下浮動時兩面搶深度而閃爍。修改工具後用 Godot 4.7.2 執行 `godot --headless --path . --script res://tools/assets/build_distant_islands.gd` 重建三個 .res。材質 `distant_island.tres` 使用 pillar_fade（haze 0.42、bob 0.07、不吃雲影，見「材質組合與 shader 合併」）。
 
 ## 操作
 
@@ -642,6 +642,27 @@ Web 匯出引用 `assets/web/shell.html`，白底只顯示內嵌 Godot／團隊 
 
 轉換工具直接處理目前保存的場景與 MeshLibrary，不重生原型或改路網；保留變換、動畫、項目編號及特殊材質。每格純色面合為一個 surface，柱底另列。雲、柱底漸變／生長、端點發光、透明戰鬥特效與 2D UI 不套用共用不透明材質。啟動仍明確繪製普通 MeshInstance 與敵人 MultiMesh，因為同一材質的不同繪製路徑可能有不同引擎 program。
 
+### 材質組合與 shader 合併（2026-11-30）
+
+所有程式與場景建立的 StandardMaterial3D 都只能是 `SolidMaterials.opaque()` 或 `.transparent()` 的旗標組合，場景只改顏色與數值。各類特效的作法：
+
+- 原本的「無光照不透明」發光件（塔燈火焰、信標、道路火把火焰、端點火焰、敵人夜間火把、爆破手引信火花）改用 transparent（alpha 1），外觀不變。
+- 原本的加法混色光暈（塔燈、道路火把、端點、敵人火把、升級閃光）改為一般 alpha 混色、同樣的 alpha 值。暗背景下亮度接近，但不再疊加變亮，看起來像半透明的色盤。
+- 原本 no_depth_test 的特效（命中碎片、爆破手爆炸火球／衝擊環／火花、法術瞄準圈）改為一般深度測試，保留 render_priority 排序。被大型模型擋住的部分不再穿透顯示。
+- transparent 組合帶 vertex_color_use_as_albedo，疊在塔模型上的 overlay（升級閃光、放置失敗紅色）會乘上模型頂點色；albedo 超過 1 會被夾住，無法像加法那樣提亮，所以升級閃光改為暖白 (1, 0.9, 0.6)，紅色在暗部會較深。
+- 兵營士兵血條原本用 billboard 旗標，改由 `scripts/combat/rendering/face_camera.gd` 每幀把網格轉向相機（暫停時也執行，因為暫停可轉鏡頭）。
+- 原本沒有任何旗標的一般材質（特殊地塊寶石／碎石、敵人火把木柄、Boss 落地碎石、道路火把燈柱）改用 opaque。F1 頂點標記與入口除錯覆蓋層改用 transparent。
+- 沒有被引用的 `assets/materials/road.tres`、`stone_side.tres`、`stone_top.tres` 已刪除。
+
+可合併的 shader 也一併合併，render_mode 相同才能共用 program：
+
+- 遠方島嶼併入 `pillar_fade.gdshader`。新增 `haze`（>0 時依深度向雲色霧化）、`bob`（上下浮動）、`cloud_shadow_amount`（島嶼 0、不吃雲影）；`distant_island.tres` 把 cloud_height／cloud_top 壓到 -100／-99，所以不會溶進雲裡。島嶼因此也變成 cull_disabled。`distant_island.gdshader` 已刪除，Boot 預熱不再另外畫島嶼（石柱已涵蓋同一 program）。
+
+點光源預熱：OmniLight（迫擊砲落地光、夜間火把與塔燈）會讓 solid_color 改用另一組 program（少了 DISABLE_LIGHT_OMNI），一般網格與 instancing 各一個。Boot 的 `_warm_world()` 在遠離 GridMap 的位置放一盞不投影、範圍 1.2 的 OmniLight，照亮一般網格、方塊與敵群格式的 MultiMesh；GridMap 道路與之後的敵人預熱必須不被照到，才會編出無光版本，所以光源在預熱結束時立即 `free()`。開場正交相機固定寬度（`keep_aspect` 寬度、size 14.2），窄畫布（例如 F12 停靠）不會把預熱場景左右兩端裁掉。Web 實測：第一波不再編譯新 program，最長一幀由 4.3 秒降到 14 ms。
+- 主選單雲層併入 `cloud_layer.gdshader`。新增 `horizon_start`／`horizon_end`（0 為關閉；選單用 55／155，遠處漸成單一天色並去掉星星）、`star_density`（選單 0.45）、`star_threshold`（選單 0.8）、`star_rays`（選單 0，不畫十字光芒）。星星的大小範圍與雲隙門檻改用關卡值，選單星星略有不同。`menu_cloud_layer.gdshader` 已刪除。
+
+修改前後的截圖在 `.godot/test-results/rendering/material_merge/`（before／after／compare）。截圖用的暫存場景是本機的 `tests/_tmp/material_shots.gd`；全專案材質稽核是 `tests/_tmp/material_audit.gd`，正式資源中唯一不合規的是沒有任何資料引用的 `assets/models/enemies/slice_a/*_gpu.res` 指向的原始 GLB。
+
 ### 時段光源與雲色（早上／中午／黃昏／夜晚）
 
 LevelDefinition 的 Presentation 群組有 `time_of_day`，可引用 `assets/data/rendering/time_of_day/` 的 morning／noon／dusk／night（TimeOfDayPreset）。整局固定、立即套用，沒有漸變；空白維持 `main.tscn` 的 Sun 原設定，noon.tres 與原設定相同。LevelSession 在 `_enter_tree` 載入地形後呼叫 `TimeOfDayPreset.claim()`，一次套用三組設定：
@@ -665,7 +686,7 @@ LevelDefinition 的 Presentation 群組有 `time_of_day`，可引用 `assets/dat
 
 ### 色塊式明暗（Cel shading）
 
-世界物件的直接光以 `assets/shaders/cel_light.gdshaderinc` 的共用 `light()` 量化為三階平塊，而不是平滑漸層；solid_color（道路、木橋、塔、端點、敵人，含 enemy_walk 相容入口）、柱底 pillar_fade 與遠方島嶼 distant_island 都 include 同一份。表面朝向 `NdotL` 大於 CEL_LIT（0.6）為全亮、大於 CEL_MID（0.2）為中階（CEL_MID_LEVEL 0.5）、其餘為暗階；邊界以 CEL_EDGE（±0.015）做窄 smoothstep 反鋸齒。方向光投影陰影另以 ATTENUATION（已含 shadow_opacity，正式 Sun 陰影內約 0.38）低於 CEL_SHADOW（0.7）判定為硬邊陰影，只能把該面壓到中階、不會再壓到暗階。不可改回把 `NdotL × ATTENUATION` 一起門檻化：陰影貼圖的自我遮擋（shadow acne）會讓側面在門檻上下翻階，畫出鋸齒狀磚紋。正式 Sun 下頂面為全亮，受光側面與落在陰影中的頂面為中階，背光面為暗階。環境光、emission（柱底雲色、島嶼霧化）與 Art Slice G 雲影（乘在 ALBEDO）不量化，因此雲影仍是柔和漂移；高光改為硬邊亮點，只在 ROUGHNESS<1 的面出現，柱底／島嶼／粗糙石面沒有高光。寫了 `light()` 後 render_mode 的 diffuse_burley／specular_schlick_ggx 不再生效。
+世界物件的直接光以 `assets/shaders/cel_light.gdshaderinc` 的共用 `light()` 量化為三階平塊，而不是平滑漸層；solid_color（道路、木橋、塔、端點、敵人，含 enemy_walk 相容入口）、柱底與遠方島嶼共用的 pillar_fade 都 include 同一份（2026-11-30 起島嶼不再有獨立 shader）。表面朝向 `NdotL` 大於 CEL_LIT（0.6）為全亮、大於 CEL_MID（0.2）為中階（CEL_MID_LEVEL 0.5）、其餘為暗階；邊界以 CEL_EDGE（±0.015）做窄 smoothstep 反鋸齒。方向光投影陰影另以 ATTENUATION（已含 shadow_opacity，正式 Sun 陰影內約 0.38）低於 CEL_SHADOW（0.7）判定為硬邊陰影，只能把該面壓到中階、不會再壓到暗階。不可改回把 `NdotL × ATTENUATION` 一起門檻化：陰影貼圖的自我遮擋（shadow acne）會讓側面在門檻上下翻階，畫出鋸齒狀磚紋。正式 Sun 下頂面為全亮，受光側面與落在陰影中的頂面為中階，背光面為暗階。環境光、emission（柱底雲色、島嶼霧化）與 Art Slice G 雲影（乘在 ALBEDO）不量化，因此雲影仍是柔和漂移；高光改為硬邊亮點，只在 ROUGHNESS<1 的面出現，柱底／島嶼／粗糙石面沒有高光。寫了 `light()` 後 render_mode 的 diffuse_burley／specular_schlick_ggx 不再生效。
 
 ### 路面外觀
 
@@ -691,7 +712,7 @@ LevelDefinition 的 Presentation 群組有 `time_of_day`，可引用 `assets/dat
 
 F5 先載入 `scenes/menus/boot.tscn`，完成共用顯示準備後以白色轉場進入 `scenes/menus/main_menu.tscn`。啟動場景明確保存相機、方向光、原敵人 renderer 與載入介面，與關卡引用同一份 `assets/data/rendering/level_environment.tres`；沒有關卡、敵群、導航或商店。主選單參考原型的左側徽記／標題／操作與右側折線雲橋構圖，使用目前專案內素材與 Compatibility 渲染。Home 的 VBox、Label、開始／設定／離開按鈕、SettingsVeil 與共用 SettingsPage 均明確保存於場景，文字仍使用翻譯 key，透過主 CanvasLayer 繪製；按鈕沿用設定頁的 Light 字重、僅變黑、不縮放的 hover 與底線互動，開始／設定／離開使用相同的青灰色一般狀態、黑色 hover 與深青色焦點，不為開始按鈕單獨覆寫金色。
 
-`scenes/menus/components/menu_stage.tscn` 是純顯示場景，明確保存起終點、Camera3D、光源、Environment、三張雲層 PlaneMesh，以及 Bridge/Tiles 這個 58 格 GridMap（2026-11-27 起改用遊戲同款新路面：網格庫 `assets/models/menu/menu_bridge_library.res` 是 RoadSurface 依原本 58 格道路／柱子／木橋配置一次產生的顯示項目，全部畫成可通行路面，GridMap 位移 (-0.5,0,-0.5) 對齊原本整數座標的舊實例）。沒有路網建圖或遊戲控制器，不依賴原型專案路徑；改橋形要重新以 RoadSurface 產生網格庫。Bridge 的 0.8 秒浮起與 Home 的 0.6 秒淡入由場景 AnimationPlayer 保存。相機無遊戲鏡頭輸入腳本。專用 `assets/shaders/menu_cloud_layer.gdshader` 重用共用噪聲，降低透視遠景的高頻紋理並漸淡到 Environment 色；其他兩層雲採低透明度，沒有體積霧或 Forward+ 依賴。
+`scenes/menus/components/menu_stage.tscn` 是純顯示場景，明確保存起終點、Camera3D、光源、Environment、三張雲層 PlaneMesh，以及 Bridge/Tiles 這個 58 格 GridMap（2026-11-27 起改用遊戲同款新路面：網格庫 `assets/models/menu/menu_bridge_library.res` 是 RoadSurface 依原本 58 格道路／柱子／木橋配置一次產生的顯示項目，全部畫成可通行路面，GridMap 位移 (-0.5,0,-0.5) 對齊原本整數座標的舊實例）。沒有路網建圖或遊戲控制器，不依賴原型專案路徑；改橋形要重新以 RoadSurface 產生網格庫。Bridge 的 0.8 秒浮起與 Home 的 0.6 秒淡入由場景 AnimationPlayer 保存。相機無遊戲鏡頭輸入腳本。底層雲與關卡共用 `assets/shaders/cloud_layer.gdshader`（2026-11-30 起，原 menu_cloud_layer 已合併），以 horizon_start／horizon_end 讓透視遠景漸淡成單一天色、星星格子放大；其他兩層雲採低透明度，沒有體積霧或 Forward+ 依賴。
 
 選圖預覽（scripts/menus/map_preview.gd）讀入地形後，以 RoadSurface 依地形格子與端點（基地＋入口決定灰色死路）產生同款新路面的 SurfaceTiles GridMap，並把地形自己的 mesh_library 設為 null 隱藏編輯器格子；端點與石柱仍是地形子節點照常顯示。
 
