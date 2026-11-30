@@ -110,6 +110,7 @@ func _hide_area() -> void:
 	area_fill.hide()
 
 func _process(delta: float) -> void:
+	delta *= CombatClock.speed(self)
 	if is_casting:
 		if area.visible: _show_area(CAST_COLOR, 1.0, _area_material.albedo_color.a, _fill_material.albedo_color.a)
 		return

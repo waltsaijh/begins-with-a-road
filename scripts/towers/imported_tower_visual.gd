@@ -390,6 +390,7 @@ func _update_bolt() -> void:
 	# The combat projectile is authoritative; the clip's own flying bolt stays hidden.
 	if _bolt!=null:_bolt.visible=not _active.has("attack") or player.current_animation_position>=58.0/24.0
 func _process(delta: float) -> void:
+	delta *= CombatClock.speed(self)
 	for clip in _active.keys():
 		var player: AnimationPlayer=_players[clip]
 		player.advance(maxf(0,delta))

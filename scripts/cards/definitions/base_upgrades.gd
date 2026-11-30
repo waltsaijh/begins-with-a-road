@@ -28,14 +28,6 @@ static func description(id: String, starting_spell: CommanderSpell) -> String:
 		"damage":spell.damage+(20 if id == "marksman" else 0),
 		"radius":str(spell.radius).trim_suffix(".0")})
 
-static func counts(tower_map: Node) -> Dictionary:
-	var result := {}
-	for tower: DefenseTower in tower_map.towers.values():
-		if tower.definition == null or tower.health <= 0 or tower.is_queued_for_deletion(): continue
-		var id := tower.definition.name_key.get_slice(".", 1)
-		result[id] = result.get(id, 0) + 1
-	return result
-
 static func eligible(id: String, counts_by_type: Dictionary) -> bool:
 	var mortar := int(counts_by_type.get("mortar", 0))
 	var cross := int(counts_by_type.get("crossfire", 0))

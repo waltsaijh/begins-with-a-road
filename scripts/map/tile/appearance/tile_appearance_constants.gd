@@ -12,8 +12,10 @@ const ANIMATE := true
 const ANIMATION_DURATION := 0.5
 const RISE_DEPTH := 0.75
 
+const IMPACT := 0.72
+
 static func drop_offset(progress: float, height: float) -> float:
 	var t := clampf(progress,0.0,1.0)
-	if t <= 0.72: return height*(1.0-pow(t/0.72,2))
-	var rebound := (t-0.72)/0.28
+	if t <= IMPACT: return height*(1.0-pow(t/IMPACT,2))
+	var rebound := (t-IMPACT)/(1.0-IMPACT)
 	return height*0.13*4.0*rebound*(1.0-rebound)

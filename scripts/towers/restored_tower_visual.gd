@@ -40,6 +40,7 @@ func fire(_target: Node3D,effects: Node = null) -> void:
 			if kind == 3 and signf(motion_root().to_local(marker.global_position).x-Vector3(get_meta("body_center",Vector3.ZERO)).x) != side: continue
 			effects.restored_bursts.emit(marker.global_position,["arrow","shell","bolt","broadside","radial"][kind])
 func _process(delta: float) -> void:
+	delta *= CombatClock.speed(self)
 	pulse = maxf(0,pulse-delta*3)
 	match kind:
 		2: assembly.position = _rest+Vector3(0,-pulse*0.02,pulse*0.075)

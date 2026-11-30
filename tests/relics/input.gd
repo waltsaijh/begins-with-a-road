@@ -206,9 +206,17 @@ func verify() -> void:
 	var option: Button = choice.row.get_child(1)
 	var selected: RelicDefinition = choice.offers[1]
 	var option_point := option.get_global_rect().get_center()
+	var hit_rect := option.get_global_rect()
+	var face: Control = option.get_node("Face")
 	motion(option_point)
+	await get_tree().create_timer(0.22).timeout
+	check(face.scale.x > 1.02 and option.get_global_rect() == hit_rect,"Hover enlarges the face while its hit area stays fixed")
 	left(option_point,true)
+	await get_tree().create_timer(0.09).timeout
+	check(face.scale.x < 1.0,"Press compresses the reward before selection (scale %.3f, held %s, focus %s, hover %s, disabled %s)" % [face.scale.x,option._held,option.has_focus(),option.is_hovered(),option.disabled])
 	left(option_point,false)
+	await get_tree().create_timer(0.14).timeout
+	check(face.scale.x > 1.025 and option.disabled and not choice.choose(selected),"Selection rebounds and locks out a second acquisition")
 	await get_tree().create_timer(0.4).timeout
 	check(session.get_node("TowerMap").relics.held.has(selected.id) and not session.choosing_relic and not cards.input_suspended, "Real reward card click acquires and resumes preparation")
 	var relic_bar: Control = choice.get_node("RelicBar")

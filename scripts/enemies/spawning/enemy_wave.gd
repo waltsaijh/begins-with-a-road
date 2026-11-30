@@ -218,6 +218,7 @@ func apply_definition(value: WaveDefinition) -> bool:
 	return true
 
 func _process(delta: float) -> void:
+	delta *= CombatClock.speed(self)
 	if BalanceTrace.enabled and BalanceTrace.context.get("kind","") == "interactive": BalanceTrace.time += maxf(0.0,delta)
 	if not active or _pending.is_empty():
 		return
@@ -323,6 +324,7 @@ func _show_boss_ground(route: Dictionary) -> void:
 		drop.tween_interval(at.distance_to(route.connector)*stagger)
 		drop.tween_callback(slab.show)
 		drop.tween_method(func(t: float): slab.position = rest+Vector3.UP*TileAppearanceConstants.drop_offset(t,1.2),0.0,1.0,0.34)
+		drop.parallel().tween_callback(GameAudio.play_tile_landing).set_delay(0.34*TileAppearanceConstants.IMPACT)
 
 func _boss_impact(point: Vector3) -> void:
 	var dust := preload("res://scenes/enemies/boss_impact.tscn").instantiate() as CPUParticles3D

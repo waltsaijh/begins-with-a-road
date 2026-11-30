@@ -52,6 +52,21 @@ func run() -> void:
 	get_tree().root.propagate_notification(NOTIFICATION_WM_WINDOW_FOCUS_IN)
 	get_viewport().mouse_entered.emit()
 	var starting_count: int = cards.cards.size()
+	shop.open_base_upgrades()
+	var towers: Node = cards.towers
+	for i in 5:
+		check(not shop.begin_base_upgrade(), "Fresh towers cannot upgrade the base")
+		var where := Vector3i(15+i,0,5)
+		var support: Array[Vector3i] = [where]
+		cards.placement.add_cells(support)
+		check(towers.place_tower(where) != null, "Deploy tower for upgrade")
+	check(not shop.begin_base_upgrade() and cards.milestone_counts.is_empty(), "Five placements grant no upgrade before combat")
+	check(towers.remove_tower(Vector3i(19,0,5)) and cards.participating_tower_count == 0, "Withdrawing a fresh tower leaves no credit")
+	check(towers.place_tower(Vector3i(19,0,5)) != null, "Redeploy fifth tower")
+	shop.close_shop()
+	for i in 90:
+		if not session.get_node("PortalMap").computing: break
+		await get_tree().process_frame
 	check(wave.start_wave(), "Start first wave")
 	for i in 3: await get_tree().process_frame
 	check(cards.cards.size() == starting_count + 1 and not cards.hand.stowed, "One shot in the shared hand")
@@ -68,27 +83,33 @@ func run() -> void:
 	check(cards.selected == -1, "Saved spell cannot be cast during preparation")
 	shop.open_base_upgrades()
 	var coins: int = shop.coins
-	var towers: Node = cards.towers
-	for i in 5:
-		check(not shop.upgrade_base("marksman"), "Below five towers")
-		var where := Vector3i(15+i,0,5)
-		var support: Array[Vector3i] = [where]
-		cards.placement.add_cells(support)
-		check(towers.place_tower(where) != null, "Deploy tower for upgrade")
 	check(not shop.upgrade_base("wizard"), "Tower composition checked")
 	check(not shop.view.has_node("BaseUpgrades/Options/wizard"), "Ineligible upgrades are hidden")
 	shop.view.finish_animation()
 	check(shop.view.get_node("BaseUpgrades").visible and shop.view.get_node("Root").visible, "Base coins coexist with the shop")
-	check(towers.remove_tower(Vector3i(19,0,5)), "Remove fifth tower")
+	check(cards.participating_tower_count == 5,"All five towers receive service credit")
+	var arc: Control = shop.view.get_node("BaseUpgrades")
+	check(arc.compact_entry.visible and arc.coins.is_empty() and not shop.upgrade_base("marksman"), "Milestone offers the level coin first")
+	arc.compact_entry.pressed.emit()
+	check(cards.base_level == 2 and not shop.begin_base_upgrade() and not shop.view.get_node("Root").visible, "Level gained once before choosing a spell")
+	shop.close_shop()
+	shop.open_base_upgrades()
+	check(not arc.compact_entry.visible and arc.focused, "Reopening resumes the pending choice")
 	check(not shop.view.get_node("BaseUpgrades/Options/marksman").disabled, "Recorded options survive tower loss")
 	shop.view.get_node("BaseUpgrades/Options/marksman").pressed.emit()
-	check(towers.place_tower(Vector3i(19,0,5)) != null, "Restore fifth tower")
+	for i in range(5,15):
+		var where := Vector3i(15+i,0,5)
+		var support: Array[Vector3i] = [where]
+		cards.placement.add_cells(support)
+		check(towers.place_tower(where) != null, "Deploy additional tower")
+	check(not cards.milestone_counts.has(2), "Additional towers await the next wave")
 	check(cards.base_level == 2 and shop.coins == coins and not shop.upgrade_base("marksman"), "Select exactly one upgrade without gold")
 	for i in 90:
 		if not session.get_node("PortalMap").computing: break
 		await get_tree().process_frame
 	shop.close_shop()
 	check(wave.start_wave(), "Start second wave")
+	check(cards.participating_tower_count == 15 and cards.milestone_counts[1].sentry == 5, "Returning towers earn no duplicate credit and the first snapshot stays fixed")
 	for i in 3: await get_tree().process_frame
 	check(cards.cards.size() == starting_count + 2 and cards.cards.back().quantity == 2, "Two upgraded shots stack apart from the carried base shot")
 	check(cards.hand.views.back().get_node("Visuals/Content/Layout/Header/StackCount").text == "×2", "Face shows the stack count")
@@ -142,14 +163,9 @@ func run() -> void:
 	for enemy in wave.living_enemies(): enemy.take_damage(1000)
 	for i in 4: await get_tree().process_frame
 	shop.open_base_upgrades()
-	for i in range(5,15):
-		var where := Vector3i(15+i,0,5)
-		var support: Array[Vector3i] = [where]
-		cards.placement.add_cells(support)
-		check(towers.place_tower(where) != null, "Deploy additional tower")
-		if i == 9: check(shop.upgrade_base("response"), "Rapid Response unlocks at ten towers")
+	check(shop.begin_base_upgrade() and shop.upgrade_base("response"), "Ten participating towers unlock Rapid Response")
 	shop.open_base_upgrades()
-	check(shop.upgrade_base("last") and cards.base_level == 4, "Fifteen towers grant one final spell")
+	check(shop.begin_base_upgrade() and shop.upgrade_base("last") and cards.base_level == 4, "Fifteen towers grant one final spell")
 	check(cards.cards.back().spell.kind == &"last" and not shop.upgrade_base("last"), "Only one final reward")
 	shop.close_shop()
 	for i in 90:

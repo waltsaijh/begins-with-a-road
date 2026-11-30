@@ -8,9 +8,17 @@ const CLICK = preload("res://assets/audio/ui/click.wav")
 const HOVER = preload("res://assets/audio/ui/hover.mp3")
 const CARD_HOVER = preload("res://assets/audio/ui/card_hover.mp3")
 const PLACEMENT = preload("res://assets/audio/placement/placement.wav")
+const UPGRADE = preload("res://assets/audio/ui/upgrade.mp3")
 const WRONG_PLACEMENT = preload("res://assets/audio/placement/wrong_placement.wav")
 const GAIN_GOLD = preload("res://assets/audio/ui/gain_gold.mp3")
 var _gold_ready_usec := 0
+var _next_tile_sound := 0
+
+func play_tile_landing() -> void:
+	var now := Time.get_ticks_msec()
+	if now < _next_tile_sound or get_tree().paused: return
+	_next_tile_sound = now+70
+	play_effect(&"tile_land")
 
 func play_gold() -> void:
 	var now := Time.get_ticks_usec()
@@ -35,7 +43,10 @@ const EFFECT_GAINS := {
 	&"click": CLICK_GAIN*0.2,
 	&"hover": CLICK_GAIN*0.25,
 	&"card_hover": CLICK_GAIN*0.25,
+	&"progress_tick": 0.20,
+	&"tile_land": 0.32,
 	&"placement": 1.0,
+	&"upgrade": 0.65,
 	&"wrong_placement": 1.0,
 	&"gain_gold": 0.35,
 }
@@ -56,6 +67,11 @@ var _victory_target := 0.0
 
 func play_effect(kind: StringName) -> void:
 	if _effects.has(kind): _effects[kind].play()
+
+func play_progress_tick(step: int) -> void:
+	var voice: AudioStreamPlayer = _effects[&"progress_tick"]
+	voice.pitch_scale = [1.0,1.1225,1.2599,1.4983,1.6818][clampi(step,0,4)]
+	voice.play()
 
 func _watch_button(node: Node) -> void:
 	if node is BaseButton and not node.pressed.is_connected(_button_clicked):
@@ -97,16 +113,18 @@ func _ready() -> void:
 			AudioServer.set_bus_name(index, bus_name)
 			AudioServer.set_bus_send(index, &"Master")
 	AudioServer.set_bus_volume_linear(AudioServer.get_bus_index(&"BGM"), DEFAULT_BGM_VOLUME)
-	var streams := {&"click": CLICK, &"hover": HOVER, &"card_hover": CARD_HOVER, &"placement": PLACEMENT, &"wrong_placement": WRONG_PLACEMENT, &"gain_gold": GAIN_GOLD}
+	var streams := {&"click": CLICK, &"hover": HOVER, &"card_hover": CARD_HOVER, &"placement": PLACEMENT, &"upgrade": UPGRADE, &"wrong_placement": WRONG_PLACEMENT, &"gain_gold": GAIN_GOLD}
+	streams[&"progress_tick"] = preload("res://assets/audio/ui/base_progress.wav")
+	streams[&"tile_land"] = preload("res://assets/audio/placement/tile_land.wav")
 	for kind in streams:
 		var effect := AudioStreamPlayer.new()
-		effect.bus = &"Combat" if kind in [&"placement", &"wrong_placement", &"gain_gold"] else &"Master"
+		effect.bus = &"Combat" if kind in [&"upgrade", &"placement", &"tile_land", &"wrong_placement", &"gain_gold"] else &"Master"
 		effect.stream = streams[kind]
 		var hovering: bool = kind in [&"hover", &"card_hover"]
 		effect.volume_linear = EFFECT_GAINS[kind]
 		effect.max_polyphony = 1 if hovering else 4
-		if kind == &"gain_gold":
-			effect.max_polyphony = 1
+		if kind in [&"gain_gold",&"tile_land"]:
+			effect.max_polyphony = 2 if kind == &"tile_land" else 1
 			effect.process_mode = Node.PROCESS_MODE_PAUSABLE
 		add_child(effect)
 		_effects[kind] = effect

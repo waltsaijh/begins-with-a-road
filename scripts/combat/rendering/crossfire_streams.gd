@@ -43,6 +43,7 @@ func set_sources(towers: Array[DefenseTower], tile_size: float) -> void:
 	set_process(not sources.is_empty())
 
 func _process(delta: float) -> void:
+	delta *= CombatClock.speed(self)
 	_time += maxf(0.0,delta)
 	var count := 0
 	for tower in sources:

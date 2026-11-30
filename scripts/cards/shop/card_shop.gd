@@ -60,6 +60,7 @@ func setup(placement: Node3D, wave: Node) -> void:
 	view.purchase_requested.connect(buy)
 	view.reroll_requested.connect(reroll)
 	view.get_node("BaseUpgrades").close_requested.connect(close_shop)
+	view.get_node("BaseUpgrades").level_requested.connect(begin_base_upgrade)
 	view.get_node("BaseUpgrades").upgrade_requested.connect(upgrade_base)
 	view.base_click_handler = try_open_from_world
 	_base_confetti = preload("res://scripts/levels/presentation/base_confetti.gd").new()
@@ -69,7 +70,6 @@ func setup(placement: Node3D, wave: Node) -> void:
 	var session := _placement.get_parent()
 	if session.has_signal("run_finished"):
 		session.run_finished.connect(func(_won): _base_confetti.clear(); _base_clicks.clear())
-	_placement.towers.towers_changed.connect(_refresh_upgrades)
 	_refresh_upgrades()
 	if _wave != null:
 		_wave.wave_started.connect(_on_wave_started)
@@ -195,7 +195,8 @@ func open_shop() -> void:
 	view.set_deal_source(goal)
 	view.set_open(true)
 	if goal != null and _placement.commander_enabled and _placement.allows_action(&"upgrade"):
-		view.get_node("BaseUpgrades").open_for(goal)
+		var level := _placement.get_parent().get("level") as LevelDefinition
+		view.get_node("BaseUpgrades").open_for(goal,level != null and level.base_upgrade_side == 1)
 	if is_instance_valid(_wave.controls): _wave.controls.visible = false
 
 func open_base_upgrades() -> void:
@@ -205,12 +206,22 @@ func open_base_upgrades() -> void:
 func can_open() -> bool:
 	return available and _placement.allows_action(&"shop") and not _placement.pause_locked and not _placement.entry_selection_active and not _placement._wave_start_pending and not get_tree().paused and not ScreenTransition.active and not (_wave != null and _wave.active)
 
+func begin_base_upgrade() -> bool:
+	var arc: Control = view.get_node("BaseUpgrades")
+	if not view.opened or not arc.visible or not _placement.begin_base_upgrade(): return false
+	var goal: Node3D = _placement.get_node("../Goal")
+	var fx := preload("res://scenes/towers/components/upgrade_feedback.tscn").instantiate()
+	goal.add_child(fx)
+	fx.play(goal)
+	_refresh_upgrades()
+	return true
+
 func upgrade_base(id: String) -> bool:
 	if not can_open() or not view.opened or not view.get_node("BaseUpgrades").visible: return false
 	if not _placement.accept_upgrade(id): return false
-	_refresh_upgrades()
-	GameAudio.play_effect(&"placement")
+	view.get_node("BaseUpgrades").play_choice_feedback(id)
 	close_shop()
+	_refresh_upgrades()
 	return true
 
 func try_open_from_world(camera: Camera3D, point: Vector2) -> bool:
@@ -306,16 +317,16 @@ func _refresh_upgrades() -> void:
 	if not _placement.commander_enabled or not _placement.allows_action(&"upgrade"): return
 	var level: int = _placement.base_level
 	const Catalog = preload("res://scripts/cards/definitions/base_upgrades.gd")
-	var counts := Catalog.counts(_placement.towers)
-	var count := int(counts.values().reduce(func(a,b): return a+b, 0))
+	var count: int = _placement.participating_tower_count
+	var pending: int = _placement.pending_upgrade_tier
 	var ready_to_upgrade: bool = _placement.milestone_counts.has(level)
 	var options: Array[Dictionary] = []
-	if ready_to_upgrade:
-		for id: String in Catalog.TIERS[level-1]:
-			if not Catalog.eligible(id,_placement.milestone_counts[level]): continue
+	if pending > 0:
+		for id: String in Catalog.TIERS[pending-1]:
+			if not Catalog.eligible(id,_placement.milestone_counts[pending]): continue
 			var spell: CommanderSpell = Catalog.SPELLS.get(id,preload("res://assets/data/spells/shot.tres"))
 			options.append({"id":id,"title":tr("upgrade."+id),"detail":Catalog.description(id,_placement.starting_spell),"icon":spell.icon,"color":spell.accent_color})
-	view.get_node("BaseUpgrades").set_options(options,level,count,ready_to_upgrade)
+	view.get_node("BaseUpgrades").set_options(options,level,count,ready_to_upgrade,pending > 0)
 
 func _refresh(insert_offers := false) -> void:
 	view.show_offers(offers, prices, sold, coins, current_reroll_price(), insert_offers)

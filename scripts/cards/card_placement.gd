@@ -29,9 +29,12 @@ var selected := -1
 var commander_enabled := false
 const Upgrades = preload("res://scripts/cards/definitions/base_upgrades.gd")
 var milestone_counts := {}
+var participating_by_type := {}
+var participating_tower_count := 0
 var upgrades: Array[String] = []
+var pending_upgrade_tier := 0
 var base_level: int:
-	get: return upgrades.size() + 1
+	get: return upgrades.size() + 1 + int(pending_upgrade_tier > 0)
 var _first_strike := TileConstants.INVALID_CELL
 var _last_spell_wave := -1
 @onready var _spell_ring := preload("res://scripts/cards/presentation/spell_aim.gd").new()
@@ -79,8 +82,6 @@ func _ready() -> void:
 		if card != null and card.spell != null: _store_spell(card.spell, card.quantity)
 		else: cards.append(card)
 	controller.graph_changed.connect(_invalidate)
-	towers.towers_changed.connect(_capture_milestones)
-	_capture_milestones()
 	towers.traffic.changed.connect(_invalidate)
 	towers.tower_upgraded.connect(func(_tower): _invalidate())
 	towers.relics.changed.connect(_invalidate)
@@ -219,6 +220,7 @@ func _position_paused_cards() -> void:
 	$Shop/View/Root.position.y = _shop_rest_y+offset
 
 func _on_wave_started() -> void:
+	_record_wave_participants()
 	build_history.entries.clear()
 	_wave_active = true
 	hand.set_combat_hand(true)
@@ -286,18 +288,29 @@ func _store_spell(spell: CommanderSpell, amount := 1) -> BuildCard:
 	cards.append(card)
 	return card
 
-func _capture_milestones() -> void:
-	if milestone_counts.size() == Upgrades.TIERS.size(): return
-	var counts := Upgrades.counts(towers)
-	var total := int(counts.values().reduce(func(a,b): return a+b, 0))
+func _record_wave_participants() -> void:
+	for tower: DefenseTower in towers.towers.values():
+		if tower.has_joined_wave or tower.definition == null or tower.health <= 0 or tower.is_queued_for_deletion(): continue
+		tower.has_joined_wave = true
+		var kind := tower.definition.name_key.get_slice(".", 1)
+		participating_by_type[kind] = participating_by_type.get(kind, 0) + 1
+		participating_tower_count += 1
+	# Towers join as a group when combat starts. Freeze the entire lineup for each new threshold.
 	for tier in range(1, Upgrades.TIERS.size()+1):
-		if total >= tier*5 and not milestone_counts.has(tier):
-			milestone_counts[tier] = counts
+		if participating_tower_count >= tier*5 and not milestone_counts.has(tier):
+			milestone_counts[tier] = participating_by_type.duplicate()
+
+func begin_base_upgrade() -> bool:
+	if not commander_enabled or not _shop_open or not $Shop.can_open() or not allows_action(&"upgrade"): return false
+	if pending_upgrade_tier != 0 or not milestone_counts.has(base_level): return false
+	pending_upgrade_tier = base_level
+	return true
 
 func accept_upgrade(id: String) -> bool:
 	if not commander_enabled or not _shop_open or not $Shop.can_open() or not allows_action(&"upgrade",id): return false
-	if base_level > Upgrades.TIERS.size() or not id in Upgrades.TIERS[base_level - 1]: return false
-	if not milestone_counts.has(base_level) or not Upgrades.eligible(id, milestone_counts[base_level]): return false
+	if pending_upgrade_tier == 0 or not id in Upgrades.TIERS[pending_upgrade_tier - 1]: return false
+	if not Upgrades.eligible(id, milestone_counts[pending_upgrade_tier]): return false
+	pending_upgrade_tier = 0
 	upgrades.append(id)
 	base_upgraded.emit(id)
 	if base_level == 4:
@@ -370,7 +383,7 @@ func place_selected(cell: Vector3i) -> Node3D:
 		_dirty = true
 		_rejected_placement(card, cell, towers.last_error)
 		return null
-	GameAudio.play_effect(&"placement")
+	if not (tower is DefenseTower and tower.level > 1): GameAudio.play_effect(&"placement")
 	build_history.record(before,card,tower)
 	var removed := selected
 	cards.remove_at(removed)

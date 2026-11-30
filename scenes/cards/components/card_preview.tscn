@@ -3,14 +3,10 @@
 [ext_resource type="Script" path="res://scripts/cards/presentation/card_preview.gd" id="1"]
 [ext_resource type="Shader" path="res://assets/shaders/placement_ground.gdshader" id="2"]
 
+[ext_resource type="Script" path="res://scripts/levels/presentation/unit_range.gd" id="3"]
+
 [sub_resource type="ShaderMaterial" id="GroundMaterial"]
 shader = ExtResource("2")
-
-[sub_resource type="StandardMaterial3D" id="RangeMaterial"]
-transparency = 1
-shading_mode = 0
-cull_mode = 2
-vertex_color_use_as_albedo = true
 
 [node name="Preview" type="Node3D"]
 visible = false
@@ -22,4 +18,4 @@ material_override = SubResource("GroundMaterial")
 
 [node name="AttackArea" type="MeshInstance3D" parent="."]
 cast_shadow = 0
-material_override = SubResource("RangeMaterial")
+script = ExtResource("3")

@@ -48,7 +48,7 @@ func open_shop() -> void:
 	shop.view.finish_animation()
 	await frames()
 
-func place_valid(card: BuildCard, excluded_turn := -1) -> Node3D:
+func place_valid(card: BuildCard, excluded_turn := -1, new_site := false) -> Node3D:
 	await until(func(): return not cards.controller.computing)
 	cards.select_card(cards.cards.find(card),false)
 	for turn in 4:
@@ -57,6 +57,7 @@ func place_valid(card: BuildCard, excluded_turn := -1) -> Node3D:
 		for z in range(-3,10):
 			for x in range(-2,15):
 				var at := Vector3i(x,0,z)
+				if new_site and cards.towers.upgrade_target(at,card) != null: continue
 				if cards.towers.validate_card(card,at,turn).is_empty():
 					var result: Node3D = cards.place_selected(at)
 					await frames()
@@ -92,7 +93,7 @@ func verify() -> void:
 	wave = session.get_node("EnemyWave")
 	await until(func(): return not cards.controller.computing)
 	check(session.level.configuration_error().is_empty() and session.level.wave_count() == 6,"Valid six-wave first level")
-	check(director.stage == &"mode" and cards.cards.is_empty() and cards.towers.towers.is_empty(),"First level begins without towers/cards and offers guidance choice")
+	check(director.stage == &"mode" and cards.cards.is_empty() and cards.towers.towers.is_empty(),"First level starts with an empty hand and no deployed towers")
 	check(not wave.start_wave() and not shop.can_open(),"Mode choice guards real start and shop APIs")
 	check(director.definition.first_purchase.make_card().price == director.definition.first_purchase.tower.card_price,"First purchase uses official price")
 	check(director.definition.second_purchase.make_card().price == director.definition.second_purchase.tower.card_price,"Second purchase uses official price")
@@ -114,12 +115,13 @@ func verify() -> void:
 	if not check(await until(func(): return director.stage == &"shot_aim"),"First cohort triggers held aiming lesson"): finish(); return
 	check(cards.towers.combat.barracks.units.size() == 2,"Opening has two real temporary guards")
 	check(director.overlay.actions.get_child_count() == 0 and not director.overlay.blocker.visible,"First shot accepts hand input without Continue")
-	var spell_card: BuildCard = cards.cards[0]
-	cards.select_card(0,false)
-	check(cards.selected == 0,"First shot can be selected")
+	var shot_index: int = cards.cards.find_custom(func(c): return c.spell != null)
+	var spell_card: BuildCard = cards.cards[shot_index]
+	cards.select_card(shot_index,false)
+	check(cards.selected == shot_index,"First shot can be selected")
 	cards.select_card(-1)
 	check(director.stage == &"shot_aim" and cards.cards.has(spell_card),"Cancelling aim retains card and lesson")
-	cards.select_card(0,false)
+	cards.select_card(shot_index,false)
 	check(cards.place_selected(Vector3i(30,0,30)) == null and cards.cards.has(spell_card),"Empty first shot preserves card for retry")
 	check(spell_card.spell.valid_target(cards.towers.combat,Vector3i(30,0,30)),"Normal spell legality permits ground outside roads")
 	var enemy: Node3D = wave.living_enemies()[0]
@@ -131,7 +133,7 @@ func verify() -> void:
 	await frames()
 	check(cards.towers.combat.barracks.units.is_empty(),"First-wave guards leave after the wave")
 	check(shop.coins >= director.definition.required_budget(shop.current_reroll_price()),"Story supplies fund both full-price purchases and refresh")
-	check(cards.cards.filter(func(c): return c.tower != null).size() == 3,"Both modes receive three construction cards")
+	check(cards.cards.filter(func(c): return c.tower != null).size() == 4,"Reserve sentry and three supply cards")
 	var coins: int = shop.coins
 	var count: int = cards.cards.size()
 	director.grant_supplies()
@@ -168,7 +170,19 @@ func verify() -> void:
 	cards.build_history.undo()
 	await frames()
 	check(director.stage == &"replace" and cards.cards.has(first) and cards.towers.towers.is_empty(),"Undo returns exact purchased card and resets placement evidence")
-	check(await place_valid(first,first_turn) != null and director.stage == &"reroll","Different facing completes real replacement")
+	check(await place_valid(first,first_turn) != null and director.stage == &"tower_upgrade","Different facing immediately starts upgrade lesson")
+	check(director.stage == &"tower_upgrade" and not director.can_start_wave(),"Mandatory upgrade waits for a real placement")
+	var sentry := await place_valid(director._reserve_sentry)
+	if not check(sentry != null and sentry.level == 2 and cards.towers.towers.size() == 1,"Stack the reserve sentry without changing tower count"): finish(); return
+	cards.build_history.undo()
+	await frames()
+	check(sentry.level == 1 and cards.cards.has(director._reserve_sentry) and director.stage == &"redeploy","May undo the upgrade and freely redeploy")
+	var second_sentry := await place_valid(director._reserve_sentry,-1,true)
+	check(second_sentry != null and second_sentry != sentry and sentry.level == 1 and director.stage == &"reroll","Both sentries can defend separate positions")
+	cards.build_history.undo()
+	await frames()
+	cards.select_card(cards.cards.find(director._reserve_sentry),false)
+	check(cards.place_selected(Vector3i(sentry.grid_cell.x,0,sentry.grid_cell.y)) == sentry and sentry.level == 2,"Level two sentry restored before wave two")
 	await open_shop()
 	check(shop.reroll() and director.stage == &"buy_second","One successful reroll opens second purchase")
 	shop.view.finish_animation()
@@ -184,13 +198,18 @@ func verify() -> void:
 	check(director.stage == &"place_second" and cards.cards.has(second),"Repeated offer/purchase notifications cannot return to buying")
 	if not check(await place_valid(second) != null and director.stage == &"build","Owned Crossfire can finish placement"): finish(); return
 	for card: BuildCard in cards.cards.duplicate():
-		if card.tower != null:
+		if card.tower != null and card != director._reserve_sentry:
 			if not check(await place_valid(card) != null,"Supply card supports five-tower threshold"): finish(); return
 	await frames()
-	check(director.stage == &"free" and cards.milestone_counts.has(1),"Five towers unlock wave two and record their types")
+	check(director.stage == &"free" and cards.milestone_counts.is_empty() and cards.participating_tower_count == 0,"Five new towers unlock wave two without granting base progress")
 	await open_shop()
-	check(not shop.upgrade_base("wizard"),"Guided upgrade is held until wave two ends")
+	check(not shop.begin_base_upgrade() and not shop.upgrade_base("wizard"),"Guided upgrade is held until wave two ends")
 	shop.close_shop()
+	var fifth: BuildCard = cards.build_history.entries.back().card
+	cards.build_history.undo()
+	await frames()
+	check(director.stage == &"build" and not director.can_start_wave() and cards.milestone_counts.is_empty(),"Undoing tower five reopens construction without earning the milestone")
+	if not check(await place_valid(fifth) != null and director.can_start_wave(),"Replacing the fifth tower restores the wave prompt"): finish(); return
 	await complete_campaign()
 	finish()
 
@@ -199,6 +218,7 @@ func complete_campaign() -> void:
 		await until(func(): return not cards.controller.computing)
 		check(wave.start_wave(),"Start formal wave %d" % (number+1))
 		if number == 1:
+			check(cards.participating_tower_count == 5 and cards.milestone_counts.has(1),"Five towers enter service together at wave start")
 			check(not cards.build_history.available() and cards.build_history.entries.is_empty(),"Opening combat clears previous build history")
 		if number == 2:
 			await until(func(): return wave.alive > 0)
@@ -218,7 +238,7 @@ func complete_campaign() -> void:
 			await open_shop()
 			var arc: Control = shop.view.get_node("BaseUpgrades")
 			check(arc.visible and arc.towers_filled == 5 and arc.tower_goal == 5,"Base displays the filled five-tower progress")
-			check(shop.upgrade_base("wizard") and cards.base_level == 2 and director.stage == &"free","Upgrade returns control immediately")
+			check(shop.begin_base_upgrade() and shop.upgrade_base("wizard") and cards.base_level == 2 and director.stage == &"free","Upgrade returns control immediately")
 		if number == 2:
 			check(session.choosing_relic and director.stage == &"relic_brief","First ACT introduces relic before new entrance")
 			check(not session.relic_choice.choosing and not session.relic_choice.modal.visible and session.relic_choice.offers.is_empty(),"Relic choices wait until the briefing is dismissed")

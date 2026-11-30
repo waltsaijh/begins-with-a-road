@@ -115,10 +115,14 @@ func verify() -> void:
 		var card: BuildCard = director._owned(definition)
 		if not check(card != null and await build_defense(card),"Constructs actual defense for "+definition.name_key): finish(); return
 	await open_shop()
-	check(shop.upgrade_base("wizard"),"Natural five-kind defense selects wizard")
+	check(not shop.begin_base_upgrade(),"New towers await their first wave")
+	shop.close_shop()
 	for number in range(1,6):
 		if session.finished: break
 		await fight()
+		if number == 1:
+			await open_shop()
+			check(shop.begin_base_upgrade() and shop.upgrade_base("wizard"),"Five participating kinds unlock wizard after wave two")
 		if session.choosing_relic:
 			check(session.relic_choice.choose(session.relic_choice.offers[0]),"Natural run selects actual relic")
 			await until(func(): return not session.choosing_relic)
