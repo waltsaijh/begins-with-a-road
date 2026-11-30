@@ -1,5 +1,15 @@
 # Routing Sandbox — Phase 5 交接
 
+## 2026-11-30 第一關：雲海警報
+
+基於 `experiment/routing-sandbox`／`fe4e254`，完成兩幕六波的劇情首關，本輪未 commit／push。使用者原有的 Frontier 30 行空值移除保持原樣。F6 開 `scenes/levels/first_campaign.tscn`，或 F5 從第一關正式選圖進入；每次可選完整／略過引導，正式試玩會保存通關進度。
+
+修正買交叉火力後刷新回退購買的根因：舊 rerolled 連線無條件回 BUY_NEW，購入後卻解除刷新規則。現在依成功交易與持牌前進，只有刷新教學接受刷新；UI、點放／拖放／快捷鍵與真實 API 共用政策。教學配方改成無價格的 TutorialCardRecipe，取正式塔價。波一後補足兩次採購＋一次刷新＋餘額（現 92），另給三塔；首波兩名護衛與射擊支援。加入六塔真實射程／攻擊的隔離演練、撤回及轉向重放、五塔免費升級、依選擇提示新法術、遺物→玩家選新入口→補防提醒、事件及普通通關／下一關。完整設計、檔案責任、經濟與驗證見 [tutorial_campaign.md](tutorial_campaign.md)。
+
+本次 4.7.2 有界單實例 headless：第一關流程 94、略過／五個 Lv.2 分支／輸入／雙語三尺寸 137、實際重玩／第一關至 Frontier／返回 15、自然戰鬥 29；另有原焦點幾何、商店、法術、拖放、目錄通過，撤回 19、右鍵 11、事件 295。自然戰鬥採正常收入再投資，六波後剩 8／20 HP，固定種子與部署保存在日誌。中英 translation 已重新匯入，1292 個語言值與 CSV 一致。未執行 GPU、Web 或長時間壓測，人工清單在 [tests/tutorial/README.md](../tests/tutorial/README.md)。
+
+保留兩類失敗：拖放四項動畫斷言是 fixed-fps 與實際時間混用，改用 max-fps 60、保持測試及產品不變即通過；舊 result_actions 的 Frontier→Bridge 被原始 Start2 非道路格擋住（37,0,0，tile 0），且舊測試將 Bridge 視為末關，與目前五關目錄不符。Bridge 場景／Level／TerrainLayout blob 與開始 HEAD 相同，本輪未改這份地圖及後半測試。完整第一關→Frontier 已獨立通過。日誌及命令在 `.godot/test-results/tutorial_campaign/`；原始失敗未覆寫。匯入 Safe save 與部分退出 ObjectDB／resource 警告仍記錄，無 GPU 驗收結論。
+
 ## 2026-11-30 main／sandbox 整合
 
 以 sandbox `91c1c86` 合併 main `635b73b`，保留兩邊功能及使用者已提交的 Highroad 波表。三個文字／二進位衝突為 AGENTS 與中英 translation：工作紀錄合併保留，翻譯以合併後 CSV 重新匯入；雙方 key 無遺失，1114 個語言值逐項相符。程式自動合併後另驗證基地遺物、障礙與新敵人／卡牌流程。

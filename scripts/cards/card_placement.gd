@@ -1,9 +1,14 @@
 extends Node3D
 signal cards_changed
+signal spell_cast(spell: CommanderSpell, cell: Vector3i, target_count: int)
+signal base_upgraded(id: String)
 signal selection_changed(card: BuildCard)
 signal card_placed(card: BuildCard, tower: Node3D, cell: Vector3i, rotation_steps: int)
 signal traffic_preview_changed(effect: Dictionary)
 signal build_preview_changed(card: BuildCard, cell: Vector3i, rotation_steps: int, error: String)
+## Scenario policy is checked by both GUI presentation and authoritative actions.
+var tutorial_rule: Callable
+var spell_rule: Callable
 var traffic_candidate := {}
 ## Only the independent construction playground installs this controller.
 var construction: Node
@@ -52,6 +57,14 @@ var _wave_start_pending := false
 var _shop_open := false
 var _hint_cell := TileConstants.INVALID_CELL
 var _mouse_in_viewport := true
+
+func allows_action(action: StringName, value: Variant = null) -> bool:
+	return not tutorial_rule.is_valid() or tutorial_rule.call(action,value)
+
+func refresh_policy() -> void:
+	for view: Button in hand.views:
+		view.phase_enabled = view.card != null and ((view.card.spell != null) == _wave_active) and allows_action(&"select",view.card)
+	$Shop.refresh_policy()
 
 func _ready() -> void:
 	build_history = preload("res://scripts/cards/build_history.gd").new()
@@ -228,14 +241,14 @@ func _refresh_input_state() -> void:
 	select_card(-1)
 	hand.set_collapsed(_shop_open)
 	hand.set_stowed(entry_selection_active or _wave_start_pending or (_wave_active and not _has_spells()))
-	for view: Button in hand.views:
-		view.phase_enabled = view.card != null and ((view.card.spell != null) == _wave_active)
+	refresh_policy()
 
 func _can_cast() -> bool:
 	return commander_enabled and _wave_active and not (pause_locked or entry_selection_active or _wave_start_pending or _shop_open or ScreenTransition.active)
 
 func _can_use(index: int) -> bool:
 	if index < 0 or index >= cards.size() or cards[index] == null: return false
+	if not allows_action(&"select",cards[index]): return false
 	return (_can_cast() and not get_tree().paused) if cards[index].spell != null else not input_suspended
 
 func _has_spells() -> bool:
@@ -282,10 +295,11 @@ func _capture_milestones() -> void:
 			milestone_counts[tier] = counts
 
 func accept_upgrade(id: String) -> bool:
-	if not commander_enabled or not _shop_open or not $Shop.can_open() or $Shop.purchase_rule.is_valid(): return false
+	if not commander_enabled or not _shop_open or not $Shop.can_open() or not allows_action(&"upgrade",id): return false
 	if base_level > Upgrades.TIERS.size() or not id in Upgrades.TIERS[base_level - 1]: return false
 	if not milestone_counts.has(base_level) or not Upgrades.eligible(id, milestone_counts[base_level]): return false
 	upgrades.append(id)
+	base_upgraded.emit(id)
 	if base_level == 4:
 		_append_spell(Upgrades.SPELLS[id])
 		_refresh_input_state()
@@ -312,6 +326,11 @@ func place_selected(cell: Vector3i) -> Node3D:
 		return null
 	var card := cards[selected]
 	if card.spell != null:
+		if spell_rule.is_valid():
+			var reason: String = spell_rule.call(card.spell,cell)
+			if not reason.is_empty():
+				_rejected_placement(card,cell,reason)
+				return null
 		if not card.spell.valid_target(towers.combat, cell) or cell == _first_strike:
 			GameAudio.play_effect(&"wrong_placement")
 			hand.views[selected].spell_feedback(false)
@@ -330,11 +349,13 @@ func place_selected(cell: Vector3i) -> Node3D:
 			cards.remove_at(index)
 			hand.remove_card(index)
 		_refresh_input_state()
+		spell_cast.emit(card.spell,cell,card.spell.targets_in(towers.combat,cell).size())
 		card.spell.resolve(towers.combat, cell)
 		if first != TileConstants.INVALID_CELL and towers.combat.wave.active: card.spell.resolve(towers.combat, first)
 		cards_changed.emit()
 		return self
 	var rotation_steps := turns
+	if not allows_action(&"place",card): return null
 	if is_instance_valid(construction):
 		var error: String = construction.validate_candidate(card,cell,turns)
 		if not error.is_empty():
@@ -363,6 +384,9 @@ func _rejected_placement(card: BuildCard, cell: Vector3i, reason: String) -> voi
 	GameAudio.play_effect(&"wrong_placement")
 	var anchor: Vector3 = placement.map.to_global(placement.map.map_to_local(cell)+Vector3.UP*0.3) if cell != TileConstants.INVALID_CELL else Vector3.ZERO
 	placement_notice.present(reason,anchor)
+	if card.spell != null:
+		if selected >= 0: hand.views[selected].spell_feedback(false)
+		return
 	if cell == TileConstants.INVALID_CELL or not card.configuration_error().is_empty(): return
 	var target: DefenseTower = towers.upgrade_target(cell,card)
 	if target != null: preview.show_upgrade(placement.map,target,towers.validate_card(card,cell,turns))
@@ -370,6 +394,7 @@ func _rejected_placement(card: BuildCard, cell: Vector3i, reason: String) -> voi
 	preview.flash_invalid()
 
 func rotate_card(amount: int) -> void:
+	if not allows_action(&"rotate"): return
 	if input_suspended or selected < 0:
 		return
 	for step in range(1,5):

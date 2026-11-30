@@ -1,23 +1,19 @@
 @tool
 class_name TutorialDefinition
 extends Resource
-## Authored teaching recipes; progression and input gates belong to the director.
-@export var starting_cards: Array[BuildCard] = []
-@export var guided_cells: Array[Vector3i] = []
-@export var guided_turns := PackedInt32Array([0,1])
-@export var upgrade_card: BuildCard
-@export var new_card: BuildCard
+## First-level supplies are shared by guided and unguided play.
+@export var first_purchase: TutorialCardRecipe
+@export var second_purchase: TutorialCardRecipe
+@export var supplies: Array[TutorialCardRecipe] = []
+@export var guard_cell := Vector2i(6,2)
+@export_range(0,100,1) var reserve_gold := 10
+
+func required_budget(reroll_cost: int) -> int:
+	return first_purchase.tower.card_price+second_purchase.tower.card_price+reroll_cost+reserve_gold
 
 func configuration_error() -> String:
-	if starting_cards.size() != 3 or guided_cells.size() != 2 or guided_turns.size() != 2: return "Tutorial needs three cards and two guided placements"
-	for card in starting_cards:
-		if card == null or not card.configuration_error().is_empty() or card.tower == null: return "Invalid tutorial starting card"
-	if upgrade_card == null or new_card == null: return "Tutorial shop cards are missing"
-	if not upgrade_card.configuration_error().is_empty() or not new_card.configuration_error().is_empty(): return "Invalid tutorial shop card"
-	if upgrade_card.tower == null or new_card.tower == null: return "Tutorial purchases must be tower cards"
-	var has_upgrade_tower := false
-	for card in starting_cards:
-		if card.tower == upgrade_card.tower: has_upgrade_tower = true
-		if card.tower == new_card.tower: return "New tutorial tower must not appear in the starting hand"
-	if not has_upgrade_tower: return "Upgrade tower must appear in the starting hand"
+	if first_purchase == null or second_purchase == null: return "Missing first-level purchases"
+	if supplies.size() < 3: return "First level needs three supply cards to reach five towers"
+	for recipe in [first_purchase,second_purchase]+supplies:
+		if recipe == null or not recipe.configuration_error().is_empty(): return "Invalid first-level card recipe"
 	return ""

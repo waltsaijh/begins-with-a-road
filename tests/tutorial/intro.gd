@@ -4,284 +4,243 @@ class TestViewport extends SubViewport:
 	signal mouse_entered
 	signal mouse_exited
 var failures: Array[String] = []
+var checks := 0
 var viewport: SubViewport
 var session: Node3D
-func _ready() -> void: verify.call_deferred()
-func check(ok: bool, message: String) -> void:
+var cards: Node
+var shop: Node
+var director: Node
+var wave: Node
+var _began := 0
+
+func _ready() -> void:
+	_began = Time.get_ticks_msec()
+	verify.call_deferred()
+
+func _process(_delta: float) -> void:
+	if Time.get_ticks_msec()-_began > 90000:
+		check(false,"90-second watchdog")
+		finish()
+
+func check(ok: bool, message: String) -> bool:
+	checks += 1
 	if not ok:
 		failures.append(message)
 		push_error(message)
+	return ok
+
 func frames(n := 3) -> void:
 	for i in n: await get_tree().process_frame
-func mouse(point: Vector2, button: MouseButton, pressed: bool) -> void:
-	var event := InputEventMouseButton.new()
-	event.position = point
-	event.button_index = button
-	event.pressed = pressed
-	event.button_mask = (MOUSE_BUTTON_MASK_RIGHT if button == MOUSE_BUTTON_RIGHT else MOUSE_BUTTON_MASK_LEFT) if pressed else 0
-	viewport.push_input(event,true)
-func motion(point: Vector2, delta: Vector2, mask: int) -> void:
-	var event := InputEventMouseMotion.new()
-	event.position = point
-	event.relative = delta
-	event.button_mask = mask
-	viewport.push_input(event,true)
-func snapshot(name: String) -> void:
-	if DisplayServer.get_name() == "headless": return
-	await RenderingServer.frame_post_draw
-	var body: Label = session.tutorial.overlay.get_node("Panel/Margin/Rows/Body")
-	if body.is_visible_in_tree():
-		check(body.get_line_count() == body.text.count("\n")+1,"Authored tutorial lines should fit without mid-phrase wrapping: "+name)
-	viewport.get_texture().get_image().save_png(Artifacts.path("tutorial/"+name+".png"))
-func click(control: Control) -> void:
-	var point := control.get_global_transform_with_canvas()*(control.size*0.5)
-	motion(point,Vector2.ZERO,0)
-	mouse(point,MOUSE_BUTTON_LEFT,true)
-	mouse(point,MOUSE_BUTTON_LEFT,false)
+
+func until(predicate: Callable, budget := 600) -> bool:
+	for i in budget:
+		if predicate.call(): return true
+		await get_tree().process_frame
+	return predicate.call()
+
+func action(id: StringName) -> void:
+	await frames(1)
+	director._on_action(id)
+	await frames(2)
+
+func open_shop() -> void:
+	shop.open_shop()
+	shop.view.finish_animation()
 	await frames()
-func click_base() -> void:
-	var camera: Camera3D = session.get_node("Camera3D")
-	var point := camera.unproject_position(session.get_node("Goal").global_position+Vector3.UP*1.4)
-	motion(point,Vector2.ZERO,0)
-	mouse(point,MOUSE_BUTTON_LEFT,true)
-	mouse(point,MOUSE_BUTTON_LEFT,false)
-	await frames()
-func place_input(card: BuildCard, cell: Vector3i, turns: int) -> Node3D:
-	var cards: Node = session.get_node("CardPlacement")
-	cards.select_card(-1)
-	cards.hand.finish_animation()
-	await click(cards.hand.views[cards.cards.find(card)])
-	for i in turns:
-		var key := InputEventKey.new()
-		key.physical_keycode = KEY_R
-		key.pressed = true
-		viewport.push_input(key,true)
-		key.pressed = false
-		viewport.push_input(key,true)
-	var camera: Camera3D = session.get_node("Camera3D")
-	var offset: Vector2i = card.rotation_anchor_offset(cards.turns, cards._initial_turns)
-	var pointer_cell := cell-Vector3i(offset.x,0,offset.y)
-	if cards.towers.upgrade_target(cell, card) != null: pointer_cell = cell
-	var point := camera.unproject_position(cards.placement.map.to_global(cards.placement.map.map_to_local(pointer_cell)))
-	motion(point,Vector2.ZERO,0)
-	await frames()
-	mouse(point,MOUSE_BUTTON_LEFT,true)
-	mouse(point,MOUSE_BUTTON_LEFT,false)
-	await frames()
-	return cards.towers.upgrade_target(cell)
-func place(card: BuildCard, cell: Vector3i, turns: int) -> Node3D:
-	var cards: Node = session.get_node("CardPlacement")
+
+func place_valid(card: BuildCard, excluded_turn := -1) -> Node3D:
+	await until(func(): return not cards.controller.computing)
 	cards.select_card(cards.cards.find(card),false)
-	cards.rotate_card(turns)
-	return cards.place_selected(cell)
+	for turn in 4:
+		if turn == excluded_turn or not card.allows_rotation(turn): continue
+		cards.turns = turn
+		for z in range(-3,10):
+			for x in range(-2,15):
+				var at := Vector3i(x,0,z)
+				if cards.towers.validate_card(card,at,turn).is_empty():
+					var result: Node3D = cards.place_selected(at)
+					await frames()
+					return result
+	check(false,"No legal placement for "+card.localized_name()+" in "+str(director.stage))
+	return null
+
+func finish() -> void:
+	set_process(false)
+	var output := {"checks":checks,"failures":failures,"elapsed_ms":Time.get_ticks_msec()-_began}
+	var path := Artifacts.path("tutorial_campaign/run_%d.json" % Time.get_unix_time_from_system())
+	FileAccess.open(path,FileAccess.WRITE).store_string(JSON.stringify(output,"\t"))
+	print("CAMPAIGN_RESULT ",JSON.stringify(output))
+	if is_instance_valid(session): session.queue_free()
+	await frames(4)
+	if is_instance_valid(viewport): viewport.queue_free()
+	await frames(2)
+	get_tree().quit(0 if failures.is_empty() else 1)
+
 func verify() -> void:
-	LevelProgress.load_progress(Artifacts.path("tutorial/completion.cfg"))
-	LevelProgress._completed.erase("tutorial")
+	LevelProgress.load_progress(Artifacts.path("tutorial_campaign/test_progress.cfg"))
+	LevelProgress._completed.clear()
+	LevelProgress._encountered.clear()
 	TranslationServer.set_locale("zh_TW")
 	viewport = TestViewport.new()
 	viewport.size = Vector2i(1280,800)
-	viewport.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	add_child(viewport)
-	session = load("res://scenes/level.tscn").instantiate()
-	session.level = load("res://assets/data/levels/tutorial.tres")
+	session = preload("res://scenes/levels/first_campaign.tscn").instantiate()
 	viewport.add_child(session)
-	await frames(12)
-	while session.get_node("PortalMap").computing: await frames(1)
-	viewport.mouse_entered.emit()
-	var director: Node = session.tutorial
-	var data: TutorialDefinition = session.level.tutorial
-	var cards: Node = session.get_node("CardPlacement")
-	var shop: Node = cards.get_node("Shop")
+	director = session.tutorial
+	cards = session.get_node("CardPlacement")
+	shop = cards.get_node("Shop")
+	wave = session.get_node("EnemyWave")
+	await until(func(): return not cards.controller.computing)
+	check(session.level.configuration_error().is_empty() and session.level.wave_count() == 6,"Valid six-wave first level")
+	check(director.stage == &"mode" and cards.cards.is_empty() and cards.towers.towers.is_empty(),"First level begins without towers/cards and offers guidance choice")
+	check(not wave.start_wave() and not shop.can_open(),"Mode choice guards real start and shop APIs")
+	check(director.definition.first_purchase.make_card().price == director.definition.first_purchase.tower.card_price,"First purchase uses official price")
+	check(director.definition.second_purchase.make_card().price == director.definition.second_purchase.tower.card_price,"Second purchase uses official price")
+	await action(&"full")
+	await action(&"continue")
+	await action(&"continue")
+	await action(&"continue")
+	check(director.stage == &"camera","Opening explains base, entrance and integrity before camera practice")
 	var camera: Camera3D = session.get_node("Camera3D")
-	var wave: Node = session.get_node("EnemyWave")
-	var deals: Array[bool] = []
-	cards.cards_changed.connect(func():
-		if director.stage == director.Stage.FIRST and cards.cards == data.starting_cards and deals.is_empty():
-			deals.append(cards.hand._entering.size() == 3 and cards.hand.views.all(func(view): return view.modulate.a == 0.0)))
-	check(session.level.acts.size() == 1 and session.level.wave_count() == 3,"Tutorial has one ACT and three waves")
-	check(director != null and cards.cards.is_empty() and cards.hand.views.is_empty(),"Camera practice must begin without cards")
-	check(not wave.start_allowed and place(data.starting_cards[0],data.guided_cells[0],0) == null,"Camera step blocks premature building and waves")
-	cards.select_card(-1)
-	session.get_node("LevelHUD").set_paused(true)
+	camera.focus += Vector3(1,0,0)
+	camera.size += 1
+	camera.azimuth += 0.3
+	camera.update_pose()
 	await frames()
-	check(not director.overlay.visible and not director.ghost.visible and not director.focus_layer.visible and director.stage == director.Stage.CAMERA,"Pause hides tutorial presentation without advancing its step")
-	session.get_node("LevelHUD").set_paused(false)
-	await frames()
-	await snapshot("01_camera")
-	mouse(Vector2(640,400),MOUSE_BUTTON_LEFT,true)
-	motion(Vector2(680,420),Vector2(40,20),MOUSE_BUTTON_MASK_LEFT)
-	mouse(Vector2(680,420),MOUSE_BUTTON_LEFT,false)
-	mouse(Vector2(640,400),MOUSE_BUTTON_WHEEL_UP,true)
-	mouse(Vector2(800,400),MOUSE_BUTTON_RIGHT,true)
-	motion(Vector2(640,560),Vector2(-160,160),MOUSE_BUTTON_MASK_RIGHT)
-	camera._advance_orbit(0.05)
-	mouse(Vector2(640,560),MOUSE_BUTTON_RIGHT,false)
-	await frames()
-	check(director.stage == director.Stage.FIRST and director.camera_actions == [true,true,true],"Real camera pan/zoom/orbit advances the first step")
-	check(cards.cards == data.starting_cards and not deals.is_empty() and deals[0],"Step two deals the authored hand with an arrival animation")
-	await snapshot("02_dealing")
-	await get_tree().create_timer(0.9,true,false,true).timeout
-	await frames()
-	check(cards.hand._entering.is_empty() and director.focus.target == cards.hand.views[0],"The first card becomes the spotlight target after dealing")
-	check(director._ghost_material.get_shader_parameter("tint").a < 0.5,"Guided tower must be translucent")
-	var ghost_alphas: Array[float] = []
-	for i in 8:
-		ghost_alphas.append(director._ghost_material.get_shader_parameter("tint").a)
-		await get_tree().create_timer(0.2,true,false,true).timeout
-	check(ghost_alphas.max()-ghost_alphas.min() > 0.12,"Guided tower transparency must pulse over a complete cycle")
-	await snapshot("02_first_target")
+	check(director.stage == &"start","Actual camera changes complete practice")
+	check(wave.start_wave(),"First real wave can start")
+	if not check(await until(func(): return director.stage == &"shot_brief"),"First cohort triggers held aiming lesson"): finish(); return
+	check(cards.towers.combat.barracks.units.size() == 2,"Opening has two real temporary guards")
+	await action(&"continue")
+	var spell_card: BuildCard = cards.cards[0]
 	cards.select_card(0,false)
-	await get_tree().create_timer(0.25,true,false,true).timeout
-	check(director.focus.target == null and director.focus._alpha == 0.0 and director.focus._outgoing_alpha == 0.0,"Selecting the requested card must fade out its focus frame")
+	check(cards.selected == 0,"First shot can be selected")
 	cards.select_card(-1)
-	session._begin_wave_start()
-	check(not session._wave_starting,"Cannot skip placement by starting a wave")
-	var count: int = cards.cards.size()
-	check(place(data.starting_cards[0],data.guided_cells[0],1) == null and cards.cards.size() == count,"Wrong first orientation is rejected without consuming a card")
-	var first := await place_input(data.starting_cards[0],data.guided_cells[0],0)
-	check(first != null and director.stage == director.Stage.ROTATED,"First exact hologram placement advances")
-	await get_tree().create_timer(0.6,true,false,true).timeout
-	await snapshot("02_rotated_target")
-	check(cards.placement.map.get_cell_item(Vector3i(3,0,-1)) > 0 and cards.towers.occupied.has(Vector2i(3,0)),"First tower adds a real bypass around its occupied road")
-	while session.get_node("PortalMap").computing: await frames(1)
-	check(place(data.starting_cards[1],data.guided_cells[1],0) == null,"Second card requires rotation")
-	check(await place_input(data.starting_cards[1],data.guided_cells[1],data.guided_turns[1]) != null and director.stage == director.Stage.FREE,"Rotated hologram accepts exactly 90 degrees")
-	check(cards.placement.map.get_cell_item(Vector3i(4,0,2)) > 0 and cards.towers.occupied.has(Vector2i(6,1)),"Second tower adds the rotated bypass")
-	while session.get_node("PortalMap").computing: await frames(1)
-	check(cards.towers.validate_card(data.starting_cards[2],Vector3i(9,0,4),0).is_empty() and cards.towers.validate_card(data.starting_cards[2],Vector3i(10,0,4),0).is_empty(),"Third placement has multiple legal choices")
-	check(await place_input(data.starting_cards[2],Vector3i(9,0,4),0) != null and director.stage == director.Stage.START,"Free placement enables the real next-wave control")
-	while session.get_node("PortalMap").computing: await frames(1)
-	await snapshot("02_built")
-	await click(session.get_node("LevelHUD").early_start.get_node("Title"))
-	check(session._wave_starting,"Clicking Start next wave starts the opening wait")
-	session._advance_wave_start(1.5)
-	check(wave.active and director.stage == director.Stage.COMBAT and cards.input_suspended,"Wave start uses the real preparation and combat lock")
-	wave._process(20.0)
-	for enemy in wave.living_enemies(): enemy.queue_free()
-	for i in 240:
-		await frames(1)
-		if director.stage == director.Stage.BUY_SENTRY: break
-	shop.view.finish_animation()
-	check(director.stage == director.Stage.BUY_SENTRY and shop.available and shop.offers[0].tower == data.upgrade_card.tower and not session.choosing_relic,"Wave reward guarantees Sentry before any end-of-ACT relic choice")
-	check(not shop.view.opened,"Step four must let the player open the shop")
+	check(director.stage == &"shot_aim" and cards.cards.has(spell_card),"Cancelling aim retains card and lesson")
+	cards.select_card(0,false)
+	check(cards.place_selected(Vector3i(30,0,30)) == null and cards.cards.has(spell_card),"Empty first shot preserves card for retry")
+	check(spell_card.spell.valid_target(cards.towers.combat,Vector3i(30,0,30)),"Normal spell legality permits ground outside roads")
+	var enemy: Node3D = wave.living_enemies()[0]
+	var at: Vector3i = cards.placement.map.local_to_map(cards.placement.map.to_local(enemy.global_position))
+	at.y = 0
+	check(cards.place_selected(at) != null and director.stage in [&"combat",&"arrival"],"Actual hit advances aiming and releases combat")
+	if not check(await until(func(): return director.stage == &"arrival",2400),"First wave can finish using shot and guards"): finish(); return
+	check(wave.killed == 5 and session.total_leaks == 0,"Opening shot/guards defeat all five rats")
 	await frames()
-	check(director.focus.target == session.get_node("Goal"),"The base receives the shop tutorial focus frame")
-	var expanded_width: float = director.focus._rect.size.x
-	await get_tree().create_timer(0.6,true,false,true).timeout
-	check(director.focus._rect.size.x < expanded_width and director.focus._alpha > 0.95 and director.focus.mouse_filter == Control.MOUSE_FILTER_IGNORE,"The focus frame must contract without intercepting clicks")
-	await snapshot("03_open_shop_focus")
-	await click_base()
-	shop.view.finish_animation()
-	await frames()
-	check(shop.view.opened and director.focus.target == shop.view.slots[1].get_node("Face/Card"),"Opening the shop moves the focus frame to the required purchase")
-	check(not session.finished and not LevelProgress.snapshot().has("tutorial"),"Finishing the wave alone does not complete the tutorial")
+	check(cards.towers.combat.barracks.units.is_empty(),"First-wave guards leave after the wave")
+	check(shop.coins >= director.definition.required_budget(shop.current_reroll_price()),"Story supplies fund both full-price purchases and refresh")
+	check(cards.cards.filter(func(c): return c.tower != null).size() == 3,"Both modes receive three construction cards")
 	var coins: int = shop.coins
-	check(not shop.reroll() and shop.coins == coins,"Cannot reroll away the required upgrade card")
-	await click(shop.view.slots[1].get_node("Face/Card"))
-	check(director.stage == director.Stage.UPGRADE,"Buying Sentry advances to upgrade")
+	var count: int = cards.cards.size()
+	director.grant_supplies()
+	check(coins == shop.coins and count == cards.cards.size(),"Supplies are idempotent")
+	var baseline := {"gold":shop.coins,"cards":cards.cards.duplicate(),"tiles":cards.placement.map.get_used_cells(),"wave":session.current_wave,"kills":session.total_kills,"progress":LevelProgress.snapshot()}
+	await action(&"continue")
+	for i in shop.catalog.size():
+		if not check(director.stage == &"demo" and director.demo_index == i,"Demo order follows official shop catalog"): finish(); return
+		if not check(await until(func(): return director.demonstration.observed or director.demonstration.failed,1800),"Bounded demo for "+shop.catalog[i].name_key): finish(); return
+		if not check(director.demonstration.observed,"Real attack hits target for "+shop.catalog[i].name_key): finish(); return
+		var old_demo: WeakRef = weakref(director.demonstration)
+		if i == 2:
+			await action(&"rotate")
+			check(await until(func(): return director.demonstration.observed,1800),"Rotated directional tower hits targets in its new real range")
+			await action(&"replay")
+			check(await until(func(): return director.demonstration.observed,1800),"Current demonstration can replay")
+		await action(&"continue")
+		check(old_demo.get_ref() == null,"Previous demonstration is freed before continuing")
+	check(shop.coins == baseline.gold and cards.cards == baseline.cards and session.current_wave == baseline.wave and session.total_kills == baseline.kills and LevelProgress.snapshot() == baseline.progress,"Demos leave economy, cards, progression and real kills unchanged")
+	check(cards.placement.map.get_used_cells() == baseline.tiles and cards.towers.towers.is_empty() and cards.milestone_counts.is_empty() and cards.build_history.entries.is_empty(),"Demos leave terrain, tower milestones and undo history unchanged")
+	check(camera.focus == director._camera_start.focus+Vector3(1,0,0),"Demonstration restores player's camera")
+	await open_shop()
+	check(shop.view.opened and not shop.reroll(),"Shop opens but early reroll is rejected")
+	check(shop.buy(0),"Required first purchase succeeds at real price")
+	var first: BuildCard = director._first_card
+	check(director.stage == &"place_first" and not shop.buy(0) and not shop.reroll(),"First purchase advances once and closes extra purchases/refreshes")
+	cards.select_card(cards.cards.find(first),false)
+	var before_count: int = cards.cards.size()
+	check(cards.place_selected(TileConstants.INVALID_CELL) == null and before_count == cards.cards.size(),"Failed placement keeps the card and current step")
+	cards.select_card(-1)
+	check(director.stage == &"place_first","Cancelling selection keeps placement step")
+	if not check(await place_valid(first) != null and director.stage == &"undo","Valid first building triggers undo lesson"): finish(); return
+	var first_turn: int = director._first_turn
+	cards.build_history.undo()
 	await frames()
-	await snapshot("03_upgrade")
-	var cells: Array[Vector3i] = cards.placement.map.get_used_cells()
-	var revision: int = session.get_node("PortalMap").revision
-	check(place(data.upgrade_card,Vector3i(4,0,0),0) == null,"Purchased Sentry must upgrade a matching tower")
-	check(await place_input(data.upgrade_card,data.guided_cells[0],3) == first and first.level == 2,"Purchased card upgrades the original tower regardless of its TilePreset orientation")
+	check(director.stage == &"replace" and cards.cards.has(first) and cards.towers.towers.is_empty(),"Undo returns exact purchased card and resets placement evidence")
+	check(await place_valid(first,first_turn) != null and director.stage == &"reroll","Different facing completes real replacement")
+	await open_shop()
+	check(shop.reroll() and director.stage == &"buy_second","One successful reroll opens second purchase")
+	shop.view.finish_animation()
+	check(not shop.reroll(),"Repeated reroll is blocked before purchase")
+	check(shop.buy(0),"Crossfire can be bought with the reserved funds")
+	var second: BuildCard = director._second_card
+	var spent: int = shop.coins
+	shop.open_shop()
+	check(not shop.reroll() and shop.coins == spent,"Regression: buy Crossfire and reroll before placement cannot spend money")
+	shop.rerolled.emit()
+	shop.purchased.emit(second)
 	await frames()
-	shop.view.finish_animation()
-	check(director.stage == director.Stage.REROLL and cards.placement.map.get_used_cells() == cells and session.get_node("PortalMap").revision == revision,"Upgrade keeps roads and navigation unchanged")
-	coins = shop.coins
-	check(not shop.view.opened,"The reroll lesson must also let the player open the shop")
-	await click_base()
-	shop.view.finish_animation()
-	await click(shop.view.slots[0].get_node("Face/Back"))
-	check(shop.coins == coins-shop.reroll_price and director.stage == director.Stage.BUY_NEW,"Player reroll charges the normal fee and advances")
-	check(shop.offers[0].tower == data.new_card.tower,"Refresh guarantees the new tower")
-	for card in data.starting_cards: check(card.tower != shop.offers[0].tower,"New purchase does not appear in the starting deck")
-	shop.view.finish_animation()
-	await snapshot("04_new_tower")
-	await click(shop.view.slots[1].get_node("Face/Card"))
-	check(director.stage == director.Stage.PRACTICE and not session.finished and not LevelProgress.snapshot().has("tutorial") and session.current_wave == 1,"Buying the new tower enters practice without completing the level")
-	check(not cards.towers.placement_rule.is_valid() and not shop.purchase_rule.is_valid() and not shop.reroll_rule.is_valid() and not shop.deal_filter.is_valid(),"Practice removes the guided build and shop restrictions")
-	check(await place_input(data.new_card,Vector3i(8,0,9),0) != null,"The newly purchased tower can be built during practice")
-	await snapshot("05_practice")
-	for wave_index in [1,2]:
-		while session.get_node("PortalMap").computing: await frames(1)
-		await click(session.get_node("LevelHUD").early_start.get_node("Title"))
-		check(session._wave_starting,"Practice permits starting the next wave")
-		session._advance_wave_start(1.5)
-		check(wave.active,"Practice wave really starts")
-		wave._process(20.0)
-		for enemy in wave.living_enemies(): enemy.queue_free()
-		for i in 240:
+	check(director.stage == &"place_second" and cards.cards.has(second),"Repeated offer/purchase notifications cannot return to buying")
+	if not check(await place_valid(second) != null and director.stage == &"build","Owned Crossfire can finish placement"): finish(); return
+	for card: BuildCard in cards.cards.duplicate():
+		if card.tower != null:
+			if not check(await place_valid(card) != null,"Supply card supports five-tower threshold"): finish(); return
+	await frames()
+	check(director.stage == &"upgrade_brief" and cards.milestone_counts.has(1),"Five real towers trigger first milestone lesson")
+	await action(&"continue")
+	await open_shop()
+	check(shop.upgrade_base("wizard"),"Five kinds offer the real wizard upgrade")
+	await frames()
+	check(director.stage == &"upgrade_done" and cards.base_level == 2,"Base success event completes the actual choice")
+	await action(&"continue")
+	check(director.stage == &"free" and director.can_start_wave(),"Purchases and wave start unlock after core lessons")
+	# Save state for the rest of the campaign, then verify normal replay behaviour.
+	await complete_campaign()
+	finish()
+
+func complete_campaign() -> void:
+	for number in range(1,6):
+		await until(func(): return not cards.controller.computing)
+		check(wave.start_wave(),"Start formal wave %d" % (number+1))
+		if number == 1:
+			check(not cards.build_history.available() and cards.build_history.entries.is_empty(),"Opening combat clears previous build history")
+			if check(await until(func(): return director.stage == &"new_spell_brief",600),"Selected upgrade introduces an actually owned spell"):
+				check(director._introduced_spell.kind == &"lightning","Wizard introduces lightning rather than an assumed upgrade")
+				await action(&"continue")
+				cards.select_card(cards.cards.find(cards.cards.filter(func(c): return c.spell == director._introduced_spell)[0]),false)
+				check(cards.place_selected(Vector3i(30,0,30)) != null,"Later spell uses normal off-road targeting")
+		# Progression verification uses bounded real spawn/death events, not _end_run.
+		for frame in 2400:
+			if not wave.active: break
+			for unit: Node3D in wave.living_enemies(): unit.take_damage(10000,"campaign_test")
 			await frames(1)
-			if session.current_wave == wave_index+1 and not session._settling_wave: break
-		if wave_index == 1:
-			check(not session.finished and not LevelProgress.snapshot().has("tutorial") and director.stage == director.Stage.PRACTICE,"Wave two does not complete or repeat the teaching sequence")
-	check(not session.choosing_relic and session.finished and LevelProgress.snapshot().has("tutorial"),"The third wave completes the tutorial immediately without a relic choice")
-	await frames()
-	check(not director.overlay.visible and not director.focus_layer.visible and not director.ghost.visible,"Completion must hide every tutorial hint and focus frame")
-	check(director.stage == director.Stage.DONE,"All three waves complete the teaching sequence")
-	check(session.run_status.get_node("ResultLayer/Result/Center/Panel/Margin/Column/Completion").text == tr("tutorial.done") and session.run_status.get_node("ResultLayer/Result/Center/Panel/Margin/Column/TutorialActions").visible,"Victory panel owns the completion text and actions")
-	check(session.run_status._next_map_id == "frontier","Continue must select the unlocked second battlefield")
-	var confetti: Control = session.run_status.get_node("ResultLayer/Result/Confetti")
-	check(confetti._started and confetti._particles.size() == 24 and GameAudio._victory_pending,"Victory must trigger one small paired burst and a single victory cue")
-	var burst_age: float = confetti._elapsed
-	session.run_status.finish(true)
-	check(confetti._elapsed == burst_age and confetti._particles.size() == 24,"The same result must never restart or duplicate the celebration")
-	await frames()
-	await get_tree().create_timer(0.3,true,false,true).timeout
-	for particle in confetti._particles:
-		var pose: Dictionary = confetti.particle_pose(particle)
-		if not pose.is_empty():
-			check(not confetti.content_rect().grow(8).has_point(pose.position),"Victory paper must stay outside the title, statistics and action area")
-			var edge: float = confetti.content_rect().position.x-54.0 if particle.side < 0 else confetti.content_rect().end.x+54.0
-			check((pose.position.x-edge)*particle.side > 8.0,"Victory paper must spray outward away from both sides of the result")
-	await snapshot("05_victory_burst")
-	await get_tree().create_timer(1.2,true,false,true).timeout
-	check(confetti._particles.is_empty() and not confetti.is_processing(),"Celebration must clear itself after one short burst")
-	await snapshot("05_done")
-	viewport.size = Vector2i(800,600)
-	TranslationServer.set_locale("en")
-	await frames()
-	var result_panel: Control = session.run_status.get_node("ResultLayer/Result/Center/Panel")
-	var result_actions: Control = session.run_status.get_node("ResultLayer/Result/Center/Panel/Margin/Column/TutorialActions")
-	check(result_actions.get_global_rect().end.y < 600 and result_panel.get_global_rect().encloses(result_actions.get_global_rect()) and not director.overlay.visible,"Small English victory actions stay inside the result panel")
-	await snapshot("06_small_en")
-	var saved_cards := data.starting_cards.duplicate()
-	session.queue_free()
-	await frames()
-	session = load("res://scenes/level.tscn").instantiate()
-	session.level = load("res://assets/data/levels/tutorial.tres")
-	viewport.add_child(session)
-	await frames(12)
-	check(session.tutorial.stage == session.tutorial.Stage.CAMERA and session.get_node("CardPlacement").cards.is_empty() and session.get_node("CardPlacement/Shop").coins == 0 and session.get_node("TowerMap").towers.is_empty(),"Replaying tutorial resets to camera practice without cards")
-	await snapshot("07_small_camera_en")
-	var edited := data.duplicate() as TutorialDefinition
-	edited.starting_cards = [data.starting_cards[1],data.starting_cards[0],data.starting_cards[2]]
-	# Footprints differ per preset, so a reordered hand carries its guided targets with it.
-	edited.guided_cells = data.guided_cells.duplicate()
-	edited.guided_cells.reverse()
-	edited.guided_turns = data.guided_turns.duplicate()
-	edited.guided_turns.reverse()
-	check(edited.configuration_error().is_empty(),"Starting hand supports reordering while retaining the upgrade tower")
-	session.queue_free()
-	await frames()
-	session = load("res://scenes/level.tscn").instantiate()
-	session.level = (load("res://assets/data/levels/tutorial.tres") as LevelDefinition).duplicate()
-	session.level.tutorial = edited
-	viewport.add_child(session)
-	await frames(12)
-	while session.get_node("PortalMap").computing: await frames(1)
-	session.tutorial._set_stage(session.tutorial.Stage.FIRST)
-	check(session.get_node("CardPlacement").cards == edited.starting_cards and session.tutorial.overlay.get_node("Panel/Margin/Rows/Body").text.contains(edited.starting_cards[0].tower.localized_name()),"Edited starting cards are used by gameplay and hint text")
-	check(place(edited.starting_cards[0],edited.guided_cells[0],edited.guided_turns[0]) != null,"Edited first card follows the first hologram")
-	while session.get_node("PortalMap").computing: await frames(1)
-	check(place(edited.starting_cards[1],edited.guided_cells[1],edited.guided_turns[1]) != null,"Sentry can be moved to another initial slot")
-	session.tutorial._set_stage(session.tutorial.Stage.UPGRADE)
-	var target: DefenseTower = session.get_node("TowerMap").upgrade_target(edited.guided_cells[1])
-	check(session.tutorial.ghost.upgrade_mode and is_equal_approx(session.tutorial.ghost.hint_anchor.x,target.global_position.x) and is_equal_approx(session.tutorial.ghost.hint_anchor.z,target.global_position.z),"Upgrade hologram finds the matching tower after reordering")
-	var output := {"failures":failures,"rendered":DisplayServer.get_name() != "headless","five_steps":true}
-	FileAccess.open(Artifacts.path("tutorial/intro.json"),FileAccess.WRITE).store_string(JSON.stringify(output))
-	print("TUTORIAL_CHECK:",JSON.stringify(output))
-	session.queue_free()
-	await frames()
-	get_tree().quit(0 if failures.is_empty() else 1)
+		await until(func(): return not session._settling_wave)
+		await frames()
+		if number == 2:
+			check(session.choosing_relic and director.stage == &"relic_brief","First ACT introduces relic before new entrance")
+			check(not session.relic_choice.choose(session.relic_choice.offers[0]),"Relic API is locked until introduction ends")
+			await action(&"continue")
+			check(session.relic_choice.choose(session.relic_choice.offers[0]),"Player can select actual offered relic")
+			await until(func(): return director.stage == &"entry_brief",1200)
+			check(session.choosing_start and not session.expansion.choices.is_empty(),"First level provides real new-entrance candidates")
+			await action(&"continue")
+			check(not session.expansion.commit(TileConstants.INVALID_CELL) and director.stage == &"entry_wait","Invalid new entrance keeps lesson waiting")
+			var at: Vector2i = session.expansion.choices[0].paths.keys()[0]
+			check(session.expansion.commit(Vector3i(at.x,0,at.y)),"New entrance requires player's actual valid commit")
+			check(await until(func(): return director.stage == &"entry_done",1200),"Committed road completion prompts reinforcement")
+			await action(&"continue")
+			check(director.stage == &"free","Reinforcement reminder releases preparation")
+		if number == 4:
+			check(session.choosing_event and director.stage == &"event_brief","First special event follows wave five")
+			check(not session.special_events.choose(0),"Special event API honors introduction lock")
+			await action(&"continue")
+			for option in 2:
+				if session.special_events.option_error(session.special_events.active,option).is_empty():
+					session.special_events.choose(option)
+					if session.special_events._target_option >= 0:
+						for tower: DefenseTower in cards.towers.towers.values():
+							if session.special_events.select_target(tower): break
+					break
+			check(await until(func(): return director.stage == &"free",1200),"Event resolves through original manager")
+	check(session.finished and session.victory and LevelProgress.snapshot().has("tutorial"),"All six real wave completions reach saved victory")
+	check(not director.overlay.visible and not director.focus_layer.visible and director._held_modes.is_empty(),"Victory removes lesson UI and simulation holds")
+	check(session.run_status.next_map != null and session.run_status.column.get_node("NextLevel").visible,"First-level result offers the next campaign level")

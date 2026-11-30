@@ -39,7 +39,7 @@ func verify() -> void:
 	scene = await play("tutorial")
 	scene._end_run(true)
 	column = scene.run_status.column
-	check(column.get_node("TutorialActions").visible and not column.get_node("TutorialActions/Continue").disabled and column.get_node("Home").visible and not column.get_node("NextLevel").visible, "Tutorial win offers one continue action and the main menu")
+	check(column.get_node("Home").visible and column.get_node("NextLevel").visible and column.get_node("Restart").visible, "First campaign win offers the ordinary next-level, restart and home actions")
 	check(scene.run_status.next_map != null and scene.run_status.next_map.id == "frontier", "The tutorial's win unlocks frontier")
 	await leave(scene)
 

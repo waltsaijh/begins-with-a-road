@@ -1,0 +1,8 @@
+[gd_resource type="Resource" script_class="SpecialEventCatalog" format=3]
+[ext_resource type="Script" path="res://scripts/events/special_event_catalog.gd" id="catalog"]
+[ext_resource type="Script" path="res://scripts/events/special_event_definition.gd" id="event"]
+[ext_resource type="Resource" path="res://assets/data/events/event_02.tres" id="supplies"]
+[ext_resource type="Resource" path="res://assets/data/events/event_09.tres" id="gem"]
+[resource]
+script = ExtResource("catalog")
+entries = Array[ExtResource("event")]([ExtResource("supplies"),ExtResource("gem")])

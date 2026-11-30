@@ -1,5 +1,6 @@
 extends CanvasLayer
 signal selected(relic: RelicDefinition)
+var choice_rule: Callable
 const Card = preload("res://scenes/relics/components/relic_card.tscn")
 const IconMask = preload("res://assets/shaders/ui_icon_mask.gdshader")
 ## Held-relic stack count text; HudTextPalette switches it for night skies.
@@ -53,6 +54,7 @@ func begin() -> bool:
 	return true
 
 func debug_reroll() -> bool:
+	if choice_rule.is_valid() and not choice_rule.call(): return false
 	if not OS.is_debug_build() or not choosing or _committing or get_tree().paused: return false
 	var next_offers := relics.options()
 	if next_offers.is_empty(): return false
@@ -127,6 +129,7 @@ func _color_card(card: Button, relic: RelicDefinition) -> void:
 		icon.self_modulate = relic.icon_color()
 
 func choose(relic: RelicDefinition) -> bool:
+	if choice_rule.is_valid() and not choice_rule.call(): return false
 	if not choosing or _committing or get_tree().paused or not offers.has(relic): return false
 	_committing = true
 	if not relics.acquire(relic):

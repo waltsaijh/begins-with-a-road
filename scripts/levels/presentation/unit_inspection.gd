@@ -28,7 +28,7 @@ func _blocked() -> bool:
 	if not is_instance_valid(session) or session.finished or session._loading or session.choosing_start or session.choosing_relic or session.choosing_event or ScreenTransition.active: return true
 	var cards: Node = session.get_node("CardPlacement")
 	if cards.selected >= 0 or cards.hand.is_dragging() or cards._shop_open or cards.entry_selection_active: return true
-	if is_instance_valid(session.tutorial) and session.tutorial.stage < session.tutorial.Stage.PRACTICE: return true
+	if is_instance_valid(session.tutorial) and not session.tutorial.can_inspect(): return true
 	return false
 
 func _unhandled_input(event: InputEvent) -> void:
