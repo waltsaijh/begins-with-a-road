@@ -59,11 +59,13 @@ func _lamp(at: Vector3, _inward: Vector3) -> void:
 	light.shadow_enabled = false; light.position = head+Vector3.UP*.06
 	lamp.add_child(light)
 	var flicker := light.create_tween().set_loops().set_speed_scale(0.4)
-	flicker.tween_property(light, "light_energy", 0.9, .17+randf()*.08).set_trans(Tween.TRANS_SINE)
-	flicker.tween_property(light, "light_energy", 1.3, .21+randf()*.08).set_trans(Tween.TRANS_SINE)
+	var timing := RandomNumberGenerator.new()
+	timing.seed = hash(at)
+	flicker.tween_property(light, "light_energy", 0.9, .17+timing.randf()*.08).set_trans(Tween.TRANS_SINE)
+	flicker.tween_property(light, "light_energy", 1.3, .21+timing.randf()*.08).set_trans(Tween.TRANS_SINE)
 	var dance := lamp.get_child(4).create_tween().set_loops().set_speed_scale(0.4)   # flame tip sways
-	dance.tween_property(lamp.get_child(4), "scale", Vector3(0.85, 1.25, 0.85), .2+randf()*.1)
-	dance.tween_property(lamp.get_child(4), "scale", Vector3(1.1, 0.85, 1.1), .24+randf()*.1)
+	dance.tween_property(lamp.get_child(4), "scale", Vector3(0.85, 1.25, 0.85), .2+timing.randf()*.1)
+	dance.tween_property(lamp.get_child(4), "scale", Vector3(1.1, 0.85, 1.1), .24+timing.randf()*.1)
 
 static func _material(color: Color, glow := false, alpha := 1.0) -> StandardMaterial3D:
 	var m := StandardMaterial3D.new()

@@ -41,6 +41,123 @@ body { background: white; overflow: hidden; touch-action: none; }
 
 		<script src="$GODOT_URL"></script>
 		<script>
+// Shift+F8 records locally inside the focused game, including on embedded pages.
+window.roadPerf = (() => {
+    let toggle, active = false, gl, timer, current, results, pending, longTasks, observer;
+    let beginTime;
+    const quantiles = values => {
+        if (!values.length) return null;
+        const sorted = values.slice().sort((a, b) => a - b);
+        const at = p => Math.round(sorted[Math.ceil(sorted.length * p) - 1] * 100) / 100;
+        return {samples: sorted.length, median: at(0.5), p95: at(0.95), p99: at(0.99), max: at(1)};
+    };
+    function start() {
+        if (!toggle || active || document.hidden) return;
+        document.getElementById('road-perf-report')?.remove();
+        gl = document.getElementById('canvas').getContext('webgl2');
+        timer = gl?.getExtension('EXT_disjoint_timer_query_webgl2');
+        current = null;
+        results = []; pending = []; longTasks = [];
+        beginTime = performance.now();
+        if (PerformanceObserver.supportedEntryTypes.includes('longtask')) {
+            observer = new PerformanceObserver(list => {
+                for (const e of list.getEntries()) longTasks.push([e.startTime - beginTime, e.duration]);
+            });
+            observer.observe({type: 'longtask'});
+        }
+        active = true;
+        const badge = document.createElement('output');
+        badge.id = 'road-perf-status';
+        badge.style.cssText = 'position:fixed;right:8px;bottom:8px;z-index:2;background:#18323a;color:white;padding:4px 8px;pointer-events:none';
+        badge.textContent = document.documentElement.lang === 'en' ? 'Recording · Shift+F8 to finish' : '幀時間記錄中 · Shift+F8 結束';
+        document.body.append(badge);
+        toggle('start');
+    }
+    function poll() {
+        if (gl.getParameter(timer.GPU_DISJOINT_EXT)) {
+            pending.forEach(item => gl.deleteQuery(item.query));
+            pending.length = 0;
+        }
+        while (pending.length && gl.getQueryParameter(pending[0].query, gl.QUERY_RESULT_AVAILABLE)) {
+            const item = pending.shift();
+            results.push([item.frame, gl.getQueryParameter(item.query, gl.QUERY_RESULT) / 1e6]);
+            gl.deleteQuery(item.query);
+        }
+    }
+    function show(report) {
+        const en = document.documentElement.lang === 'en';
+        const dialog = document.createElement('dialog');
+        dialog.id = 'road-perf-report';
+        const title = document.createElement('p');
+        const n = report.summary.interval_ms;
+        title.textContent = (en ? 'Frame capture' : '幀時間紀錄') + (n ? ' · P95 ' + n.p95 + ' ms · ' + n.samples + (en ? ' frames' : ' 幀') : '');
+        const area = document.createElement('textarea');
+        area.readOnly = true;
+        area.setAttribute('aria-label', en ? 'Performance report JSON' : '效能報告 JSON');
+        area.style.cssText = 'display:block;width:min(64vw,640px);height:25vh';
+        area.value = JSON.stringify(report);
+        const close = document.createElement('button');
+        close.textContent = en ? 'Close' : '關閉';
+        close.onclick = () => dialog.close();
+        dialog.append(title, area, close);
+        dialog.addEventListener('close', () => { dialog.remove(); document.getElementById('canvas').focus(); });
+        document.body.append(dialog);
+        dialog.showModal(); area.focus(); area.select();
+    }
+    window.addEventListener('keydown', event => {
+        if (event.code !== 'F8' || !event.shiftKey || !toggle) return;
+        event.preventDefault(); event.stopImmediatePropagation();
+        if (!event.repeat) { if (active) toggle('manual'); else start(); }
+    }, true);
+    document.addEventListener('visibilitychange', () => { if (active && document.hidden) toggle('hidden'); });
+    return {
+        bind(fn) { toggle = fn; if (new URLSearchParams(location.search).get('perf') === '1') start(); },
+        start,
+        stop() { if (active) toggle('manual'); },
+        beginGpu(frame) {
+            if (!timer || gl.isContextLost()) return false;
+            poll();
+            if (pending.length >= 4 || gl.getQuery(timer.TIME_ELAPSED_EXT, gl.CURRENT_QUERY)) return false;
+            const query = gl.createQuery();
+            if (!query) return false;
+            current = {frame, query};
+            gl.beginQuery(timer.TIME_ELAPSED_EXT, query);
+            return true;
+        },
+        endGpu() { gl.endQuery(timer.TIME_ELAPSED_EXT); pending.push(current); current = null; },
+        finish(json) {
+            active = false;
+            document.getElementById('road-perf-status')?.remove();
+            if (observer) {
+                for (const e of observer.takeRecords()) longTasks.push([e.startTime - beginTime, e.duration]);
+                observer.disconnect(); observer = null;
+            }
+            if (timer && !gl.isContextLost()) {
+                poll();
+                pending.forEach(item => gl.deleteQuery(item.query));
+            }
+            const report = JSON.parse(json);
+            const info = gl?.getExtension('WEBGL_debug_renderer_info');
+            report.browser = navigator.userAgent;
+            report.renderer = info ? gl.getParameter(info.UNMASKED_RENDERER_WEBGL) : null;
+            report.buffer = gl ? [gl.drawingBufferWidth, gl.drawingBufferHeight] : null;
+            report.dpr = devicePixelRatio;
+            report.crossOriginIsolated = window.crossOriginIsolated;
+            report.gpuTimerAvailable = !!timer;
+            report.gpuFrameMs = results;
+            report.longTasksMs = longTasks;
+            report.startupMs = Object.fromEntries(performance.getEntriesByType('mark')
+                .filter(e => ['road-first-frame', 'road-menu-ready'].includes(e.name)).map(e => [e.name, e.startTime]));
+            const series = i => report.frames.map(row => row[i] / 1000);
+            report.summary = {interval_ms: quantiles(series(1)), process_to_draw_ms: quantiles(series(2)),
+                draw_submission_ms: quantiles(series(3)), gpu_ms: quantiles(results.map(row => row[1])),
+                over33ms: report.frames.filter(row => row[1] > 33333).length,
+                over50ms: report.frames.filter(row => row[1] > 50000).length};
+            this.last = report;
+            show(report);
+        }
+    };
+})();
 const GODOT_CONFIG = $GODOT_CONFIG;
 const GODOT_THREADS_ENABLED = $GODOT_THREADS_ENABLED;
 const engine = new Engine(GODOT_CONFIG);
@@ -61,6 +178,7 @@ const engine = new Engine(GODOT_CONFIG);
         }
     }
     window.roadStartupPresented = () => {
+        performance.mark('road-first-frame');
         canvasPresented = true;
         dismissWhenPresented();
     };

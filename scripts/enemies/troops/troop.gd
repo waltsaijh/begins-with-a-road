@@ -145,8 +145,10 @@ func has_tag(tag: StringName) -> bool:
 @export_group("Model")
 ## Drag an imported .glb/.gltf scene or a local .tscn here. Empty uses the built-in grunt.
 @export var model: PackedScene
-## Optional high-detail scene for the progress catalog / inspection preview only. Empty uses Model.
+## Existing profiles can also provide a PackedScene directly.
 @export var detail_model: PackedScene
+## Load high-detail geometry when the player opens this troop's preview.
+@export_file("*.tscn") var detail_model_path := ""
 ## Optional offline bake; only used while it matches Model and the selected clip.
 @export var gpu_model: EnemyGpuModel
 @export var model_scale := Vector3.ONE
@@ -266,6 +268,12 @@ func localized_ability_text() -> String:
 	var text := GameText.text(key)
 	if text != key: return text
 	return ability_text_en if TranslationServer.get_locale().begins_with("en") else ability_text
+
+func preview_scene() -> PackedScene:
+	if not detail_model_path.is_empty():
+		var scene := load(detail_model_path) as PackedScene
+		if scene != null: return scene
+	return detail_model if detail_model != null else model
 
 func intelligence_text() -> String:
 	var english := TranslationServer.get_locale().begins_with("en")

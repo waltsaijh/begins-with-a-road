@@ -229,6 +229,7 @@ func warmup_lifetime(camera: Camera3D) -> void:
 		viewport.add_child(renderer)
 		await frames(2)
 		check(camera.get_child_count() == before+1,"Renderer owns exactly one warmup resident")
+		check(not renderer._resident.visible,"A prepared route shader stops submitting its warmup mesh")
 		check(renderer._resident.material_override != renderer.material_override and not renderer._resident.material_override.get_shader_parameter("data_ready"),"Warmup never samples mutable route data")
 		renderer.queue_free()
 		await frames(3)

@@ -173,18 +173,21 @@ func _process(delta: float) -> void:
 	for i in renderer.units.size():
 		var enemy: Node3D = renderer.units[i]
 		if not enemy.can_be_targeted(): continue
+		var healing: float = clampf(enemy.heal_flash, 0.0, 1.0)
+		var show_health := not hide_full_health or not is_uninjured(enemy) or healing > 0.0
+		var show_skill: bool = is_finite(enemy.skill_progress) and enemy.skill_progress >= 0.0
+		if not show_health and not show_skill and enemy.effect_icons.is_empty(): continue
 		var head: Vector3 = renderer.head_positions[i]
 		if camera.is_position_behind(head): continue
 		var center := camera.unproject_position(head)
 		if not viewport.has_point(center): continue
 		var origin := (center-_bar_size*Vector2(0.5, 1)).round()
-		var fills := health_fills(enemy)
-		var healing: float = clampf(enemy.heal_flash, 0.0, 1.0)
-		if not (hide_full_health and is_uninjured(enemy) and healing <= 0.0):
+		if show_health:
+			var fills := health_fills(enemy)
 			_frame(0, origin)
 			batch.append(Rect2(origin, Vector2(_bar_size.x*fills.x, _bar_size.y)), _atlas.white, _health_color.lerp(HEAL_COLOR, healing*0.8))
 			batch.append(Rect2(origin+Vector2(_bar_size.x*fills.x, 0), Vector2(_bar_size.x*fills.y, _bar_size.y)), _atlas.white, _shield_color)
-		if is_finite(enemy.skill_progress) and enemy.skill_progress >= 0:
+		if show_skill:
 			var skill_origin := origin+_skill_position
 			_frame(1, skill_origin)
 			batch.append(Rect2(skill_origin, Vector2(_skill_size.x*clampf(enemy.skill_progress, 0, 1), _skill_size.y)), _atlas.white, _skill_color)

@@ -1,5 +1,7 @@
 # Agent 工作共識
 
+- 2026-11-30 Chrome／itch.io 試玩版。Web 匯出去除 45 個建模來源 GLB 與 9 個舊 Slice A 引用資源，圖鑑高精度模型按需載入。流線／爆炸預熱在繪製一幀後收起，滿血無狀態敵人略過 HUD 投影。燈火改用局部亂數，開場 RNG 回歸通過。Shift+F8 可在遊戲 iframe 擷取幀時間，發行 ZIP 由 `tools/web/package_itch.py` 製作。Intel UHD 的硬體短測在引擎初始化沒有心跳時停止，後續只用軟體 WebGL 驗證。數據、最小復驗及發行限制見 [檢視報告](reports/web_chrome_itch_2026-11-30.md)。
+
 - 2026-11-30 六塔展示模型與特色追修：展示改讀正式塔牌配方的塔體／朝向／模型偏移，避免空配方退回單格舊模型；起終點改用正式營帳／城堡元件。迫擊砲依序密集士兵六名、獵犬四名、飛行獸四名，介面顯示當前組別；弩箭兩座相反朝向對照完整來敵路段與空射界；舷砲兩側道路同時出兵；兵營加入飛行獸與無法攔截說明。教學與圖鑑共用。headless demonstrations 240、variants 138 通過，正式模型路徑、迫擊砲同幀範圍傷害／對空限制、雙側砲擊與朝向覆蓋均驗證，1306 個翻譯值一致。原失敗與退出清理警告保留於 .godot/test-results/tutorial_revision/demo_models_*.log；本輪未跑 GPU，未 commit／push。
 
 - 2026-11-30 教學試玩修訂：基於 8d0b649，未 commit／push。六塔展示改少量移動敵軍沿窄路循環，交叉火力四入口＋中央環路，明確端口讓各路都經過射程。沿用正式單位點選／詳情；移除轉向按鈕，觀看前與中途均可略過。基地／入口介紹用鏡頭帶看，聚光燈僅對操作目標，對話依情境變換寬度與位置並避讓目標。第二波前不常駐重看入口，改由進度→防禦塔開啟獨立 viewport 展示，保留原關卡暫停、鏡頭與倍率。修正道路預熱節點跨展示殘留、離場後 deferred 導航／地塊更新、命中火花跨世界路由；道路 shader 補資料就緒／邊界檢查，攻擊 Mesh 重用 RID。舊 renderer 殘留 [1,2,3,4] 已 headless 重現。最終 headless 展示 213、教學 95、分支／版面 138、單位檢視 101、撤回 19、轉場 15 項通過，中英 1300 值一致。玩家回報哨塔久留凍結、第二波準備放側舷砲後凍結退出；事故原生堆疊在 NVIDIA OpenGL，尚未證明根因。經使用者授權僅跑一次單視窗 GPU 哨塔短測，30 秒外部 watchdog 停止，取得約 26 秒／第三批敵人、資源穩定且未新增崩潰紀錄，沒有完成標記，不算 PASS；未再跑 GPU。原始事故、失敗與 JSONL 都留 .godot/test-results/tutorial_revision/，操作及完整驗證見 docs/tutorial_campaign.md、tests/tutorial/README.md。保留既有圖鑑五項 PNG 圖示假設失敗與退出清理／Editor Safe save 警告，未改圖示規格、驅動或系統設定。
@@ -419,7 +421,7 @@
 - 搬移腳本保留 `.gd.uid`，搬移場景保留 UID；同步修正場景、資源、外掛、測試、工具及文件引用，不能只靠舊 UID 兜底。
 - 工具搬移要檢查根目錄推導、C++ include 與動態報告路徑；測試／工具變更要檢查匯出排除設定。
 - `native/godot-cpp/` 是固定版本依賴，不當成遊戲內容修改。建置輸出為 `bin/road_graph.candidates.*`，擴充不可熱重載，更新後重啟 Godot。版本與命令見 [native/README.md](native/README.md)。
-- Web 使用對應版本、支援 GDExtension 的匯出樣板與 wasm；維持單執行緒及 Extensions Support。服務與部署需符合現有 COOP／COEP 設定。
+- Web 使用對應版本、支援 GDExtension 的匯出樣板與 wasm，維持單執行緒及 Extensions Support。本機隔離伺服器沿用 COOP／COEP。單執行緒 itch.io 發行包另外在無隔離標頭的跨站 iframe 驗證。
 - 依變更執行相關回歸；純資料／排程可 headless，滑鼠、像素與動畫檢查需實際渲染，波次編輯器需實際 editor。命令見 [tests/README.md](tests/README.md)。
 - 功能回歸依系統分類保留；一次性壓測、重複純預覽與歷史原始輸出已清除。測試 JSON／截圖使用 `tests/fixtures/test_artifacts.gd` 寫入 `.godot/test-results/<功能>/`，log 與其他暫存也放 `.godot/`；不重新累積到 `reports/`。需要長期保存的結論才整理成精簡摘要。不可將歷史通過結果當成本次執行，未跑的檢查需明說。
 - 只修改文件時檢查文件分工、連結與描述一致性，不必為此重跑整套遊戲測試。新決策同步寫入本文件，並更新受影響的詳細說明。

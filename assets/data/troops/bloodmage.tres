@@ -6,7 +6,6 @@
 [ext_resource type="Script" uid="uid://cqiial8p7uqi7" path="res://scripts/enemies/abilities/taunt_ability.gd" id="2_kla7u"]
 [ext_resource type="Texture2D" uid="uid://c0v5lfpyh11tr" path="res://assets/sprites/enemies/bloodmage.png" id="3"]
 [ext_resource type="Script" uid="uid://cmiri4sb3e634" path="res://scripts/enemies/abilities/heal_ability.gd" id="3_23arm"]
-[ext_resource type="PackedScene" path="res://assets/models/enemies/art_g/bloodmage_detail.tscn" id="detail"]
 
 [sub_resource type="Resource" id="Resource_caak3"]
 script = ExtResource("2_kla7u")
@@ -39,4 +38,4 @@ path_base_cost = 0.0
 damage_weight = -0.125
 road_traffic_weight = -1.0
 model = ExtResource("2")
-detail_model = ExtResource("detail")
+detail_model_path = "res://assets/models/enemies/art_g/bloodmage_detail.tscn"

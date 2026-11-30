@@ -4,7 +4,6 @@
 [ext_resource type="Script" uid="uid://6lmw73mlflxf" path="res://scripts/enemies/abilities/enemy_ability.gd" id="1_admxs"]
 [ext_resource type="PackedScene" path="res://assets/models/enemies/art_g/rats.tscn" id="2"]
 [ext_resource type="Texture2D" uid="uid://b54ajd6dt6trl" path="res://assets/sprites/enemies/rats.png" id="3"]
-[ext_resource type="PackedScene" path="res://assets/models/enemies/art_g/rats_detail.tscn" id="detail"]
 
 [resource]
 script = ExtResource("1")
@@ -25,5 +24,5 @@ max_health = 25.0
 speed_multiplier = 1.125
 route_selection = 0
 model = ExtResource("2")
-detail_model = ExtResource("detail")
+detail_model_path = "res://assets/models/enemies/art_g/rats_detail.tscn"
 model_scale = Vector3(0.65, 0.65, 0.65)

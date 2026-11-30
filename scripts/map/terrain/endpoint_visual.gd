@@ -71,6 +71,8 @@ func _light() -> void:
 		var light := OmniLight3D.new(); light.light_color = LAMP_COLOR
 		light.light_energy = 1.1; light.omni_range = 1.2; light.position = Vector3.UP*.05
 		node.add_child(light)
+		var timing := RandomNumberGenerator.new()
+		timing.seed = hash(light.global_position)
 		var flicker := light.create_tween().set_loops()
-		flicker.tween_property(light, "light_energy", 0.85, .2+randf()*.1).set_trans(Tween.TRANS_SINE)
-		flicker.tween_property(light, "light_energy", 1.25, .26+randf()*.1).set_trans(Tween.TRANS_SINE)
+		flicker.tween_property(light, "light_energy", 0.85, .2+timing.randf()*.1).set_trans(Tween.TRANS_SINE)
+		flicker.tween_property(light, "light_energy", 1.25, .26+timing.randf()*.1).set_trans(Tween.TRANS_SINE)

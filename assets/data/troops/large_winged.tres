@@ -2,7 +2,6 @@
 
 [ext_resource type="Script" uid="uid://dgcrivy0014vd" path="res://scripts/enemies/troops/troop.gd" id="1"]
 [ext_resource type="PackedScene" path="res://assets/models/enemies/elite/large_winged.tscn" id="2"]
-[ext_resource type="PackedScene" path="res://assets/models/enemies/elite/large_winged_detail.tscn" id="detail"]
 [ext_resource type="Texture2D" uid="uid://dbhjpym3xc7q2" path="res://assets/sprites/enemies/winged.png" id="3"]
 
 [resource]
@@ -23,6 +22,6 @@ score_threshold = 0.5
 route_selection = 0
 search_budget = 4
 model = ExtResource("2")
-detail_model = ExtResource("detail")
+detail_model_path = "res://assets/models/enemies/elite/large_winged_detail.tscn"
 body_size = "large"
 model_scale = Vector3(1.4, 1.4, 1.4)

@@ -176,14 +176,12 @@ func build() -> void:
 			for line in lines:
 				if line.begins_with("model = ExtResource(\""): model_id = line.get_slice("\"", 1)
 			for line in lines:
-				if line.begins_with("gpu_model = ") or line.begins_with("detail_model = ") or line.contains("id=\"detail\""): continue
+				if line.begins_with("gpu_model = ") or line.begins_with("detail_model = ") or line.begins_with("detail_model_path = ") or line.contains("id=\"detail\""): continue
 				if not model_id.is_empty() and line.begins_with("[ext_resource type=\"PackedScene\"") and line.contains("id=\"%s\"" % model_id):
 					line = "[ext_resource type=\"PackedScene\" path=\"%s%s.tscn\" id=\"%s\"]" % [DIR, troop, model_id]
 				kept.append(line)
-				if line.begins_with("[ext_resource type=\"PackedScene\"") and line.contains("id=\"%s\"" % model_id) and FileAccess.file_exists(DIR+troop+"_detail.tscn"):
-					kept.append("[ext_resource type=\"PackedScene\" path=\"%s%s_detail.tscn\" id=\"detail\"]" % [DIR, troop])
 				if line.begins_with("model = ExtResource(") and FileAccess.file_exists(DIR+troop+"_detail.tscn"):
-					kept.append("detail_model = ExtResource(\"detail\")")
+					kept.append("detail_model_path = \"%s%s_detail.tscn\"" % [DIR, troop])
 			FileAccess.open(path, FileAccess.WRITE).store_string("\n".join(kept))
 	print("ENEMY_ART_G_BUILT ", JSON.stringify(report))
 	quit()
