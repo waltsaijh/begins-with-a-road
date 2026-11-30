@@ -36,7 +36,7 @@ func verify() -> void:
 			ui._rebuild_cards()
 			await frames(10)
 			for card: Button in ui.row.get_children():
-				var text: Label = card.get_node("Contents/Description")
+				var text: Label = card.get_node("Face/Contents/Description")
 				check(text.get_global_rect().end.y <= card.get_global_rect().end.y-10,"Reward description extends below card: "+text.text)
 				check(card.get_global_rect().position.y >= 60 and card.get_global_rect().end.y < get_viewport().get_visible_rect().size.y-32,"Reward card escapes viewport")
 				check(card.get_global_rect().position.x >= 12 and card.get_global_rect().end.x <= get_viewport().get_visible_rect().size.x-12,"Reward card too wide")

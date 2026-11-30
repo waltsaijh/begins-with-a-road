@@ -164,20 +164,6 @@ theme_override_constants/line_spacing = 4
 layout_mode = 2
 custom_minimum_size = Vector2(0, 42)
 text = "text.run_status.2"
-[node name="TutorialActions" type="HBoxContainer" parent="ResultLayer/Result/Center/Panel/Margin/Column"]
-visible = false
-theme = ExtResource("result_theme")
-layout_mode = 2
-alignment = 1
-theme_override_constants/separation = 32
-[node name="Restart" parent="ResultLayer/Result/Center/Panel/Margin/Column/TutorialActions" instance=ExtResource("result_action")]
-layout_mode = 2
-custom_minimum_size = Vector2(240, 48)
-text = "tutorial.restart"
-[node name="Continue" parent="ResultLayer/Result/Center/Panel/Margin/Column/TutorialActions" instance=ExtResource("result_action")]
-layout_mode = 2
-custom_minimum_size = Vector2(240, 48)
-text = "tutorial.continue"
 [node name="NextLevel" parent="ResultLayer/Result/Center/Panel/Margin/Column" instance=ExtResource("result_action")]
 visible = false
 layout_mode = 2

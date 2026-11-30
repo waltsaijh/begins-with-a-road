@@ -1,6 +1,7 @@
 extends Node3D
 ## Direct world placement: all allowed regions at once, without direction buttons.
 signal completed(start_index: int)
+var commit_rule: Callable
 const Planner = preload("res://scripts/levels/expansion/spawn_expansion_planner.gd")
 const Search = preload("res://scripts/map/tile/road_construction_search.gd")
 @export_range(6,24,1) var search_depth := 8
@@ -74,7 +75,7 @@ func begin() -> bool:
 	return true
 
 func _interactive() -> bool:
-	return active and not committing and not cards.pause_locked and not get_tree().paused
+	return active and not committing and not cards.pause_locked and not get_tree().paused and (not commit_rule.is_valid() or commit_rule.call())
 
 func candidate(cell: Vector3i) -> Dictionary:
 	if cell.y != 0 or cell == TileConstants.INVALID_CELL: return {}

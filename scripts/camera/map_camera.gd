@@ -49,7 +49,8 @@ func _ready() -> void:
 			bounds = bounds.expand(map.to_global(map.map_to_local(cell)))
 		focus = bounds.get_center()
 	_initial_focus = focus
-	get_viewport().mouse_exited.connect(_stop_navigation)
+	if get_viewport().has_signal("mouse_exited"):
+		get_viewport().connect("mouse_exited",_stop_navigation)
 	update_pose()
 
 func _process(_delta: float) -> void:

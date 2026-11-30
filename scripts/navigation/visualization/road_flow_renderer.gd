@@ -19,6 +19,7 @@ var phase_data: ImageTexture
 ## CPU evidence and geometry cache for the display-only wide projection.
 var wide_projection: RefCounted
 var projected_pieces: Array = []
+var _resident: MeshInstance3D
 
 func _ready() -> void:
 	material_override = material_override.duplicate()
@@ -31,14 +32,25 @@ func _ready() -> void:
 ## The preview can stay hidden until mid-level, as in the tutorial, and its first
 ## draw would then stall WebGL; a sub-pixel resident compiles it while loading.
 func _warm_shader() -> void:
+	if not is_inside_tree() or is_queued_for_deletion() or is_instance_valid(_resident): return
 	var camera := get_viewport().get_camera_3d()
 	if camera == null: return
-	var resident := MeshInstance3D.new()
-	resident.mesh = BoxMesh.new()
-	resident.material_override = material_override
-	camera.add_child(resident)
-	resident.position = Vector3.FORWARD*(camera.near+1.0)
-	resident.scale = Vector3.ONE*0.00001
+	_resident = MeshInstance3D.new()
+	_resident.name = "RoadFlowWarmup"
+	_resident.mesh = BoxMesh.new()
+	# Warm the shader, never the mutable route textures or their row indices.
+	_resident.material_override = ShaderMaterial.new()
+	_resident.material_override.shader = material_override.shader
+	_resident.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	camera.add_child(_resident)
+	_resident.position = Vector3.FORWARD*(camera.near+1.0)
+	_resident.scale = Vector3.ONE*0.00001
+
+func _exit_tree() -> void:
+	if is_instance_valid(_resident):
+		_resident.hide()
+		_resident.queue_free()
+	_resident = null
 
 func _point(cell: Vector2i) -> Vector2:
 	return Vector2(cell)
@@ -129,6 +141,7 @@ func display(segments: Dictionary, all_segments: Dictionary, map: GridMap, anima
 	projected_pieces.clear()
 	material_override.set_shader_parameter("phase_data", null)
 	material_override.set_shader_parameter("flow_data", null)
+	material_override.set_shader_parameter("data_ready", false)
 	if segments.is_empty(): return
 	material_override.set_shader_parameter("line_width", line_width)
 	animation.prepare(highlight_length)
@@ -204,6 +217,7 @@ func display(segments: Dictionary, all_segments: Dictionary, map: GridMap, anima
 	material_override.set_shader_parameter("phase_data", phase_data)
 	flow_data = ImageTexture.create_from_image(data)
 	material_override.set_shader_parameter("flow_data", flow_data)
+	material_override.set_shader_parameter("data_ready", true)
 	mesh = surface.commit()
 
 func _display_wide(map: GridMap, animation: RoadFlowPhases) -> void:
@@ -243,4 +257,5 @@ func _display_wide(map: GridMap, animation: RoadFlowPhases) -> void:
 	phase_data = animation.lookup_texture(); flow_data = ImageTexture.create_from_image(data)
 	material_override.set_shader_parameter("phase_data",phase_data)
 	material_override.set_shader_parameter("flow_data",flow_data)
+	material_override.set_shader_parameter("data_ready",true)
 	mesh = surface.commit()

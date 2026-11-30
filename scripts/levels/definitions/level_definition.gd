@@ -93,3 +93,4 @@ func endpoint_layout(source: GridMap = null) -> Dictionary:
 func repair_missing_defaults() -> void:
 	for act in acts:
 		if act != null: act.repair_missing_defaults()
+@export_enum("Right", "Left") var base_upgrade_side := 0

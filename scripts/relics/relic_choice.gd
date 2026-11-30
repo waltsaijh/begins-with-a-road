@@ -1,5 +1,6 @@
 extends CanvasLayer
 signal selected(relic: RelicDefinition)
+var choice_rule: Callable
 const Card = preload("res://scenes/relics/components/relic_card.tscn")
 const IconMask = preload("res://assets/shaders/ui_icon_mask.gdshader")
 ## Held-relic stack count text; HudTextPalette switches it for night skies.
@@ -53,6 +54,7 @@ func begin() -> bool:
 	return true
 
 func debug_reroll() -> bool:
+	if choice_rule.is_valid() and not choice_rule.call(): return false
 	if not OS.is_debug_build() or not choosing or _committing or get_tree().paused: return false
 	var next_offers := relics.options()
 	if next_offers.is_empty(): return false
@@ -66,20 +68,21 @@ func _rebuild_cards() -> void:
 	for relic in offers:
 		var card: Button = Card.instantiate()
 		row.add_child(card)
-		card.get_node("Contents/Icon").texture = relic.icon
-		card.get_node("Contents/Heading/Title").text = tr(relic.name_key)
-		card.get_node("Contents/Heading/Usage").text = relic.usage_text()
-		card.get_node("Contents/Description").text = relic.localized_description()
+		card.get_node("Face/Contents/Icon").texture = relic.icon
+		card.get_node("Face/Contents/Heading/Title").text = tr(relic.name_key)
+		card.get_node("Face/Contents/Heading/Usage").text = relic.usage_text()
+		card.get_node("Face/Contents/Description").text = relic.localized_description()
 		_color_card(card,relic)
+		card.get_node("Face").add_theme_stylebox_override("panel",card.get_theme_stylebox("normal"))
 		card.pressed.connect(choose.bind(relic))
 	_layout_cards.call_deferred()
 
 func _refresh_card_text() -> void:
 	for i in mini(offers.size(),row.get_child_count()):
 		var card: Button = row.get_child(i)
-		card.get_node("Contents/Heading/Title").text = tr(offers[i].name_key)
-		card.get_node("Contents/Heading/Usage").text = offers[i].usage_text()
-		card.get_node("Contents/Description").text = offers[i].localized_description()
+		card.get_node("Face/Contents/Heading/Title").text = tr(offers[i].name_key)
+		card.get_node("Face/Contents/Heading/Usage").text = offers[i].usage_text()
+		card.get_node("Face/Contents/Description").text = offers[i].localized_description()
 	_layout_cards.call_deferred()
 
 func _layout_cards() -> void:
@@ -88,7 +91,7 @@ func _layout_cards() -> void:
 	var width := minf(232.0,(viewport.x-64.0-20.0*(row.get_child_count()-1))/row.get_child_count())
 	for card: Button in row.get_children():
 		card.custom_minimum_size = Vector2(width,400)
-		var description: Label = card.get_node("Contents/Description")
+		var description: Label = card.get_node("Face/Contents/Description")
 		var font_size := 14
 		var font := description.get_theme_font("font")
 		var available := minf(400.0,viewport.y-150.0)-170.0
@@ -116,9 +119,9 @@ func _color_card(card: Button, relic: RelicDefinition) -> void:
 	var focus: StyleBoxFlat = card.get_theme_stylebox("normal").duplicate()
 	focus.bg_color = Color.TRANSPARENT
 	card.add_theme_stylebox_override("focus",focus)
-	card.get_node("Contents/Heading/Title").add_theme_color_override("font_color",accent.darkened(0.65))
-	card.get_node("Contents/Heading/Usage").add_theme_color_override("font_color",relic.icon_color())
-	var icon: TextureRect = card.get_node("Contents/Icon")
+	card.get_node("Face/Contents/Heading/Title").add_theme_color_override("font_color",accent.darkened(0.65))
+	card.get_node("Face/Contents/Heading/Usage").add_theme_color_override("font_color",relic.icon_color())
+	var icon: TextureRect = card.get_node("Face/Contents/Icon")
 	if relic.masked_icon():
 		# Tower/base art is an alpha mask; use the same tint as hand/shop tower icons.
 		var material := ShaderMaterial.new()
@@ -127,22 +130,21 @@ func _color_card(card: Button, relic: RelicDefinition) -> void:
 		icon.self_modulate = relic.icon_color()
 
 func choose(relic: RelicDefinition) -> bool:
+	if choice_rule.is_valid() and not choice_rule.call(): return false
 	if not choosing or _committing or get_tree().paused or not offers.has(relic): return false
 	_committing = true
 	if not relics.acquire(relic):
 		_committing = false
 		return false
 	debug_reroll_button.disabled = true
+	var chosen := offers.find(relic)
 	for i in row.get_child_count():
 		var button: Button = row.get_child(i)
-		button.disabled = true
-		button.modulate.a = 1.0 if offers[i] == relic else 0.35
-	_finish_choice.call_deferred(relic)
+		var motion: Tween = button.finish_selection(i == chosen)
+		if i == chosen: motion.tween_callback(_finish_choice.bind(relic))
 	return true
 
 func _finish_choice(relic: RelicDefinition) -> void:
-	await get_tree().create_timer(0.25, false).timeout
-	if not is_inside_tree(): return
 	modal.hide()
 	choosing = false
 	_committing = false

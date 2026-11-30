@@ -56,6 +56,7 @@ func clear_traffic_preview_cache() -> void:
 
 func terminal_cells() -> Array[Vector2i]:
 	var result: Array[Vector2i] = []
+	if not is_inside_tree() or not is_instance_valid(map) or not map.is_inside_tree(): return result
 	var goal := get_node_or_null("../Goal") as Node3D
 	if goal == null:
 		return result
@@ -106,6 +107,10 @@ func rebuild() -> void:
 
 func _build() -> void:
 	_queued = false
+	# A scene can leave between enqueue and delivery (skip, replay, back, restart).
+	if not is_inside_tree() or is_queued_for_deletion() or not is_instance_valid(map) or not map.is_inside_tree():
+		computing = false
+		return
 	var began := Time.get_ticks_usec()
 	if ClassDB.class_exists("RoadPortalGraph"):
 		var builder: RefCounted = ClassDB.instantiate("RoadPortalGraph")
@@ -306,6 +311,7 @@ func _on_costs_changed(id: int) -> void:
 
 func _refresh_costs() -> void:
 	_cost_update_queued = false
+	if not is_inside_tree() or is_queued_for_deletion(): return
 	if planner == null or computing:
 		return
 	var began := Time.get_ticks_usec()

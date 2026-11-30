@@ -26,6 +26,7 @@ const Waypoints = preload("res://scripts/enemies/spawning/route_waypoints.gd")
 @export var start_button: Button
 @export var definition: WaveDefinition
 var start_allowed := true
+var start_rule: Callable
 ## Runtime ACT entrances join each group's authored entrance without changing its count/ticks.
 var additional_start_indices := PackedInt32Array()
 var controller: Node
@@ -89,6 +90,7 @@ func _on_plan_ready() -> void:
 		start_wave.call_deferred()
 
 func start_wave() -> bool:
+	if start_rule.is_valid() and not start_rule.call(): return false
 	if not start_allowed or active or controller == null or controller.computing:
 		return false
 	var cards := get_node_or_null("../CardPlacement")
@@ -216,6 +218,7 @@ func apply_definition(value: WaveDefinition) -> bool:
 	return true
 
 func _process(delta: float) -> void:
+	delta *= CombatClock.speed(self)
 	if BalanceTrace.enabled and BalanceTrace.context.get("kind","") == "interactive": BalanceTrace.time += maxf(0.0,delta)
 	if not active or _pending.is_empty():
 		return
@@ -321,6 +324,7 @@ func _show_boss_ground(route: Dictionary) -> void:
 		drop.tween_interval(at.distance_to(route.connector)*stagger)
 		drop.tween_callback(slab.show)
 		drop.tween_method(func(t: float): slab.position = rest+Vector3.UP*TileAppearanceConstants.drop_offset(t,1.2),0.0,1.0,0.34)
+		drop.parallel().tween_callback(GameAudio.play_tile_landing).set_delay(0.34*TileAppearanceConstants.IMPACT)
 
 func _boss_impact(point: Vector3) -> void:
 	var dust := preload("res://scenes/enemies/boss_impact.tscn").instantiate() as CPUParticles3D
@@ -402,7 +406,7 @@ func _update_button() -> void:
 	var profile: Troop = troop if troop != null else controller.troop
 	var origin: int = controller.active_start if start_index < 0 else start_index
 	var ready := false
-	if start_allowed and not active and not controller.computing:
+	if start_allowed and not active and not controller.computing and (not start_rule.is_valid() or start_rule.call()):
 		if definition != null:
 			ready = definition.configuration_error().is_empty()
 			if ready:

@@ -3,8 +3,53 @@ extends "res://scripts/settings/settings_page.gd"
 signal entry_viewed(id: String)
 const Entry = preload("res://scenes/progress/components/progress_entry.tscn")
 const IconMask = preload("res://assets/shaders/ui_icon_mask.gdshader")
+var showcase: SubViewportContainer
+var demonstrate_button: Button
+var _selected_tower: TowerDefinition
 @onready var column: VBoxContainer = $Panel/Margin/Layout/Body/Detail/Column
 @onready var preview: SubViewportContainer = $Panel/Margin/Layout/Body/Detail/Column/Frame/Preview
+
+func _ready() -> void:
+	super._ready()
+	demonstrate_button = Button.new()
+	demonstrate_button.text = "campaign.demo.watch"
+	demonstrate_button.hide()
+	demonstrate_button.pressed.connect(_open_showcase)
+	column.add_child(demonstrate_button)
+	column.move_child(demonstrate_button,2)
+	visibility_changed.connect(func():
+		if not is_visible_in_tree(): _close_showcase())
+
+func _input(event: InputEvent) -> void:
+	if is_instance_valid(showcase):
+		if event.is_action_pressed("ui_cancel"):
+			_close_showcase()
+			get_viewport().set_input_as_handled()
+		return
+	super._input(event)
+
+func _open_showcase() -> void:
+	if _selected_tower == null or is_instance_valid(showcase): return
+	preview.display_node(null)
+	$Panel.hide()
+	showcase = preload("res://scripts/tutorial/tower_showcase.gd").new()
+	add_child(showcase)
+	showcase.setup(_selected_tower)
+	showcase.closed.connect(_close_showcase)
+
+func _close_showcase() -> void:
+	if not is_instance_valid(showcase): return
+	showcase._shutdown()
+	remove_child(showcase)
+	showcase.queue_free()
+	showcase = null
+	$Panel.show()
+	if _selected_tower != null and is_inside_tree():
+		preview.display_node(ProgressCatalog.tower_model(_selected_tower))
+		if is_visible_in_tree(): demonstrate_button.grab_focus()
+
+func _exit_tree() -> void:
+	if is_instance_valid(showcase): showcase._shutdown()
 
 func _show_rows() -> void:
 	_clear(rows)
@@ -21,6 +66,9 @@ func _choose(chosen_row: Control, definition: Dictionary) -> void:
 	_show_detail(definition)
 
 func _show_detail(definition: Dictionary) -> void:
+	_close_showcase()
+	_selected_tower = definition.get("tower")
+	if is_instance_valid(demonstrate_button): demonstrate_button.visible = _selected_tower != null
 	var empty := definition.is_empty()
 	column.get_node("Hint").visible = empty
 	for part in ["Frame", "Name", "Usage", "Stats", "Traits", "Description"]: column.get_node(part).hide()

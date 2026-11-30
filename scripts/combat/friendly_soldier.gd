@@ -33,6 +33,11 @@ var slot_index := 0
 var temporary := false
 var shield := 0.0
 var shield_seconds := 0.0
+static func post_offset(slot: int, facing: int) -> Vector2:
+	if slot >= 2: return Vector2(BuildCard.rotate_cell(Vector2i.DOWN,facing))*0.18
+	var right := Vector2(BuildCard.rotate_cell(Vector2i.RIGHT,facing))
+	return right*(0.125 if slot == 1 else -0.125)
+
 func initialize(owner_tower: DefenseTower, slot: int, owner_manager: Node, rally_cell := Vector2i.ZERO) -> void:
 	slot_index = slot
 	tower = owner_tower
@@ -44,11 +49,8 @@ func initialize(owner_tower: DefenseTower, slot: int, owner_manager: Node, rally
 	if not temporary: tower.stats_changed.connect(_refresh_stats)
 	home = rally_cell if temporary else tower.garrison_cell()
 	var facing := 0 if temporary else tower.rotation_steps
-	var side := Vector2(BuildCard.rotate_cell(Vector2i(1,0),facing))*(6.0/48.0 if slot == 1 else (-6.0/48.0 if slot == 0 else 0.0))
+	var side := post_offset(slot,facing)
 	home_position = manager.world(home)+manager.map.global_basis*Vector3(side.x*manager.map.cell_size.x,0,side.y*manager.map.cell_size.z)
-	if slot >= 2:
-		var back := Vector2(BuildCard.rotate_cell(Vector2i(0,1),tower.rotation_steps))*0.18
-		home_position += manager.map.global_basis*Vector3(back.x*manager.map.cell_size.x,0,back.y*manager.map.cell_size.z)
 	global_position = home_position
 	rotation.y = -facing*PI/2
 	# Rest facing: away from the barracks, looking out over the road it guards.

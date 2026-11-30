@@ -36,6 +36,7 @@ var damage := TowerConstants.DEFAULT_DAMAGE
 var attack_interval := TowerConstants.ATTACK_INTERVAL
 var attack: TowerAttack
 var level := 1
+var has_joined_wave := false
 var unlimited_levels := false
 var event_damage_multiplier := 1.0
 var event_ceasefire := false

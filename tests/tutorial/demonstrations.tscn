@@ -1,0 +1,5 @@
+[gd_scene format=3]
+[ext_resource type="Script" path="res://tests/tutorial/demonstrations.gd" id="1"]
+[node name="DemonstrationsRegression" type="Node"]
+script = ExtResource("1")
+process_mode = 3

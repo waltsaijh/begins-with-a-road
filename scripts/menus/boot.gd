@@ -14,6 +14,7 @@ const OVERLAY_SCENES := [
 	"res://scenes/cards/components/card_preview.tscn",
 ]
 const HOLOGRAM := preload("res://assets/shaders/tutorial_hologram.gdshader")
+const TOWER_RANGE := preload("res://assets/materials/tower_range.tres")
 const TILE_LIBRARY := preload("res://assets/models/mesh_library.tres")
 const SOLID_COLOR := preload("res://assets/materials/solid_color.tres")
 const PILLAR := preload("res://assets/models/environment/stone_pillar_tall.tscn")
@@ -130,6 +131,8 @@ func _warm_world() -> void:
 	var hologram := ShaderMaterial.new()
 	hologram.shader = HOLOGRAM
 	materials.append(hologram)
+	# Unit inspection's range overlay (first selected tower would compile it).
+	materials.append(TOWER_RANGE)
 	var quad := QuadMesh.new()
 	quad.size = Vector2(0.8, 0.8)
 	for i in materials.size():

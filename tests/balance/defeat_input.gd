@@ -31,7 +31,7 @@ func verify() -> void:
 	var hud: CanvasLayer = scene.get_node("LevelHUD")
 	await click(hud.speed_button)
 	await click(hud.speed_button)
-	check(Engine.time_scale == 4.0,"Real speed clicks reach 4x")
+	check(Engine.time_scale == 1 and CombatClock.speed(hud) == 4.0,"Real speed clicks reach 4x")
 	await click(hud.start_callouts[0].get_node("Title"))
 	check(scene._wave_starting,"Real start click enters opening delay")
 	for frame in 3000:

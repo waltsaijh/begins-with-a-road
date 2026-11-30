@@ -16,7 +16,7 @@
 
 完整塔體中心旋轉：`godot --path . res://tests/cards/rotation_pivot.tscn`。驗證正式配置的起始朝向、全體占格中心與整圈不漂移，並以真實 R／右鍵／點放／拖放確認 2×2 塔維持原占地、道路與預覽一致、旋轉卡仍可升級；四方向截圖在 `.godot/test-results/cards/pivot_*.png`。加 `--headless` 可驗證資料與輸入，略過截圖。
 
-五步教學入口與人工操作見 [tutorial/README.md](tutorial/README.md)，`tutorial/intro.tscn` 驗證固定手牌、hologram 位置／90° 旋轉、自由放置、開波、保證哨塔升級、付費刷新與新塔購買，包含實際滑鼠／鍵盤及重玩重置。
+第一關「雲海警報」的 F6 入口、短程人工操作及有界命令見 [tutorial/README.md](tutorial/README.md)。`tutorial/intro.tscn` 驗證六波劇情與正式操作，`variants.tscn` 覆蓋略過、升級分支、輸入與雙語版面，`campaign_balance.tscn` 以真實戰鬥及正常收入測六波；`completion_flow.gd` 驗證重玩、下一關與返回。流程測試與自然戰鬥、GPU 畫面驗收分開記錄。
 
 ## 道路視覺與建造裁切
 

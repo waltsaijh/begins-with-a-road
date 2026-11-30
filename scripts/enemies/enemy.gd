@@ -241,6 +241,7 @@ func summon_display_offset() -> Vector3:
 	return (summon_hop_origin-global_position)*(1.0-t)+Vector3.UP*(0.22*4.0*t*(1.0-t))
 
 func _process(delta: float) -> void:
+	delta *= CombatClock.speed(self)
 	if _finished or waypoints.is_empty():
 		return
 	var effect_delta := delta

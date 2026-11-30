@@ -16,6 +16,7 @@ var _next := 0.0
 var _rng := RandomNumberGenerator.new()
 
 func _process(delta: float) -> void:
+	delta *= CombatClock.speed(self)
 	_age += maxf(0.0, delta)
 	if _age >= lifetime or not is_instance_valid(host):
 		queue_free()

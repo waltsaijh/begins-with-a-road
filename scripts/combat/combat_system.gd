@@ -42,6 +42,7 @@ func set_wave_motion(active: bool) -> void:
 	visuals.streams.set_sources(streaming,map.cell_size.x*map.global_basis.x.length())
 
 func _process(delta: float) -> void:
+	delta *= CombatClock.speed(self)
 	var reuse_index := friendly_index_ready
 	friendly_index_ready = false
 	if map == null or not is_instance_valid(wave) or not is_instance_valid(tower_map):

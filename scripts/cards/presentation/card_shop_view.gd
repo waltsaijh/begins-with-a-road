@@ -36,7 +36,14 @@ var _reroll_price := 0
 var _hovered := -1
 var _fresh := {}
 var _entering := {}
+var _purchase_policy := PackedByteArray()
+var _reroll_allowed := true
 var _deal_goal: WeakRef
+
+func set_policy(purchases: PackedByteArray, reroll_allowed: bool) -> void:
+	_purchase_policy = purchases
+	_reroll_allowed = reroll_allowed
+	if is_node_ready() and not slots.is_empty(): _update_purchase_controls()
 
 func _ready() -> void:
 	_refresh_artwork()
@@ -76,7 +83,7 @@ func price_view(index: int) -> HBoxContainer:
 	return slot.get_node("Face/Back/Price") if index == 0 else slot.get_node("Face/Card").get_node("%Price")
 
 func _input(event: InputEvent) -> void:
-	if opened and not _animating and event is InputEventMouseMotion:
+	if opened and not $BaseUpgrades.focused and not _animating and event is InputEventMouseMotion:
 		_set_hover(CardFanLayout.pick(slots, event.position, 0, _hovered))
 
 func _set_hover(index: int) -> void:
@@ -149,7 +156,8 @@ func _update_purchase_controls() -> void:
 func _update_offer_affordability(index: int) -> void:
 	var card: Button = slots[index].get_node("Face/Card")
 	card.can_afford = _coins >= card.price_override
-	card.disabled = not _in_stock(index) or not card.can_afford
+	card.disabled = not _in_stock(index) or not card.can_afford or (index-1 < _purchase_policy.size() and _purchase_policy[index-1] == 0)
+	card.phase_enabled = index-1 >= _purchase_policy.size() or _purchase_policy[index-1] != 0
 	card.modulate = Color(1, 1, 1, 1.0 if card.can_afford else 0.6)
 
 func animate_reroll() -> void:
@@ -205,8 +213,8 @@ func _show_face(index: int, face_up: bool) -> void:
 
 func _update_reroll_state(back: Button, face_up: bool) -> void:
 	var unaffordable := face_up and _coins < _reroll_price
-	back.disabled = face_up and (unaffordable or rerolling)
-	back.modulate = Color(1, 1, 1, 0.6 if unaffordable else 1.0)
+	back.disabled = face_up and (unaffordable or rerolling or not _reroll_allowed)
+	back.modulate = Color(1, 1, 1, 0.6 if unaffordable or not _reroll_allowed else 1.0)
 
 func _in_stock(index: int) -> bool:
 	return index == 0 or (slots[index].get_node("Face/Card").card != null and index-1 < _sold.size() and _sold[index-1] == 0)
@@ -233,7 +241,7 @@ func _layout(animate: bool, entering: bool, flip := true) -> void:
 	if not opened:
 		_close_presentation(animate)
 		return
-	$Root.show()
+	$Root.visible = not $BaseUpgrades.focused
 	$Root/ShopArea.mouse_filter = Control.MOUSE_FILTER_STOP
 	if not animate:
 		_fresh.clear()

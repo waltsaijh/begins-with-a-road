@@ -48,6 +48,20 @@ func verify() -> void:
 				for region in regions:
 					if Geometry2D.is_point_in_polygon(point,region): coverage += 1
 				check(coverage == (0 if Geometry2D.is_point_in_polygon(point,quad) else 1),"Each mask pixel region must cover the outside exactly once")
+	var panel := Control.new()
+	panel.position = Vector2(40,110)
+	panel.size = Vector2(180,100)
+	target_layer.add_child(panel)
+	focus.dialogue_panel = panel
+	var hole: PackedVector2Array = focus.target_quad()
+	var panel_center: Vector2 = focus.get_global_transform_with_canvas().affine_inverse()*panel.get_global_transform_with_canvas()*(panel.size*0.5)
+	var covered_area := 0.0
+	for region in focus.veil_regions(hole):
+		covered_area += focus.polygon_area(region)
+		check(not Geometry2D.is_point_in_polygon(panel_center,region),"Dialogue stays clear of the dimming mask")
+	check(absf(covered_area+focus.polygon_area(hole)+panel.size.x*panel.size.y-focus.size.x*focus.size.y) < 1.0,"Spotlight preserves the complete dialogue footprint")
+	focus.draw_veil = false
+	check(focus.veil_regions(hole).is_empty(),"Outline-only focus draws no dark regions")
 	layer.queue_free()
 	target_layer.queue_free()
 	await process_frame

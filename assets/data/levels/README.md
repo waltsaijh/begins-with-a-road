@@ -47,6 +47,6 @@ required_to_complete_levels = PackedStringArray("tutorial", "bridge", "forest")
 
 所有地圖都透過共用 `scenes/level.tscn` 執行，選中資料在新場景進樹前一次性交接；不改寫 PackedScene、預設 Frontier 或原始 Resource。重新開始保留所選關卡，回主選單清除待交接資料。
 
-`tutorial.tres` 是第一關「第一條防線」：1 ACT、3 波，首波後引導哨塔購買／升級及刷新／新塔購買，之後自由防守剩餘兩波；第三波與最後 ACT 獎勵完成才保存通關。Frontier 直接要求 tutorial，Bridge 直接要求 tutorial 與 frontier；由 DAG 自然排序為 tutorial → frontier → bridge，不額外硬編選單順序。初始三張牌、順序及目標由 `assets/data/tutorial/intro.tres` 編輯，說明見該目錄 README；驗證與人工步驟見 `tests/tutorial/README.md`。
+`tutorial.tres` 是第一關「雲海警報」：2 ACT、6 波，首波靠護衛與射擊，之後練習六塔、採購建造、撤回與基地升級。第 3 波後依序遺物與玩家放置入口，第 5 波後事件，第 6 波結算並保存通關。Frontier 仍要求 tutorial，Bridge 要求 tutorial 與 frontier，由 DAG 維持 tutorial → frontier → bridge 排序。補給與採購配方見 `assets/data/tutorial/intro.tres`，塔價共用正式 TowerDefinition；第一關事件池見該目錄的 `events.tres`。F6 入口為 `scenes/levels/first_campaign.tscn`。
 
 完成最後一波後才保存 Level Id 至 `user://level_completion.cfg`，跨次啟動保留；中途返回、重新開始或關閉視窗不算通關。只保存通關 ID，不保存進行中的局、塔、金幣或手牌。Windows 是 Godot 的專案使用者資料目錄，Web 使用該網站／瀏覽器的本機持久儲存；清除網站資料會清掉紀錄。

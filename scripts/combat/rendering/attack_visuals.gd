@@ -36,6 +36,7 @@ var impacts: Array[Node3D]:
 	get: return $ImpactEffects.active
 @onready var _instance: MeshInstance3D = $Geometry
 var _visible_last_frame := false
+var _geometry := ImmediateMesh.new()
 var restored_bursts: Node3D
 var streams: MultiMeshInstance3D
 var _shot_players: Array[AudioStreamPlayer] = []
@@ -44,6 +45,8 @@ var _last_shot := {}
 func _ready() -> void:
 	process_priority = 100
 	_instance.global_transform = Transform3D.IDENTITY
+	_instance.mesh = _geometry
+	_instance.hide()
 	restored_bursts = preload("res://scripts/combat/rendering/restored_bursts.gd").new()
 	add_child(restored_bursts)
 	streams = preload("res://scripts/combat/rendering/crossfire_streams.gd").new()
@@ -158,6 +161,7 @@ func _lightning(mesh: ImmediateMesh, bolt: Dictionary) -> void:
 			_triangle(mesh,points[0],points[1],points[2],tint)
 
 func _process(delta: float) -> void:
+	delta *= CombatClock.speed(self)
 	$ImpactEffects.advance(delta)
 	spell_patterns.advance(delta)
 	for entries: Array in [beams, spell_rings, spell_arrows, lightning_bolts, cannon_blasts]:
@@ -171,10 +175,12 @@ func _process(delta: float) -> void:
 			_play_spell(blast.sound)
 	if beams.is_empty() and projectiles.is_empty() and spell_rings.is_empty() and spell_arrows.is_empty() and lightning_bolts.is_empty() and cannon_blasts.is_empty() and spell_patterns.active.is_empty() and spell_patterns.anchor.is_empty():
 		if _visible_last_frame:
-			_instance.mesh = null
+			_instance.hide()
+			_geometry.clear_surfaces()
 			_visible_last_frame = false
 		return
-	var mesh := ImmediateMesh.new()
+	var mesh := _geometry
+	mesh.clear_surfaces()
 	mesh.surface_begin(Mesh.PRIMITIVE_TRIANGLES)
 	spell_patterns.draw(self,mesh)
 	for blast in cannon_blasts: _cannon(mesh,blast)
@@ -215,7 +221,7 @@ func _process(delta: float) -> void:
 			_triangle(mesh, position+y, position+edge[0], position+edge[1], shot.color)
 			_triangle(mesh, position-y, position+edge[1], position+edge[0], shot.color)
 	mesh.surface_end()
-	_instance.mesh = mesh
+	_instance.show()
 	_visible_last_frame = true
 
 const SHELL_IRON := Color("33383d")
