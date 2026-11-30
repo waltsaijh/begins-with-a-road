@@ -207,7 +207,7 @@ tests/maps/tile_variants.gd 包含配置、接口不變、起終點、模型高�
 
 放置旋轉以完整塔體占格的包圍框中心為支點。`BuildCard.rotation_anchor_offset(turns, initial_turns)` 比對選牌起始方向與目前方向的全體占格中心，產生配方原點的整格補償；只使用塔體，不把道路及射程算入支點。CardPlacement 的 `pick_card_cell()` 統一供預覽、滑鼠點放與拖放使用，道路／接口、塔體模型、兵營駐點與攻擊範圍都沿用同一個補償後配方原點，因此整組一起轉向。2×2 正方形四方向的占地完全固定；長寬奇偶不同的矩形在 90° 後中心落在不同格點子集合，取最近整格（每軸最多半格），補償每次從起始方向重算，完整四轉無累積漂移。起始方向採實際可用的 default_rotation／fallback，不硬編 0。
 
-資料方法及 `place_selected(cell)` 等直接呼叫仍接受原有配方原點；地塊資源、已建塔的 placement_origin、教學 guided_cells／hologram 無需改寫。游標下已有同種塔時優先使用原命中格供升級，不把升級目標移到旋轉後的補償格。獨立 construction_batch 已存在預擺項目的旋轉仍沿用該工具原點規則。
+資料方法及 `place_selected(cell)` 等直接呼叫仍接受原有配方原點；地塊資源與已建塔的 placement_origin 仍使用原配方原點；第一關引導讓玩家自行選擇合法落點。游標下已有同種塔時優先使用原命中格供升級，不把升級目標移到旋轉後的補償格。獨立 construction_batch 已存在預擺項目的旋轉仍沿用該工具原點規則。
 
 回歸 `tests/cards/rotation_pivot.tscn`：所有正式塔配置／四種起始方向、整圈無漂移與半格吸附上限；迫擊砲／交叉火力的 R／單擊右鍵／拖放、四格固定、預覽與提交、旋轉卡升級。實際渲染另輸出 `.godot/test-results/cards/pivot_<tower>_<turn>.png`；headless 亦可驗證資料及輸入。教學實際輸入測試把目標配方原點反算成游標格，仍驗證原教學指定地形落點。
 
@@ -789,29 +789,25 @@ LevelSession 的準備期 signal 同時包含載入鎖定，所有入口按鈕�
 
 P99 判因採固定 simulation delta／相同暖機與取樣步數，核對完整路線、末端戰況及逐幀工作計數；wall 幀間隔仍直接量測。以 process_priority 前後的 Time.get_ticks_usec 探針分開節點更新、戰鬥、模型／避讓、狀態及 pre/post draw，viewport CPU／GPU 計時另列。Performance.TIME_PROCESS／TIME_PHYSICS_PROCESS 是定期更新統計，不代替逐幀分段值。固定工作量校準、硬體計數及同版本互比可辨識環境吞吐量變化；保留全部有效慢樣本，不把校準後或挑選較快輪次當作遊戲修正收益。調查證據與範圍見 [P99 判因報告](../reports/p99_investigation_2026-10-22.md)。
 
-## 五步教學
+## 第一關與沉浸式引導（2026-11-30）
 
-教學資訊標註 Panel 的整體 scale 為 0.9，原有內部字級／間距／語意換行保持，佔用畫面縮小約 10%；卡牌、世界 hologram、焦點框與操作命中不跟著縮放。
+第一關「雲海警報」沿用 `tutorial` 存檔 ID、晨光及折線地形，改為兩幕六波。開場無塔，首波由正式的射擊與兩名臨時護衛應戰。首波後發一次劇情補給：補足至兩張指定塔的正式價格＋一次刷新費＋10 金幣，另發迫擊砲、弩砲、兵營三張施工卡。兩種引導模式共用波次、補給與正式交易規則。
 
-教學呈現為沙盤資訊標註：`tutorial_overlay.tscn` 保留原節點與文案介面，採單側 1px 細線、背景從左側低透明白向右淡出，不畫圓角或完整包圍邊框；既有 Noto Sans TC Medium 12px 顯示 `教學 01 / 05`，Light 21px 操作標題、16px 原說明（行距 4px）、12px 快捷鍵與完成標記建立層級。每步只增加 0.2 實際秒淡入，不改真實動作條件／交易規則。Focus 保留精確四角與收斂／脈動邏輯，線色對齊主選單低彩度金色。
+`TutorialCardRecipe` 只保存塔種與地塊配方，`make_card()` 經 BuildCard.from_parts 讀 TowerDefinition.card_price。原 3／13／14 等教學專價與 Starting Cards、Guided Cells、同塔升級練習已移除。現在是買哨塔→新建→撤回→轉向重放→刷新一次→買交叉火力→新建→另外三張補給→五塔基地升級。玩家在合法區域自由選位置；必要建造階段要求新建，避免把有限卡牌用於疊塔而無法達到五座實體塔。
 
-共用結算 `run_status.tscn` 的 Panel 僅保留透明排版容器，無可見完整矩形。中央共用 menu_crest 菱形徽記、12px 狀態小標、36px Light 勝敗主標、短細線，三欄以 22px Medium 數字與 12px 標籤顯示完成波次／漏敵／金幣；教學原完成內容與重玩／繼續仍在同一組排版下方。一般關卡重玩也使用既有透明 settings_button，hover 字色與焦點底線保持一致。背景為中心較清楚、邊緣較透明的白色徑向罩，遊戲仍可見，沒有模糊／新 renderer 依賴。勝利主標統一「守住了這條路」，教學通關作小標；失敗用「防線失守」及克制暖灰紅裝飾。從徽記至按鈕用約 0.4 實際秒依序淡入，不 disable 操作、不更動勝敗或通關規則。
+`TutorialDirector` 負責狀態與動作政策，`tutorial_steps.gd` 列出一般對話轉移與焦點角色，`TutorialDialogue` 負責閱讀與按鈕，`TowerDemonstration` 負責獨立示範生命周期。相同政策接到 CardPlacement 的選牌、點放、拖放、轉向、法術與升級，Shop 的開店／購買／刷新，BuildHistory 撤回及 EnemyWave 真正開波入口。RelicChoice、SpawnExpansion 與 SpecialEventManager 在首次介紹期間亦驗證政策。UI 同步停用手牌與商品；暫停／設定／離場及相機仍可使用。過期對話按鈕由 revision 拒絕，同幀重複動作不跳步。
 
-鏡頭步驟（1/5）不建立初始手牌，也不執行隨機抽牌。完成平移／縮放／旋轉後才進 FIRST（2/5），把 Starting Cards 資料交給 CardHand.deal_cards：三張從畫面下方中央依序飛向左下，0.55 秒平滑移動／旋轉、0.3 秒淡入，每張間隔 0.12 秒，抵達前 mouse_filter=IGNORE；正常卡面插牌／布局與中途動畫切換保留。重新開始恢復無牌的鏡頭步驟。
+採購以成功訊號及實際持牌確認，刷新只有在刷新步驟才推進。新商品與重複通知都不會讓已購入的牌退回購買。建造、撤回與升級依真實成功訊號推進；升級沿用首次 5／10／15 塔快照。第一次新法術介紹取實際持牌與所選升級的頻率說明；未使用的牌保持原數值。
 
-放置／升級 hologram 使用教學專用 unshaded 透明材質，不覆寫真塔或玩家選牌的原材質，青色 alpha 約 0.24–0.40、1.6 實際秒週期平滑閃爍；模型與地塊沿用 CardPreview 既有幾何，攻擊區不額外顯示。Focus 獨立 CanvasLayer 7，教學文字層 8：目標以卡面 Visuals 實際四角追蹤（含卡片旋轉／縮放與搖動），由來源 CanvasLayer 轉到焦點層局部座標，繪製時重取最終變換；由外擴約 45 px 在 0.5 秒 smoothstep 內收至約 3–5 px，之後 1.5 秒微幅脈動；框外為 alpha 0.42 暗罩，用與框線相同的旋轉四邊形挖孔，半平面裁切確保暗罩區域不重疊，mouse_filter=IGNORE。目標切換／完成時用 0.18 秒淡化舊框；一般教學提示、框線與世界 hologram 在暫停／設定／載入／結算隱藏。只在需要選牌、點開收合商店、購買、刷新或開波時顯示；選牌後轉為世界放置指示。
+首次瞄準把 EnemyWave 與 Combat 的 process_mode 暫存後設 DISABLED，手牌、相機與 UI 繼續；命中後或離場恢復。第一次空射會顯示重試文字、保留牌，取消亦不消耗。其他施法仍沿正式道路外合法規則，援軍／固守保留原對象限制。護衛透過 BarracksSystem.summon 建立，波次收尾由原臨時士兵清理規則移除。
 
-首波後與刷新階段不呼叫 open_shop，由玩家自行點上方補給箱或基地開店，未開店時焦點框指向補給箱按鈕，焦點隨開店移至指定商品／刷新牌。教學 resource 的 reward_final_act=false，第三波收尾直接完成並先保存通關 ID，再由 RunStatus 顯示原 tutorial.done 文案；DONE 隱藏教學 overlay。教學中央結算內容中有重新開始本關與繼續下一關，後者由共用 LevelCatalog 挑通關後的下一張可用關卡，以 LevelLaunch 一次性 menu map ID 交接給新 MainMenu，直接顯示 MAP 步驟並選中第二關 frontier；不直接開戰或跳到本局設定。普通關卡結算與 ACT 遺物維持原有行為，轉場失敗可重試。
+六塔示範從正式商店 catalog 取得 TowerDefinition，在同世界另建無 LevelSession、商店與手牌的局部導航／戰鬥樹，使用正式模型、射程 UnitRange 與攻擊策略。練習敵人只停住行走，保留真實生命、標籤與傷害；至少實際造成傷害才開放繼續。轉向／重播先關閉舊示範；返回、完成與離場中止出兵、清空投射物、移除整棵樹並還原鏡頭。展示不連接金幣、圖鑑、關卡進度、塔數或撤回系統。
 
-選圖頁第一關「第一條防線」為 1 ACT、3 波，使用一般 LevelDefinition 搭配可選 `tutorial` 引用；Frontier 直接要求 tutorial，Bridge 要求 tutorial 與 frontier，透過 DAG 固定排在教學後，舊的後續關卡通關紀錄亦不能繞過。terrain 為明確保存的 GridMap，起點 (0,0)、終點 (12,6)，先橫向再縱向再橫向連通。`assets/data/tutorial/intro.tres` 的 Starting Cards 引用 starting_01～03.tres，預設為哨塔／迫擊砲／弩砲，可改塔、地塊及順序；文案動態讀取塔名。該資料亦保存指定格 (3,0,0)／(5,0,1)、方向 0／2，以及哨塔升級商品與交叉火力新商品。三張初始牌引用目前基礎版塔地塊配置，指定前兩張在合法位置形成繞道；第三張允許任意一般驗證通過的落點及方向。
+對話保留單側細線與淡色漸層，依視窗調整比例和換行。焦點沿用卡面四角與世界模型投影，等手牌／商店進場後才定位。副官與首次事件介紹使用 layer 21、焦點 20，確保位於事件牌上；暫停／結算時隱藏。遺物與事件正式操作時收起副官說明，讓出選項空間。
 
-TutorialDirector 保存本局五步進度。鏡頭步驟觀察實際 focus、size、azimuth，相對進入時改變超過 0.1 格／0.2 尺寸／5° 即分別完成平移、縮放、旋轉；暫停、設定或載入時隱藏提示與目標 hologram，停止判斷。指定建造同時限制卡片、格子與 90° 步數，透過 TowerMap 的可選 placement_rule 同時作用於預覽及提交，拒絕不消耗卡牌；CardPlacement 在成功消耗後發出 card_placed，才前進。完成三次放置才開放開波，沿用原 1.5 秒等待及戰鬥鎖定。
+第 3 波依正式順序領遺物、由玩家提交新入口，等道路完成後提醒用收入補強新方向。第 5 波從第一關專用的補給／寶石事件池選事件，第 6 波走普通勝利、解鎖與直接下一關。普通關卡保留原九事件池及原規則。重玩每次可選完整或略過，準備期可重看六塔。通關、重玩與主選單共用普通 RunStatus 按鈕，舊教學專用結算分支已移除。
 
-教學三波預設四／六／八名步兵、20／10／10 金幣清波獎勵；首波等待砲彈後推進到第二波準備，先進行商店引導。Shop 的可選 deal_filter 在原洗牌袋抽取後保證升級牌（預設哨塔），若原商品已有同種則交換位置以保留塔種唯一；purchase_rule 只允許目前要學的商品。購買仍正常扣款／插牌；疊到實際同種塔才前進，升級 hologram 不依賴其初始卡序或第一個指定格。升級不改道路／revision，之後允許正常付費重刷並保證初始牌沒有的新塔（預設交叉火力）。
-
-買下新牌只轉為 PRACTICE，移除可選放置／交易／重刷規則，關閉商店，允許自由使用新牌、建造與手動開第 2、3 波，不直接標記通關。後兩波走一般流程；第三波與在途攻擊收尾後，由普通 LevelSession 完成事件轉為 DONE、保存 tutorial 通關並解鎖後續關卡，不進遺物選擇；教學提示隱藏，完成文字轉由勝利結算呈現。中途離場不保存，重玩全部重置。初始牌、目標、升級牌與新牌的編輯入口及限制見 assets/data/tutorial/README.md。
-
-普通 Level 的 tutorial 為 null，所有可選規則預設空白，原先隨機初始牌、商店與 ACT 順序維持。教學文案有中英文，外觀由 `scenes/tutorial/tutorial_overlay.tscn` 編輯，world 目標沿用 CardPreview，未為教學複製放置、升級、商店或戰鬥實作。執行及人工驗收入口見 [教學測試](../tests/tutorial/README.md)。
+流程表、波次、經濟與驗證結論見 [第一關設計](tutorial_campaign.md)；F6 入口 `scenes/levels/first_campaign.tscn`，人工步驟與有界命令見 [教學測試](../tests/tutorial/README.md)。本次 headless 結果只驗證資料、輸入、邏輯及布局，不包含 GPU 畫面與聽感。
 
 ## 塔牌疊加與遺物（Phase 3）
 
@@ -854,7 +850,7 @@ EnemyAbilities 在敵人移動後、友軍／塔攻擊前共用空間索引結�
 
 ### 2026-11-08 結算整合
 
-防線與 Boss 留在 layer 5，結算獨立 ResultLayer 為 layer 8。保留 Sandbox 勝利音效、碎紙與輕量結算；新增 main 返回主選單與普通關卡下一關操作。普通勝利直接載入下一張已解鎖地圖，教學完成則維持繼續至 Frontier 選圖頁；重複結算不重播，轉場失敗可重試。
+防線與 Boss 留在 layer 5，結算獨立 ResultLayer 為 layer 8。保留 Sandbox 勝利音效、碎紙與輕量結算；新增 main 返回主選單與普通關卡下一關操作。所有正式關卡勝利直接載入下一張已解鎖地圖，第一關完成後直接進入 Frontier；重複結算不重播，轉場失敗可重試。
 
 
 ## 特殊事件 V1

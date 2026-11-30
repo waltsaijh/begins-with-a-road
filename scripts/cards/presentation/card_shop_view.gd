@@ -36,7 +36,14 @@ var _reroll_price := 0
 var _hovered := -1
 var _fresh := {}
 var _entering := {}
+var _purchase_policy := PackedByteArray()
+var _reroll_allowed := true
 var _deal_goal: WeakRef
+
+func set_policy(purchases: PackedByteArray, reroll_allowed: bool) -> void:
+	_purchase_policy = purchases
+	_reroll_allowed = reroll_allowed
+	if is_node_ready() and not slots.is_empty(): _update_purchase_controls()
 
 func _ready() -> void:
 	_refresh_artwork()
@@ -149,7 +156,8 @@ func _update_purchase_controls() -> void:
 func _update_offer_affordability(index: int) -> void:
 	var card: Button = slots[index].get_node("Face/Card")
 	card.can_afford = _coins >= card.price_override
-	card.disabled = not _in_stock(index) or not card.can_afford
+	card.disabled = not _in_stock(index) or not card.can_afford or (index-1 < _purchase_policy.size() and _purchase_policy[index-1] == 0)
+	card.phase_enabled = index-1 >= _purchase_policy.size() or _purchase_policy[index-1] != 0
 	card.modulate = Color(1, 1, 1, 1.0 if card.can_afford else 0.6)
 
 func animate_reroll() -> void:
@@ -205,8 +213,8 @@ func _show_face(index: int, face_up: bool) -> void:
 
 func _update_reroll_state(back: Button, face_up: bool) -> void:
 	var unaffordable := face_up and _coins < _reroll_price
-	back.disabled = face_up and (unaffordable or rerolling)
-	back.modulate = Color(1, 1, 1, 0.6 if unaffordable else 1.0)
+	back.disabled = face_up and (unaffordable or rerolling or not _reroll_allowed)
+	back.modulate = Color(1, 1, 1, 0.6 if unaffordable or not _reroll_allowed else 1.0)
 
 func _in_stock(index: int) -> bool:
 	return index == 0 or (slots[index].get_node("Face/Card").card != null and index-1 < _sold.size() and _sold[index-1] == 0)

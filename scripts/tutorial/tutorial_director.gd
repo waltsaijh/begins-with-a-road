@@ -1,190 +1,368 @@
 extends Node
-## Observes real actions; never places, purchases or upgrades on the player's behalf.
-enum Stage { CAMERA, FIRST, ROTATED, FREE, START, COMBAT, BUY_SENTRY, UPGRADE, REROLL, BUY_NEW, PRACTICE, DONE }
-const Overlay = preload("res://scenes/tutorial/tutorial_overlay.tscn")
-const Ghost = preload("res://scenes/cards/components/card_preview.tscn")
+## Story orchestration only. Transactions remain in Shop/CardPlacement/LevelSession.
+const Steps = preload("res://scripts/tutorial/tutorial_steps.gd")
+const Demo = preload("res://scripts/tutorial/tower_demonstration.gd")
 var session: Node3D
 var definition: TutorialDefinition
-var stage := Stage.CAMERA
-var camera_actions := [false,false,false]
-var _camera_focus := Vector3.ZERO
-var _camera_size := 0.0
-var _camera_angle := 0.0
-var camera: Camera3D
 var cards: Node3D
 var shop: Node
+var wave: Node
+var camera: Camera3D
 var overlay: CanvasLayer
-var ghost: Node3D
 var focus_layer: CanvasLayer
 var focus: Control
-var _ghost_material: ShaderMaterial
-var _pulse_started := 0
-var _overlay_motion: Tween
+var stage: StringName = &"mode"
+var guided := true
+var supplies_granted := false
+var supply_gold := 0
+var camera_actions := [false,false,false]
+var _camera_start := {}
+var _first_card: BuildCard
+var _second_card: BuildCard
+var _first_turn := 0
+var _seen := {}
+var _held_modes := {}
+var _action_frame := -1
+var demonstration: Node3D
+var demo_index := 0
+var _camera_motion: Tween
+var _overview := {}
 
 func setup(host: Node3D, data: TutorialDefinition) -> void:
 	session = host
 	definition = data
 	process_mode = Node.PROCESS_MODE_ALWAYS
-	camera = session.get_node("Camera3D")
 	cards = session.get_node("CardPlacement")
 	shop = cards.get_node("Shop")
-	_camera_focus = camera.focus
-	_camera_size = camera.size
-	_camera_angle = camera.azimuth
-	cards.towers.manual_input_allowed = false
+	wave = session.get_node("EnemyWave")
+	camera = session.get_node("Camera3D")
+	_camera_start = {"focus":camera.focus,"size":camera.size,"angle":camera.azimuth}
+	_overview = _camera_start.duplicate()
+	cards.tutorial_rule = allows_action
+	cards.spell_rule = spell_error
 	cards.towers.placement_rule = placement_error
-	cards.card_placed.connect(_on_card_placed)
+	cards.card_placed.connect(_on_placed)
+	cards.spell_cast.connect(_on_spell_cast)
+	cards.base_upgraded.connect(_on_upgraded)
+	cards.build_history.undone.connect(_on_undone)
 	shop.deal_filter = filter_deal
-	shop.purchase_rule = can_buy
-	shop.reroll_rule = func(): return stage == Stage.REROLL
 	shop.purchased.connect(_on_purchased)
-	shop.rerolled.connect(func(): _set_stage(Stage.BUY_NEW))
-	session.get_node("EnemyWave").wave_started.connect(func():
-		if stage == Stage.START: _set_stage(Stage.COMBAT))
-	session.level_finished.connect(func(): _set_stage(Stage.DONE))
-	overlay = Overlay.instantiate()
+	shop.rerolled.connect(_on_rerolled)
+	wave.start_rule = can_start_wave
+	wave.wave_started.connect(_on_wave_started)
+	session.run_finished.connect(func(_won): _set_stage(&"done"))
+	session.relic_choice.choice_rule = func(): return can_resolve(&"relic")
+	session.expansion.commit_rule = func(): return can_resolve(&"entry")
+	session.special_events.choice_rule = func(): return can_resolve(&"event")
+	overlay = preload("res://scenes/tutorial/tutorial_overlay.tscn").instantiate()
 	add_child(overlay)
+	overlay.action_requested.connect(_on_action)
 	focus_layer = preload("res://scenes/tutorial/tutorial_focus.tscn").instantiate()
+	focus_layer.layer = 20
 	add_child(focus_layer)
 	focus = focus_layer.get_node("Focus")
-	_ghost_material = ShaderMaterial.new()
-	_ghost_material.shader = preload("res://assets/shaders/tutorial_hologram.gdshader")
-	_pulse_started = Time.get_ticks_usec()
-	ghost = Ghost.instantiate()
-	ghost.valid_color = Color(1.0,0.8,0.3,0.32)
-	add_child(ghost)
-	_set_stage(Stage.CAMERA)
+	focus.dialogue_panel = overlay.panel
+	_set_stage(&"mode")
 
 func _process(_delta: float) -> void:
 	if not is_instance_valid(session) or not is_instance_valid(overlay): return
-	var active: bool = session.is_inside_tree() and session.can_process() and not session.finished and not get_tree().paused and not session._loading and not session.choosing_relic and not ScreenTransition.active
-	overlay.visible = active
-	focus_layer.visible = active
-	ghost.visible = active and stage in [Stage.FIRST,Stage.ROTATED,Stage.UPGRADE]
+	var active: bool = not session.finished and not get_tree().paused and not session._loading and not ScreenTransition.active
+	overlay.visible = active and not stage in [&"relic_wait",&"event_wait"] and not (stage == &"free" and (session.current_wave > 0 or wave.active or session.choosing_relic or session.choosing_start or session.choosing_event))
+	focus_layer.visible = active and Steps.TARGETS.has(stage)
 	if not active: return
-	var time := (Time.get_ticks_usec()-_pulse_started)/1000000.0
-	_ghost_material.set_shader_parameter("tint",Color(0.34,0.84,0.82,0.24+0.16*(0.5+0.5*sin(time*TAU/1.6))))
 	focus.follow(_focus_target())
-	if stage == Stage.CAMERA:
-		camera_actions[0] = camera_actions[0] or camera.focus.distance_to(_camera_focus) > 0.1
-		camera_actions[1] = camera_actions[1] or absf(camera.size-_camera_size) > 0.2
-		camera_actions[2] = camera_actions[2] or absf(wrapf(camera.azimuth-_camera_angle,-PI,PI)) > deg_to_rad(5.0)
-		_update_text()
-		if not camera_actions.has(false): _set_stage(Stage.FIRST)
+	overlay.avoid_target(focus.target_quad(16))
+	if stage == &"camera" and (_camera_motion == null or not _camera_motion.is_running()):
+		camera_actions[0] = camera_actions[0] or camera.focus.distance_to(_camera_start.focus) > 0.1
+		camera_actions[1] = camera_actions[1] or absf(camera.size-_camera_start.size) > 0.2
+		camera_actions[2] = camera_actions[2] or absf(wrapf(camera.azimuth-_camera_start.angle,-PI,PI)) > deg_to_rad(5)
+		var progress: Label = overlay.get_node("Panel/Margin/Rows/Progress")
+		progress.show()
+		progress.text = tr("tutorial.camera_progress").format({"pan":"✓" if camera_actions[0] else "○","zoom":"✓" if camera_actions[1] else "○","orbit":"✓" if camera_actions[2] else "○"})
+		if not camera_actions.has(false): _set_stage(&"start")
+	elif stage == &"watch" and wave.spawned >= wave.total and wave.alive > 0:
+		_set_stage(&"shot_aim")
+	elif stage == &"demo" and is_instance_valid(demonstration):
+		overlay.set_action_enabled(&"continue",demonstration.observed)
+		var progress: Label = overlay.get_node("Panel/Margin/Rows/Progress")
+		progress.text = tr("campaign.demo.retry") if demonstration.failed else demonstration.status_text()
+		progress.visible = not progress.text.is_empty()
+	elif stage in [&"buy_first",&"buy_second"]:
+		# Inventory is durable evidence; a new matching offer never resets progress.
+		var recipe := definition.first_purchase if stage == &"buy_first" else definition.second_purchase
+		var owned := _owned(recipe.tower)
+		if owned != null: _on_purchased(owned)
+	elif stage == &"build" and cards.milestone_counts.has(1):
+		_set_stage(&"free")
+	elif stage == &"free" and guided:
+		if session.choosing_start and not _seen.has(&"entry"): _set_stage(&"entry_brief")
+		elif session.choosing_event and not _seen.has(&"event"): _set_stage(&"event_brief")
+	elif stage == &"relic_wait" and not session.choosing_relic:
+		_seen[&"relic"] = true
+		_set_stage(&"free")
+	elif stage == &"entry_wait" and not session.choosing_start:
+		_seen[&"entry"] = true
+		_set_stage(&"entry_done")
+	elif stage == &"event_wait" and not session.choosing_event:
+		_seen[&"event"] = true
+		_set_stage(&"free")
+
+func _on_action(action: StringName, revision := -1) -> void:
+	if revision >= 0 and revision != overlay.revision: return
+	if get_tree().paused or ScreenTransition.active or _action_frame == Engine.get_process_frames(): return
+	_action_frame = Engine.get_process_frames()
+	if stage == &"mode" and action in [&"full",&"skip"]:
+		guided = action == &"full"
+		_set_stage(&"alarm" if guided else &"free")
+	elif action == &"continue" and Steps.SPOKEN.has(stage):
+		_set_stage(Steps.SPOKEN[stage])
+		if stage == &"relic_wait":
+			overlay.hide()
+			session.present_relic_reward()
+	elif stage == &"arrival" and action == &"skip_demo":
+		_set_stage(&"buy_first")
+	elif stage == &"demo":
+		if action == &"replay" and is_instance_valid(demonstration): demonstration.replay()
+		elif action == &"skip_demo":
+			_close_demo()
+			_set_stage(&"buy_first")
+		elif action == &"continue" and is_instance_valid(demonstration) and demonstration.observed:
+			demo_index += 1
+			if demo_index < shop.catalog.size(): _show_demo()
+			else:
+				_close_demo()
+				_set_stage(&"buy_first")
+
+func can_start_wave() -> bool:
+	return stage in [&"start",&"free"] and not is_instance_valid(demonstration)
+
+func can_inspect() -> bool:
+	return stage == &"free"
+
+func can_resolve(kind: StringName) -> bool:
+	return not guided or _seen.has(kind) or stage == StringName(str(kind)+"_wait")
+
+func allows_action(action: StringName, value: Variant = null) -> bool:
+	if stage == &"free": return action != &"upgrade" or not guided or session.current_wave >= 2
+	match action:
+		&"shop": return stage in [&"buy_first",&"reroll",&"buy_second",&"upgrade"]
+		&"buy":
+			if not value is BuildCard or value.tower == null: return false
+			return (stage == &"buy_first" and value.tower == definition.first_purchase.tower and _owned(value.tower) == null) or (stage == &"buy_second" and value.tower == definition.second_purchase.tower and _owned(value.tower) == null)
+		&"reroll": return stage == &"reroll"
+		&"undo": return stage in [&"undo",&"build"]
+		&"upgrade": return stage == &"upgrade"
+		&"rotate": return stage in [&"place_first",&"replace",&"place_second",&"build"]
+		&"select", &"place":
+			if not value is BuildCard: return false
+			if stage == &"shot_aim": return value.spell != null and value.spell.kind == &"shot"
+			if stage in [&"combat"]: return value.spell != null
+			if value.spell != null: return false
+			if stage in [&"place_first",&"replace"]: return value == _first_card
+			if stage == &"place_second": return value == _second_card
+			return stage == &"build"
+	return false
+
+func placement_error(card: BuildCard, cell: Vector3i, turns: int) -> String:
+	if not allows_action(&"place",card): return tr("tutorial.follow_step")
+	if stage == &"replace" and posmod(turns,4) == _first_turn: return tr("campaign.rotate_required")
+	if stage in [&"place_first",&"replace",&"place_second",&"build"] and cards.towers.upgrade_target(cell,card) != null:
+		return tr("campaign.new_tower_required")
+	return ""
+
+func spell_error(spell: CommanderSpell, cell: Vector3i) -> String:
+	if stage == &"shot_aim" and spell.targets_in(cards.towers.combat,cell).is_empty(): return tr("campaign.aim_retry")
+	return ""
+
+func filter_deal(next: Array[BuildCard]) -> Array[BuildCard]:
+	var result := next.duplicate()
+	var recipe := definition.second_purchase if stage == &"reroll" else definition.first_purchase
+	if not result.is_empty(): result[0] = recipe.make_card()
+	return result
+
+func _owned(tower: TowerDefinition) -> BuildCard:
+	for card: BuildCard in cards.cards:
+		if card.tower == tower: return card
+	return null
+
+func _on_purchased(card: BuildCard) -> void:
+	if stage == &"buy_first" and card.tower == definition.first_purchase.tower:
+		_first_card = card
+		shop.close_shop()
+		_set_stage(&"place_first")
+	elif stage == &"buy_second" and card.tower == definition.second_purchase.tower:
+		_second_card = card
+		shop.deal_filter = Callable()
+		shop.close_shop()
+		_set_stage(&"place_second")
+
+func _on_rerolled() -> void:
+	if stage == &"reroll": _set_stage(&"buy_second")
+
+func _on_placed(card: BuildCard, _tower: Node3D, _cell: Vector3i, turns: int) -> void:
+	if stage == &"place_first" and card == _first_card:
+		_first_turn = posmod(turns,4)
+		_set_stage(&"undo")
+	elif stage == &"replace" and card == _first_card: _set_stage(&"reroll")
+	elif stage == &"place_second" and card == _second_card: _set_stage(&"build")
+
+func _on_undone(card: BuildCard) -> void:
+	if stage == &"undo" and card == _first_card: _set_stage(&"replace")
+
+func _on_upgraded(_id: String) -> void:
+	if stage == &"upgrade": _set_stage(&"free")
+
+func _on_spell_cast(spell: CommanderSpell, _cell: Vector3i, targets: int) -> void:
+	if stage == &"shot_aim" and spell.kind == &"shot" and targets > 0: _set_stage(&"combat")
+
+func _on_wave_started() -> void:
+	if session.current_wave == 0:
+		cards.towers.combat.barracks.summon(definition.guard_cell)
+		if guided: _set_stage(&"watch")
+
+## Called after real projectiles settle, before the ordinary ACT/event sequence.
+func after_wave() -> bool:
+	if session.current_wave == 1:
+		grant_supplies()
+		if guided: _set_stage(&"arrival")
+		else:
+			shop.deal_filter = Callable()
+			_set_stage(&"free")
+	elif guided and session.current_wave == 2 and cards.base_level == 1:
+		_set_stage(&"upgrade_brief")
+	return false
+
+func introduce_relic() -> bool:
+	if not guided or _seen.has(&"relic"): return false
+	_set_stage(&"relic_brief")
+	return true
+
+func grant_supplies() -> void:
+	if supplies_granted: return
+	supplies_granted = true
+	supply_gold = maxi(0,definition.required_budget(shop.current_reroll_price())-shop.coins)
+	shop.grant_gold(supply_gold,"first_level_supply")
+	for recipe in definition.supplies: cards.add_card(recipe.make_card())
+
+func _hold_combat(hold: bool) -> void:
+	if hold and _held_modes.is_empty():
+		for node: Node in [wave,cards.towers.combat]:
+			_held_modes[node] = node.process_mode
+			node.process_mode = Node.PROCESS_MODE_DISABLED
+	elif not hold:
+		for node: Node in _held_modes:
+			if is_instance_valid(node): node.process_mode = _held_modes[node]
+		_held_modes.clear()
+
+func _set_stage(next: StringName) -> void:
+	stage = next
+	if is_instance_valid(focus_layer):
+		focus.draw_veil = stage != &"integrity"
+		focus_layer.visible = Steps.TARGETS.has(stage) and not get_tree().paused
+		if not Steps.TARGETS.has(stage): focus.follow(null)
+	_focus_camera()
+	if cards.selected >= 0 and not allows_action(&"select",cards.cards[cards.selected]): cards.select_card(-1)
+	_hold_combat(stage in [&"shot_aim",&"demo"])
+	if stage == &"demo": _show_demo()
+	if stage == &"done":
+		_close_demo()
+		overlay.hide()
+		focus_layer.hide()
+		focus.follow(null)
+		return
+	cards.refresh_policy()
+	cards._dirty = true
+	wave._update_button()
+	session._update_start_callout()
+	_update_text()
+
+func _show_demo() -> void:
+	_close_demo()
+	demonstration = Demo.new()
+	demonstration.process_mode = Node.PROCESS_MODE_PAUSABLE
+	add_child(demonstration)
+	demonstration.setup(camera,shop.catalog[demo_index])
+	_update_text()
+
+func _close_demo() -> void:
+	if not is_instance_valid(demonstration): return
+	demonstration.close()
+	remove_child(demonstration)
+	demonstration.queue_free()
+	demonstration = null
+
+func _focus_target() -> Node:
+	var target: StringName = Steps.TARGETS.get(stage,&"")
+	if target == &"base": return session.get_node("Goal")
+	if target == &"entrance": return session.get_node("Start")
+	if target == &"integrity": return session.run_status.get_node("Integrity")
+	if target == &"start": return session.get_node("LevelHUD").early_start
+	if target == &"undo": return cards.build_history.button
+	if target in [&"purchase",&"reroll",&"upgrade"]:
+		if not shop.view.opened: return session.get_node("Goal")
+		if shop.view._animating: return null
+		if target == &"upgrade":
+			var arc: Control = shop.view.get_node("BaseUpgrades")
+			return arc.coins[0] if not arc.coins.is_empty() else session.get_node("Goal")
+		if target == &"reroll": return shop.view.slots[0].get_node("Face/Back")
+		var wanted := definition.first_purchase.tower if stage == &"buy_first" else definition.second_purchase.tower
+		for i in shop.offers.size():
+			if shop.offers[i].tower == wanted and not shop.sold[i]: return shop.view.slots[i+1].get_node("Face/Card")
+	if target in [&"card",&"spell"]:
+		if cards.selected >= 0 or not cards.hand._entering.is_empty(): return null
+		for i in cards.cards.size():
+			var card: BuildCard = cards.cards[i]
+			if target == &"spell" and card.spell != null and card.spell.kind == &"shot": return cards.hand.views[i]
+			if target == &"card" and card == (_second_card if stage == &"place_second" else _first_card): return cards.hand.views[i]
+	return null
+
+func _update_text() -> void:
+	if not is_instance_valid(overlay): return
+	var buttons: Array = []
+	var heading := tr("campaign."+str(stage)+".title")
+	var body := tr("campaign."+str(stage)+".body")
+	if stage == &"free" and session.current_wave == 0: body = tr("campaign.free.opening")
+	if stage == &"mode": buttons = [{"id":&"full","label":"campaign.full"},{"id":&"skip","label":"campaign.skip"}]
+	elif stage == &"arrival": buttons = [{"id":&"continue","label":"campaign.demo.watch"},{"id":&"skip_demo","label":"campaign.demo.skip"}]
+	elif Steps.SPOKEN.has(stage): buttons = [{"id":&"continue","label":"campaign.continue"}]
+	if stage == &"demo":
+		var tower: TowerDefinition = shop.catalog[demo_index]
+		heading = "%d / %d　%s" % [demo_index+1,shop.catalog.size(),tower.localized_name()]
+		body = tr("campaign.tower."+tower.name_key.get_slice(".",1))
+		var damage := tower.deployment.damage if tower.deployment != null else tower.default_damage*(tower.attack.damage_multiplier if tower.attack != null else 1.0)
+		var interval := tower.deployment.interval if tower.deployment != null else tower.attack_interval
+		body += "\n\n"+tr("campaign.tower.stats").format({"price":tower.card_price,"damage":str(damage).trim_suffix(".0"),"interval":str(interval)})
+		buttons = [{"id":&"continue","label":"campaign.continue","disabled":not is_instance_valid(demonstration) or not demonstration.observed},{"id":&"replay","label":"campaign.demo.replay"},{"id":&"skip_demo","label":"campaign.demo.skip_rest"}]
+		body += "\n\n"+tr("campaign.demo.controls")
+	body = body.format({"shot_damage":cards.starting_spell.damage,"rat_health":int(preload("res://assets/data/troops/rats.tres").max_health),"gold":supply_gold,"budget":definition.required_budget(shop.current_reroll_price()),"first":definition.first_purchase.tower.localized_name(),"first_price":definition.first_purchase.tower.card_price,"second":definition.second_purchase.tower.localized_name(),"second_price":definition.second_purchase.tower.card_price,"reroll":shop.current_reroll_price()})
+	overlay.set_context(stage)
+	overlay.present(heading,body,buttons,Steps.SPOKEN.has(stage) or stage == &"mode")
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_TRANSLATION_CHANGED and is_instance_valid(overlay): _update_text()
 
-func can_start_wave() -> bool:
-	return stage in [Stage.START,Stage.PRACTICE]
+func _exit_tree() -> void:
+	if _camera_motion != null: _camera_motion.kill()
+	_hold_combat(false)
+	_close_demo()
 
-func placement_error(card: BuildCard, cell: Vector3i, turns: int) -> String:
-	var index := stage-Stage.FIRST
-	if stage in [Stage.FIRST,Stage.ROTATED]:
-		if card != definition.starting_cards[index] or cell != definition.guided_cells[index] or posmod(turns,4) != definition.guided_turns[index]: return tr("tutorial.match_ghost")
-		return ""
-	if stage == Stage.FREE and card == definition.starting_cards[2]: return ""
-	if stage == Stage.UPGRADE and card.tower == definition.upgrade_card.tower:
-		var tower: DefenseTower = cards.towers.upgrade_target(cell)
-		if tower != null and tower.definition == definition.upgrade_card.tower: return ""
-	return tr("tutorial.follow_step")
-
-func filter_deal(next: Array[BuildCard]) -> Array[BuildCard]:
-	var result := next.duplicate()
-	var required := definition.new_card if stage == Stage.REROLL else definition.upgrade_card
-	for i in result.size():
-		if result[i] != null and result[i].tower == required.tower:
-			result[i] = result[0]
-			break
-	if not result.is_empty(): result[0] = required
-	return result
-
-func can_buy(card: BuildCard) -> bool:
-	return (stage == Stage.BUY_SENTRY and card.tower == definition.upgrade_card.tower) or (stage == Stage.BUY_NEW and card.tower == definition.new_card.tower)
-
-func _on_card_placed(_card: BuildCard, _tower: Node3D, _cell: Vector3i, _turns: int) -> void:
-	if stage in [Stage.FIRST,Stage.ROTATED,Stage.FREE]: _set_stage(stage+1)
-	elif stage == Stage.UPGRADE: _set_stage(Stage.REROLL)
-
-func _on_purchased(_card: BuildCard) -> void:
-	if stage == Stage.BUY_SENTRY: _set_stage(Stage.UPGRADE)
-	elif stage == Stage.BUY_NEW:
-		cards.towers.placement_rule = Callable()
-		shop.deal_filter = Callable()
-		shop.purchase_rule = Callable()
-		shop.reroll_rule = Callable()
-		_set_stage(Stage.PRACTICE)
-		shop.close_shop()
-
-## LevelSession calls this after projectiles settle, before the ACT reward flow.
-func after_wave() -> bool:
-	if session.current_wave != 1 or stage != Stage.COMBAT: return false
-	_set_stage(Stage.BUY_SENTRY)
-	return true
-
-func _set_stage(value: int) -> void:
-	stage = value
-	if stage == Stage.FIRST and cards.cards.is_empty():
-		cards.cards.assign(definition.starting_cards)
-		cards.hand.deal_cards(cards.cards)
-		cards.cards_changed.emit()
-	session.get_node("EnemyWave").start_allowed = can_start_wave()
-	session.get_node("EnemyWave")._update_button()
-	cards._dirty = true
-	ghost.hide()
-	if stage in [Stage.FIRST,Stage.ROTATED]:
-		var index := stage-Stage.FIRST
-		ghost.show_at(cards.placement.map,definition.starting_cards[index],definition.guided_cells[index],definition.guided_turns[index],true)
-		ghost.attack_area.hide()
-	elif stage == Stage.UPGRADE:
-		for tower: DefenseTower in cards.towers.towers.values():
-			if tower.definition == definition.upgrade_card.tower:
-				ghost.show_upgrade(cards.placement.map,tower,"")
-				break
-	if stage == Stage.UPGRADE: shop.close_shop()
-	if ghost.ghost != null:
-		for mesh in ghost.ghost.find_children("*","MeshInstance3D",true,false): mesh.material_override = _ghost_material
-	ghost.ground.material_override = _ghost_material
-	_update_text()
-	if _overlay_motion != null: _overlay_motion.kill()
-	var panel: Control = overlay.get_node("Panel")
-	panel.modulate.a = 0.0
-	_overlay_motion = create_tween().set_ignore_time_scale(true)
-	_overlay_motion.tween_property(panel,"modulate:a",1.0,0.2).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
-	session._update_start_callout()
-	if stage == Stage.DONE:
-		overlay.hide()
-		ghost.hide()
-		focus.follow(null)
-		focus_layer.hide()
-
-func _focus_target() -> Node:
-	if stage in [Stage.FIRST,Stage.ROTATED,Stage.FREE,Stage.UPGRADE]:
-		var wanted: BuildCard = definition.upgrade_card if stage == Stage.UPGRADE else definition.starting_cards[stage-Stage.FIRST]
-		for i in cards.cards.size():
-			if (cards.cards[i].tower == wanted.tower if stage == Stage.UPGRADE else cards.cards[i] == wanted):
-				return cards.hand.views[i] if cards.selected != i and cards.hand._entering.is_empty() else null
-	if stage in [Stage.BUY_SENTRY,Stage.REROLL,Stage.BUY_NEW]:
-		if not shop.available: return null
-		if not shop.view.opened: return session.get_node("Goal")
-		if stage == Stage.REROLL: return shop.view.slots[0].get_node("Face/Back")
-		var wanted: BuildCard = definition.new_card if stage == Stage.BUY_NEW else definition.upgrade_card
-		for i in shop.offers.size():
-			if shop.offers[i].tower == wanted.tower and not shop.sold[i]: return shop.view.slots[i+1].get_node("Face/Card")
-	if stage == Stage.START:
-		return session.get_node("LevelHUD").early_start
-	return null
-
-func _update_text() -> void:
-	var keys := ["camera","first","rotated","free","start","combat","buy_sentry","upgrade","reroll","buy_new","practice","done"]
-	var numbers := [1,2,2,2,3,3,4,4,5,5,5,5]
-	overlay.get_node("Panel/Margin/Rows/Title").text = tr("tutorial.step").format({"step":"%02d" % numbers[stage]})
-	overlay.get_node("Panel/Margin/Rows/Heading").text = tr("tutorial.heading."+keys[stage]) if stage < Stage.PRACTICE else tr("tutorial.practice_title" if stage == Stage.PRACTICE else "tutorial.complete_title")
-	var shortcut: Label = overlay.get_node("Panel/Margin/Rows/Keys")
-	shortcut.visible = stage in [Stage.CAMERA,Stage.FIRST,Stage.ROTATED,Stage.FREE,Stage.UPGRADE]
-	shortcut.text = tr("tutorial.keys.camera" if stage == Stage.CAMERA else ("tutorial.keys.rotate" if stage == Stage.ROTATED else "tutorial.keys.select"))
-	var names := {"first_tower":definition.starting_cards[0].tower.localized_name(),"second_tower":definition.starting_cards[1].tower.localized_name(),"third_tower":definition.starting_cards[2].tower.localized_name(),"upgrade_tower":definition.upgrade_card.tower.localized_name(),"new_tower":definition.new_card.tower.localized_name()}
-	overlay.get_node("Panel/Margin/Rows/Body").text = tr("tutorial."+keys[stage]).format(names)
-	var progress: Label = overlay.get_node("Panel/Margin/Rows/Progress")
-	progress.visible = stage == Stage.CAMERA
-	progress.text = tr("tutorial.camera_progress").format({"pan":"✓" if camera_actions[0] else "○","zoom":"✓" if camera_actions[1] else "○","orbit":"✓" if camera_actions[2] else "○"})
+func _focus_camera() -> void:
+	if _camera_motion != null: _camera_motion.kill()
+	camera.set_navigation_locked(false)
+	if not stage in [&"alarm",&"road",&"integrity",&"camera"]: return
+	var next_focus: Vector3 = _overview.focus
+	var next_size: float = _overview.size
+	if stage in [&"alarm",&"road"]:
+		next_focus = session.get_node("Goal" if stage == &"alarm" else "Start").global_position
+		next_size = 9.5 if stage == &"alarm" else 11.0
+	camera.set_navigation_locked(true)
+	var start_focus: Vector3 = camera.focus
+	var start_size: float = camera.size
+	_camera_motion = create_tween().set_ignore_time_scale(true).set_pause_mode(Tween.TWEEN_PAUSE_STOP)
+	_camera_motion.tween_method(func(t: float):
+		camera.focus = start_focus.lerp(next_focus,t)
+		camera.size = lerpf(start_size,next_size,t)
+		camera.update_pose(),0.0,1.0,0.65).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	_camera_motion.tween_callback(func():
+		camera.set_navigation_locked(false)
+		_camera_start = {"focus":camera.focus,"size":camera.size,"angle":camera.azimuth})

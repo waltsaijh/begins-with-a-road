@@ -178,6 +178,14 @@ func _accept_deal(next: Array[BuildCard]) -> void:
 		for card in offers: entries.append({"card":card.visual_definition().resource_path,"price":card.price} if card != null else {})
 		BalanceTrace.event("shop_deal","shop",{"offers":entries},"shop")
 	deals += 1
+	refresh_policy()
+
+func refresh_policy() -> void:
+	if not is_instance_valid(_placement) or not is_instance_valid(view): return
+	var allowed := PackedByteArray()
+	for card in offers:
+		allowed.append(int(_placement.allows_action(&"buy",card) and (not purchase_rule.is_valid() or purchase_rule.call(card))))
+	view.set_policy(allowed,_placement.allows_action(&"reroll") and (not reroll_rule.is_valid() or reroll_rule.call()))
 
 func open_shop() -> void:
 	if not can_open(): return
@@ -186,16 +194,16 @@ func open_shop() -> void:
 	var goal := _placement.get_node_or_null("../Goal") as Node3D
 	view.set_deal_source(goal)
 	view.set_open(true)
-	if goal != null and _placement.commander_enabled and not purchase_rule.is_valid():
+	if goal != null and _placement.commander_enabled and _placement.allows_action(&"upgrade"):
 		view.get_node("BaseUpgrades").open_for(goal)
 	if is_instance_valid(_wave.controls): _wave.controls.visible = false
 
 func open_base_upgrades() -> void:
-	if not _placement.commander_enabled or purchase_rule.is_valid(): return
+	if not _placement.commander_enabled or not _placement.allows_action(&"upgrade"): return
 	open_shop()
 
 func can_open() -> bool:
-	return available and not _placement.pause_locked and not _placement.entry_selection_active and not _placement._wave_start_pending and not get_tree().paused and not ScreenTransition.active and not (_wave != null and _wave.active)
+	return available and _placement.allows_action(&"shop") and not _placement.pause_locked and not _placement.entry_selection_active and not _placement._wave_start_pending and not get_tree().paused and not ScreenTransition.active and not (_wave != null and _wave.active)
 
 func upgrade_base(id: String) -> bool:
 	if not can_open() or not view.opened or not view.get_node("BaseUpgrades").visible: return false
@@ -239,6 +247,7 @@ func close_shop() -> void:
 func buy(index: int) -> bool:
 	if _placement.pause_locked or _placement.entry_selection_active or get_tree().paused or not available or not view.opened or _wave.active or index < 0 or index >= offers.size() or sold[index] != 0 or offers[index] == null:
 		return false
+	if not _placement.allows_action(&"buy",offers[index]): return false
 	if purchase_rule.is_valid() and not purchase_rule.call(offers[index]): return false
 	if coins < prices[index]:
 		return false
@@ -269,6 +278,7 @@ func current_reroll_price() -> int:
 	return 0 if loyalty_free_ready() else maxi(0,reroll_price)
 
 func reroll() -> bool:
+	if not _placement.allows_action(&"reroll"): return false
 	if _reroll_in_progress or _placement.pause_locked or _placement.entry_selection_active or get_tree().paused or not available or not view.opened or _wave.active or view.rerolling:
 		return false
 	if reroll_rule.is_valid() and not reroll_rule.call(): return false
@@ -293,7 +303,7 @@ func reroll() -> bool:
 	return true
 
 func _refresh_upgrades() -> void:
-	if not _placement.commander_enabled or purchase_rule.is_valid(): return
+	if not _placement.commander_enabled or not _placement.allows_action(&"upgrade"): return
 	var level: int = _placement.base_level
 	const Catalog = preload("res://scripts/cards/definitions/base_upgrades.gd")
 	var counts := Catalog.counts(_placement.towers)

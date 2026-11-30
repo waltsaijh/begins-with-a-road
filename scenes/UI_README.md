@@ -4,7 +4,7 @@
 
 | 要調整的內容 | 場景 | 編輯位置 |
 | --- | --- | --- |
-| 五步教學提示 | `tutorial/tutorial_overlay.tscn` | 左側 Panel 位於頂部列下方；Title／Body／Progress 與完成後 Return，world hologram 沿用 CardPreview；暫停、設定或載入時隱藏 |
+| 第一關副官指引 | `tutorial/tutorial_overlay.tscn` | 頂列下方單側線提示與動態焦點框；模式、繼續、轉向／重播及準備期重看按鈕由 TutorialDialogue 呈現；首次法術、六塔示範與正式交易由 Director 編排；暫停、載入及結算隱藏 |
 | 頂部金幣、倍速、暫停與暫停選單 | `levels/level_hud.tscn` | `Header`、`PauseBlocker/Menu`；按下即暫停模擬；根節點 `pause_seconds` 僅控制 0.35 秒手牌與商店收合，`pause_menu_fade_seconds` 控制 0.35 秒淡入淡出；文字選單樣式位於 `assets/themes/pause_controls.tres` |
 | 暫停選單項目 | `levels/components/pause_menu_item.tscn` | 固定根 Control 與子 Button；Button 的 Hover Shift／Hover Seconds 控制左移距離與 ease-in-out 時長，hover 文字變黑但不縮放；各選項文字與動作由 LevelHUD 指派 |
 | 主畫面／選圖／遊戲切換 | `interface/screen_transition.tscn` | 根節點 Duration 預設 0.5 實際秒；`WhiteVeil` 全畫面變白後切換，再淡出；過渡期間攔截輸入 |
