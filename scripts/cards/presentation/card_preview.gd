@@ -124,7 +124,6 @@ func show_at(map: GridMap, card: BuildCard, cell: Vector3i, turns: int, valid: b
 	var tower_at := card.tower_anchor(Vector2i(cell.x,cell.z),turns)
 	var tower_cell := Vector3i(tower_at.x,0,tower_at.y)
 	var body := TowerBodyGeometry.local_cells(card.tile_preset)
-	_show_attack_area(map,card.visual_definition(),tower_cell,card.tower_facing(turns),body)
 	var stamp := str([card.visual_definition().get_instance_id(),body])
 	if _ghost_stamp != stamp:
 		if ghost != null: ghost.free()
@@ -145,54 +144,27 @@ func show_at(map: GridMap, card: BuildCard, cell: Vector3i, turns: int, valid: b
 		var basis := Basis(Vector3.UP,-card.tower_facing(turns)*PI/2)
 		var offset := card.tile_preset.model_offset if card.tile_preset != null else Vector3.ZERO
 		ghost.transform = Transform3D(basis,map.map_to_local(tower_cell)+Vector3.UP*TowerConstants.GROUND_OFFSET+basis*offset)
+	_show_attack_area(map,card,tower_cell,turns,body,Vector2i(cell.x,cell.z))
 	hint_anchor = map.to_global(map.map_to_local(tower_cell))
 	if ghost != null: hint_anchor.y = _top_height(ghost,hint_anchor.y)
 	hint_anchor += Vector3.UP*0.12
 
-func _show_attack_area(map: GridMap, definition: Resource, cell: Vector3i, turns: int, body: Array[Vector2i] = []) -> void:
+func _show_attack_area(map: GridMap, card: BuildCard, cell: Vector3i, turns: int, body: Array[Vector2i], placement: Vector2i) -> void:
 	var anchor := Vector2i(cell.x,cell.z)
-	if definition is SpecialCardDefinition:
-		attack_area.mesh = null
+	var facing := card.tower_facing(turns)
+	if card.special != null:
 		range_cells.clear()
+		attack_area.clear()
 		return
-	if definition is TrafficStructureDefinition:
-		range_cells.assign(definition.effect_at(anchor,turns).cells.keys())
+	if card.traffic != null:
+		range_cells.assign(card.traffic.effect_at(anchor,turns).cells.keys())
 	else:
-		range_cells = relics.preview_cells(definition,anchor,turns,body) if relics != null else definition.effective_attack_cells(anchor,turns,1,false,-1,body)
+		range_cells = relics.preview_cells(card.tower,anchor,facing,body) if relics != null else card.tower.effective_attack_cells(anchor,facing,1,false,-1,body)
 		if geometry_cells != null: range_cells.assign(geometry_cells)
-	var mesh := ImmediateMesh.new()
-	if not range_cells.is_empty():
-		mesh.surface_begin(Mesh.PRIMITIVE_TRIANGLES)
-		if definition is TowerDefinition and definition.attack_area == null and geometry_cells == null:
-			var factor := 1.0
-			if relics != null: factor = float(relics.effects_for(definition).get(&"support_attack",{}).get("range_multiplier",1.0))
-			var origin := TowerBodyGeometry.origin(definition,body)
-			var local := Basis(Vector3.UP,-turns*PI/2)*Vector3(origin.x,0,origin.y)
-			var center := map.map_to_local(cell)+local+Vector3.UP*0.12
-			_circle(mesh,center,definition.attack_radius*factor)
-		else:
-			# A single seamless coverage layer: only exposed edges get a contour.
-			var covered := {}
-			for at in range_cells: covered[at] = true
-			for at in range_cells:
-				var center := map.map_to_local(Vector3i(at.x,0,at.y))+Vector3.UP*0.12
-				_range_quad(mesh,center,-0.5,-0.5,0.5,0.5,range_fill_color)
-				var edge_center := center+Vector3.UP*0.001
-				if not covered.has(at+Vector2i.UP): _range_quad(mesh,edge_center,-0.5,-0.5,0.5,-0.5+RangeAppearance.BORDER_WIDTH,range_border_color)
-				if not covered.has(at+Vector2i.DOWN): _range_quad(mesh,edge_center,-0.5,0.5-RangeAppearance.BORDER_WIDTH,0.5,0.5,range_border_color)
-				if not covered.has(at+Vector2i.LEFT): _range_quad(mesh,edge_center,-0.5,-0.5,-0.5+RangeAppearance.BORDER_WIDTH,0.5,range_border_color)
-				if not covered.has(at+Vector2i.RIGHT): _range_quad(mesh,edge_center,0.5-RangeAppearance.BORDER_WIDTH,-0.5,0.5,0.5,range_border_color)
-		mesh.surface_end()
-	attack_area.mesh = mesh
-
-func _circle(mesh: ImmediateMesh, center: Vector3, radius: float) -> void:
-	for i in 96:
-		var a := Vector3(cos(TAU*i/96),0,sin(TAU*i/96))
-		var b := Vector3(cos(TAU*(i+1)/96),0,sin(TAU*(i+1)/96))
-		mesh.surface_set_color(range_fill_color)
-		for point in [Vector3.ZERO,a*radius,b*radius]: mesh.surface_add_vertex(center+point)
-		mesh.surface_set_color(range_border_color)
-		for point in [a*radius,a*(radius-RangeAppearance.BORDER_WIDTH),b*radius,b*radius,a*(radius-RangeAppearance.BORDER_WIDTH),b*(radius-RangeAppearance.BORDER_WIDTH)]: mesh.surface_add_vertex(center+point+Vector3.UP*0.001)
+	var effects := relics.effects_for(card.tower) if relics != null and card.tower != null else {}
+	attack_area.fill_ink = range_fill_color
+	attack_area.edge_ink = range_border_color
+	attack_area.show_placement(map,card,placement,turns,range_cells,ghost,effects,geometry_cells != null,displayed_ground)
 
 func _range_quad(mesh: ImmediateMesh, center: Vector3, left: float, top: float, right: float, bottom: float, color: Color) -> void:
 	mesh.surface_set_color(color)

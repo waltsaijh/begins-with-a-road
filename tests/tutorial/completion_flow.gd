@@ -58,7 +58,7 @@ func verify() -> void:
 	await click(current_scene.run_status.column.get_node("Restart"))
 	await frames(15)
 	check(old.get_ref() == null and current_scene.level.progress_id() == "tutorial","Restart replaces the old scene with first level")
-	check(current_scene.current_wave == 0 and current_scene.tutorial.stage == &"mode" and not current_scene.tutorial.supplies_granted and current_scene.get_node("CardPlacement").cards.is_empty(),"Restart clears resources and restores the full/skip choice")
+	check(current_scene.current_wave == 0 and current_scene.tutorial.stage == &"mode" and not current_scene.tutorial.supplies_granted and current_scene.get_node("CardPlacement").cards.is_empty(),"Restart restores the empty opening hand and full/skip choice")
 	await click(current_scene.tutorial.overlay.actions.get_node("full"))
 	check(current_scene.tutorial.stage == &"alarm","Replay can choose full guidance after skipped run")
 	await complete(current_scene)

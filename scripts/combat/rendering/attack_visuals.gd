@@ -161,6 +161,7 @@ func _lightning(mesh: ImmediateMesh, bolt: Dictionary) -> void:
 			_triangle(mesh,points[0],points[1],points[2],tint)
 
 func _process(delta: float) -> void:
+	delta *= CombatClock.speed(self)
 	$ImpactEffects.advance(delta)
 	spell_patterns.advance(delta)
 	for entries: Array in [beams, spell_rings, spell_arrows, lightning_bolts, cannon_blasts]:

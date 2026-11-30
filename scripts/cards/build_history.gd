@@ -29,7 +29,7 @@ func install_button() -> void:
 	button.visibility_changed.connect(hud._layout_status_row)
 
 func available() -> bool:
-	return entries.any(func(entry: Dictionary): return entry.new_placement) and cards.allows_action(&"undo") and not cards.input_suspended and not cards._wave_active and not cards._wave_start_pending and not get_tree().paused and not ScreenTransition.active and not is_instance_valid(cards.construction)
+	return not entries.is_empty() and cards.allows_action(&"undo") and not cards.input_suspended and not cards._wave_active and not cards._wave_start_pending and not get_tree().paused and not ScreenTransition.active and not is_instance_valid(cards.construction)
 
 func _process(_delta: float) -> void:
 	if is_instance_valid(button): button.visible = available()
@@ -48,7 +48,6 @@ func capture() -> Dictionary:
 func record(before: Dictionary, card: BuildCard, instance: Node3D) -> void:
 	before.card = card
 	before.instance = instance
-	before.new_placement = not instance in before.towers
 	entries.append(before)
 
 func undo() -> void:

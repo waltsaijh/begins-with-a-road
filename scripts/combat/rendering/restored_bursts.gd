@@ -146,6 +146,7 @@ func _advance_blast(burst: Dictionary) -> void:
 	burst.light.visible = l < 1.0
 
 func _process(delta: float) -> void:
+	delta *= CombatClock.speed(self)
 	for i in range(bursts.size()-1,-1,-1):
 		var burst: Dictionary = bursts[i]; burst.age += delta
 		var t: float = burst.age/burst.life

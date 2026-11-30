@@ -49,6 +49,7 @@ func _release(burst: Node3D) -> void:
 	if active.is_empty(): set_process(false)
 
 func _process(delta: float) -> void:
+	delta *= CombatClock.speed(self)
 	advance(delta)
 
 func advance(delta: float) -> void:

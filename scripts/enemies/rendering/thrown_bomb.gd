@@ -141,6 +141,7 @@ func _caster_alive() -> bool:
 	return enemy.health > 0.0
 
 func _process(delta: float) -> void:
+	delta *= CombatClock.speed(self)
 	if _burst < 0.0:
 		_idle += delta
 		if _idle > ORPHAN_SECONDS or not _caster_alive(): fizzle()

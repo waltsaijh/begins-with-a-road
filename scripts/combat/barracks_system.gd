@@ -59,6 +59,7 @@ func walk(unit: Node3D,destination: Vector3,delta: float) -> void:
 	unit.global_position = unit.global_position.move_toward(waypoint,unit.settings.speed*delta*map.cell_size.x)
 func effect(at: Vector3,kind: String) -> void: combat.visuals.restored_bursts.emit(at,kind)
 func _process(delta: float) -> void:
+	delta *= CombatClock.speed(self)
 	for tower: DefenseTower in combat.tower_map.towers.values():
 		if tower.deployment == null or tower.is_queued_for_deletion(): continue
 		var existing: int = owners.get(tower,0)

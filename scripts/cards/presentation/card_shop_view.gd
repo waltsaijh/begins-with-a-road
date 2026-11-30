@@ -83,7 +83,7 @@ func price_view(index: int) -> HBoxContainer:
 	return slot.get_node("Face/Back/Price") if index == 0 else slot.get_node("Face/Card").get_node("%Price")
 
 func _input(event: InputEvent) -> void:
-	if opened and not _animating and event is InputEventMouseMotion:
+	if opened and not $BaseUpgrades.focused and not _animating and event is InputEventMouseMotion:
 		_set_hover(CardFanLayout.pick(slots, event.position, 0, _hovered))
 
 func _set_hover(index: int) -> void:
@@ -241,7 +241,7 @@ func _layout(animate: bool, entering: bool, flip := true) -> void:
 	if not opened:
 		_close_presentation(animate)
 		return
-	$Root.show()
+	$Root.visible = not $BaseUpgrades.focused
 	$Root/ShopArea.mouse_filter = Control.MOUSE_FILTER_STOP
 	if not animate:
 		_fresh.clear()

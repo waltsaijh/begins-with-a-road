@@ -8,6 +8,8 @@ const SPOKEN := {
 	&"entry_done": &"free",
 }
 const TARGETS := {
+	&"tower_upgrade": &"card",
+	&"redeploy": &"card",
 	&"start": &"start", &"buy_first": &"purchase", &"buy_second": &"purchase",
 	&"place_first": &"card", &"replace": &"card", &"place_second": &"card",
 	&"shot_aim": &"spell",

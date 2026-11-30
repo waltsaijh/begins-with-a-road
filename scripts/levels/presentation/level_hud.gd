@@ -83,7 +83,7 @@ func _ready() -> void:
 	progress_button.pressed.connect(open_progress)
 	pause_menu.hide()
 	pause_menu.modulate.a = 0.0
-	Engine.time_scale = SPEEDS[speed_index]
+	CombatClock.set_speed(get_viewport(), SPEEDS[speed_index])
 	_update_labels()
 	_position_callout()
 	$Header/WaveTimeline.resized.connect(_layout_status_row)
@@ -293,7 +293,7 @@ func _update_wallet_tooltip(amount: int) -> void:
 func cycle_speed() -> void:
 	if pause_requested or ScreenTransition.active: return
 	speed_index = (speed_index+1)%SPEEDS.size()
-	if not pause_requested: Engine.time_scale = SPEEDS[speed_index]
+	CombatClock.set_speed(get_viewport(), SPEEDS[speed_index])
 	_update_labels()
 
 func set_paused(value: bool) -> void:
@@ -321,7 +321,7 @@ func set_paused(value: bool) -> void:
 		resume_button.grab_focus()
 	else:
 		get_tree().paused = false
-		Engine.time_scale = SPEEDS[speed_index]
+		Engine.time_scale = 1.0
 		early_start.disabled = _start_was_disabled
 		var wave := get_node_or_null("../EnemyWave")
 		if wave != null: wave._update_button()
@@ -351,7 +351,9 @@ func _input(event: InputEvent) -> void:
 			if event.pressed and not event.echo:
 				if shortcut == KEY_ESCAPE:
 					var units: Node = get_parent().get("unit_inspection")
-					if not pause_requested and _cards != null and _cards._shop_open: _cards.get_node("Shop").close_shop()
+					if not pause_requested and _cards != null and _cards._shop_open:
+						var shop := _cards.get_node("Shop")
+						shop.close_shop()
 					elif not pause_requested and _cards != null and _cards.selected >= 0 and _cards.cards[_cards.selected].spell != null: _cards.select_card(-1)
 					elif not pause_requested and is_instance_valid(units) and units.has_selection(): units.cancel_selection()
 					else: set_paused(not pause_requested)
@@ -398,6 +400,7 @@ func _on_transition_finished(error: int) -> void:
 		_set_settings_navigation_locked(false)
 
 func _exit_tree() -> void:
+	CombatClock.set_speed(get_viewport(), 1.0)
 	_set_settings_navigation_locked(false)
 	if _settings_veil_motion != null: _settings_veil_motion.kill()
 	if _pause_menu_motion != null: _pause_menu_motion.kill()

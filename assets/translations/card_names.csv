@@ -1,4 +1,10 @@
 keys,en,zh_TW
+campaign.tower_upgrade.title,A second crew for the sentry,給哨塔增派人手
+campaign.tower_upgrade.body,"Commander, we still have the Sentry card the construction crew delivered. Place it on the sentry you built to raise it to level 2. If you'd prefer to cover two positions, undo the upgrade before the wave and place the returned card on open ground.","指揮官，建築隊還送來一張哨塔牌。把它放到剛建好的哨塔上，這座塔就能升到 2 級。如果你想分守兩處，開波前可以用「上一步」撤回升級，再用退回的牌到空地另建一座。"
+campaign.redeploy.title,Choose a position for the sentry,重新部署哨塔
+campaign.redeploy.body,Place the returned card on open ground to cover a second position or on the first sentry to upgrade it again.,把退回的哨塔牌放到空地上，兩座塔就能分頭守路。也可以放回原塔，讓它升到二級。
+campaign.tower_upgrade.target,Place this Sentry card directly on your existing sentry.,把這張哨塔牌放到場上已有的哨塔上。
+upgrade.level_up,Level Up,等級提升
 build.undo,Undo placement (Ctrl+Z),上一步（Ctrl＋Z）
 tower.generic.name,Tower,防禦塔
 tower.sentry.name,Sentry,哨塔
@@ -768,9 +774,9 @@ spell.combat_only,Cast during combat on a road tile.,戰鬥中選擇道路格施
 spell.target_barracks,Select a barracks during combat.,戰鬥中點選兵營施放。
 spell.target_defense,Select a road tile or a tower during combat.,戰鬥中點選道路格或防禦塔施放。
 spell.target_pair,Select two different road tiles during combat.,戰鬥中依序點選兩個不同道路格。
-spell.base_upgrade,Base Lv.{level} · {count}/{need} towers,基地 Lv.{level} · 已部署 {count}/{need} 座塔
+spell.base_upgrade,Base Lv.{level} · {count}/{need} towers fielded,基地 Lv.{level} · 已參戰 {count}/{need} 座塔
 spell.base_locked,Options locked when the tower threshold was reached. Choose one.,已依達標時的塔種鎖定選項。請選擇一項升級。
-spell.base_threshold,Options lock when you first reach {need} towers.,首次達到 {need} 座塔時，依當下塔種鎖定選項。
+spell.base_threshold,Options lock once {need} distinct towers have entered combat.,累計 {need} 座塔參戰時，依參戰塔種鎖定選項。
 spell.base_page,Base upgrades,基地升級
 spell.base_max,Base Lv.4,基地 Lv.4
 upgrade.heavy,Heavy Artillery,重火力防線
@@ -889,7 +895,7 @@ ui.intelligence.next,Next new enemy,下一個新敵人
 "campaign.combat.title","The guards will finish the fight","護衛隊繼續守住道路"
 "campaign.combat.body","Good, your order reached the front line. The battle has resumed, and the guards will deal with any survivors. You receive another Shot card at the start of every wave; unused spells remain in your hand.","射擊已經命中，戰鬥繼續。護衛隊會攔下剩餘的敵人。往後每一波開始時，您都會再得到一張「射擊」，未使用的法術牌也會留在手上。"
 "campaign.arrival.title","The construction crews have arrived","建築隊抵達"
-"campaign.arrival.body","The crews are here with three building cards and {gold} gold. We can now afford both planned purchases and a shop refresh. Would you like to watch our six tower crews in action before we build? You can skip the tour now or leave partway through. Their demonstrations are always available in Progress → Towers.","建築隊已經抵達，帶來三張施工卡與 {gold} 金幣補給，足夠完成接下來的兩次採購與一次刷新。指揮官，要先看看六種防禦塔如何迎敵嗎？您可以現在略過，也可以看到一半再開始施工。日後打開「進度 → 防禦塔」，隨時都能重看各座塔的攻擊示範。"
+"campaign.arrival.body","The crews are here with four building cards and {gold} gold. We can now afford both planned purchases and a shop refresh. Would you like to watch our six tower crews in action before we build? You can skip the tour now or leave partway through. Their demonstrations are always available in Progress → Towers.","建築隊已經抵達，帶來四張施工卡與 {gold} 金幣補給，足夠完成接下來的兩次採購與一次刷新。指揮官，要先看看六種防禦塔如何迎敵嗎？您可以現在略過，也可以看到一半再開始施工。日後打開「進度 → 防禦塔」，隨時都能重看各座塔的攻擊示範。"
 "campaign.demo.title","Tower demonstrations","塔種演練"
 "campaign.demo.body","Watch moving enemies enter the firing area. Orbit the camera, inspect a unit, or replay the demonstration before continuing.","觀察敵人行經射程時的攻擊表現，可以旋轉鏡頭、點擊單位查看詳情，或重看示範，再繼續下一座塔。"
 "campaign.tower.sentry","Watch the Sentry fire at one soldier at a time. After the soldiers pass, flying beasts follow along the same road. The Sentry can shoot both. A long stretch of road inside its green range gives it time to fire more arrows.","先看哨塔逐一向士兵射箭。等士兵走過，飛翼獸會沿同一條路飛來，哨塔也能對空射擊。讓綠色射程多覆蓋幾格道路，就能在敵人通過前多射幾箭。"
@@ -918,11 +924,11 @@ Barracks values apply to each soldier.","售價 {price} 金幣 · 每次傷害 {
 "campaign.place_second.title","Cover the gathering point","守住敵人聚集的位置"
 "campaign.place_second.body","Your {second} is already in hand. Close the shop if needed, then place it where its green circle covers the road. Changing your mind or cancelling selection keeps the card; you do not need to buy another one.","「{second}」已經在手上了。請把它放在綠色範圍能覆蓋道路的位置；選牌後可以轉向，也可以取消再試。只要還沒成功放下，這張牌就會留在手上。"
 "campaign.build.title","Finish the first defensive line","讓防線形成規模"
-"campaign.build.body","Place the Mortar, Ballista and Barracks to cover the road before wave two. The Barracks brings no ground tiles. Build it on existing terrain with its post connected to the road. You can undo placements while planning.","第二波就快到了，請用迫擊砲、弩箭和兵營補起防線。兵營卡沒有附帶地塊，只能放在已有地塊上，記得把護衛的駐點接到道路。想調整配置時，仍可以撤回本回合的施工。"
+"campaign.build.body","Place the Mortar, Ballista and Barracks along the road. The Barracks brings no tiles of its own. Build it on existing ground with its post on the road. You can still undo a placement. When wave two begins, each tower on duty for the first time will count toward the city's upgrade.","把迫擊砲、弩箭和兵營布置到沿路的防線上。兵營沒有自帶地塊，要蓋在現有地面上，讓護衛的駐點接上道路。開戰前都可以撤回重擺。等第二波來襲，這些塔第一次上陣，就會計入基地的升級進度。"
 "campaign.upgrade_brief.title","The city is ready to help","城內可以調派支援了"
-"campaign.upgrade_brief.body","We held the second wave. Open the city and look at the row of tower symbols beside its level. Each tower you build fills another symbol. At 5, 10 and 15 towers you earn a free command upgrade. Your tower mix when you reach each milestone determines which abilities you can choose.","第二波守住了。打開基地後，等級旁有一排小塔，每蓋一座防禦塔，就會點亮一格。防線達到 5、10、15 座塔時，各能免費升級一次指揮能力。達標當下有哪些塔，會決定這次能選哪些方案。"
+"campaign.upgrade_brief.body","We held the second wave, Commander. Open the city and look at the tower symbols beside its level. Each tower lights one symbol the first time it takes the field. At 5, 10 and 15 towers you earn a free command upgrade. The types that have served by then determine your options.","指揮官，第二波守住了。打開基地，看看等級旁那排亮起的小塔。每座塔第一次上陣時會點亮一格，往後繼續守同一條路也只算一次。累計有 5、10、15 座塔上陣時，各能免費升級一次；到時能選哪些能力，就看哪些塔種參與過防守了。"
 "campaign.upgrade.title","Choose your command support","選擇一項指揮能力"
-"campaign.upgrade.body","Click the city to see your tower progress and upgrade coins. Read the spell effect and how often it is issued, then choose one coin for this level.","點擊基地，看看已點滿的小塔進度。旁邊的硬幣各代表一種升級，移上去就能查看法術效果與發牌頻率。這一級可以選一枚。"
+"campaign.upgrade.body","Commander, the tower symbols are full. Open the city and click the gold coin to level up. Then look over the available spells and choose the one you want for our next defense.","指揮官，小塔進度已經填滿了。打開基地，點一下金色硬幣就能提升等級。接著看看各項法術的效果與發牌頻率，為下一波防守挑一項支援吧。"
 "campaign.free.title","The defense is yours","接下來由您指揮"
 "campaign.free.body","Use this preparation phase to strengthen the roads that need help. Click the city for supplies, inspect towers to see their coverage, and open the next wave when ready. I will report when something new requires your attention.","趁準備期補強還缺少火力的道路。點擊城市可以採購補給，點選場上的塔可以查看射程；準備好後，再從入口開啟下一波。遇到新的戰況時，我會再向您報告。"
 "campaign.free.opening","The first wave is handled by your guards and the Shot card issued when combat begins. Click the entrance's exclamation mark to start. The crews will bring building cards and purchase funds after this wave; tower demonstrations will then be available here.","第一波由護衛隊與開波時拿到的「射擊」迎敵。點擊入口驚嘆號即可開始。守住這一波後，建築隊會帶來施工卡與採購金幣，您也能從這裡重看塔種介紹。"

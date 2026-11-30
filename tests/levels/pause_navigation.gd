@@ -121,7 +121,7 @@ func verify() -> void:
 		await frames(3)
 		check(scene.timeline.progress == frozen and cards.selected == selected and not scene._wave_starting, "Camera/input during pause changed gameplay")
 		hud.set_paused(false)
-		check(not get_tree().paused and Engine.time_scale == speed and not cards.pause_locked and cards.selected == selected, "Resume did not restore speed and the previous card selection")
+		check(not get_tree().paused and Engine.time_scale == 1 and CombatClock.speed(hud) == speed and not cards.pause_locked and cards.selected == selected, "Resume did not restore speed and the previous card selection")
 		check(cards.hand.get_node("Cards").modulate == original_hand_color, "Resume did not restore card opacity")
 		check(hud.pause_menu.visible and hud.resume_button.mouse_filter == Control.MOUSE_FILTER_IGNORE, "Resume did not start a non-interactive menu fade-out")
 		await frames(3)
@@ -136,12 +136,13 @@ func verify() -> void:
 	shop.view.set_available(true)
 	shop.open_shop()
 	shop.view.finish_animation()
+	check(shop.view.opened,"Shop is open before requesting pause")
 	var coins: int = shop.coins
 	var deals: int = shop.deals
 	hud.set_paused(true)
 	check(not shop.buy(0) and not shop.reroll() and shop.coins == coins and shop.deals == deals, "Shop changed immediately after pausing")
 	await finish_pause(hud)
-	check(not shop.buy(0) and not shop.reroll() and shop.view.opened, "Paused shop allowed transactions or lost its open state")
+	check(not shop.buy(0) and not shop.reroll() and not shop.view.opened, "Pause closes the base shop and blocks transactions")
 	for slot: Control in shop.view.slots:
 		check(slot.get_global_transform_with_canvas().origin.y > _viewport.size.y, "Paused shop remained visible")
 	if DisplayServer.get_name() != "headless":
@@ -151,14 +152,14 @@ func verify() -> void:
 	hud.cycle_speed()
 	check(Engine.time_scale == 0.0 and get_tree().paused and hud.speed_index == chosen, "Paused speed selection was not locked")
 	key(KEY_ESCAPE)
-	check(not hud.pause_requested and not get_tree().paused and Engine.time_scale == hud.SPEEDS[hud.speed_index], "Escape failed to resume from zero delta")
+	check(not hud.pause_requested and not get_tree().paused and Engine.time_scale == 1 and CombatClock.speed(hud) == hud.SPEEDS[hud.speed_index], "Escape failed to resume from zero delta")
 	shop.close_shop()
 	# Resuming during the presentation transition must stay resumed afterwards.
 	hud.set_paused(true)
 	await frames(1)
 	hud.set_paused(false)
 	await get_tree().create_timer(0.45, true, false, true).timeout
-	check(not get_tree().paused and not hud.pause_requested and Engine.time_scale == hud.SPEEDS[hud.speed_index], "Presentation transition froze a resumed game")
+	check(not get_tree().paused and not hud.pause_requested and Engine.time_scale == 1 and CombatClock.speed(hud) == hud.SPEEDS[hud.speed_index], "Presentation transition froze a resumed game")
 	# Freeze real enemies, then inspect rendered shield pixels after actual navigation.
 	scene.get_node("TowerMap").combat.enabled = false
 	scene._begin_wave_start()

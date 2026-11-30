@@ -1,4 +1,5 @@
-[gd_scene load_steps=3 format=3]
+[gd_scene load_steps=4 format=3]
+[ext_resource type="Script" path="res://scripts/relics/relic_card.gd" id="motion"]
 [sub_resource type="StyleBoxFlat" id="normal"]
 bg_color = Color(0.98, 0.97, 0.95, 1)
 border_width_left = 2
@@ -22,12 +23,19 @@ corner_radius_top_right = 8
 corner_radius_bottom_left = 8
 corner_radius_bottom_right = 8
 [node name="RelicCard" type="Button" groups=["audio_card_hover"]]
+script = ExtResource("motion")
+self_modulate = Color(1, 1, 1, 0)
 custom_minimum_size = Vector2(232, 400)
 theme_override_styles/normal = SubResource("normal")
 theme_override_styles/hover = SubResource("hover")
 theme_override_styles/pressed = SubResource("hover")
 theme_override_styles/focus = SubResource("hover")
-[node name="Contents" type="VBoxContainer" parent="."]
+[node name="Face" type="Panel" parent="."]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+[node name="Contents" type="VBoxContainer" parent="Face"]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -38,29 +46,29 @@ offset_right = -16.0
 offset_bottom = -16.0
 mouse_filter = 2
 theme_override_constants/separation = 12
-[node name="Icon" type="TextureRect" parent="Contents"]
+[node name="Icon" type="TextureRect" parent="Face/Contents"]
 custom_minimum_size = Vector2(64,64)
 layout_mode = 2
 mouse_filter = 2
 expand_mode = 1
 stretch_mode = 5
-[node name="Heading" type="VBoxContainer" parent="Contents"]
+[node name="Heading" type="VBoxContainer" parent="Face/Contents"]
 layout_mode = 2
 mouse_filter = 2
 theme_override_constants/separation = 4
-[node name="Title" type="Label" parent="Contents/Heading"]
+[node name="Title" type="Label" parent="Face/Contents/Heading"]
 layout_mode = 2
 mouse_filter = 2
 theme_override_colors/font_color = Color(0.15,0.25,0.23,1)
 theme_override_font_sizes/font_size = 18
 horizontal_alignment = 1
 autowrap_mode = 2
-[node name="Usage" type="Label" parent="Contents/Heading"]
+[node name="Usage" type="Label" parent="Face/Contents/Heading"]
 layout_mode = 2
 mouse_filter = 2
 theme_override_font_sizes/font_size = 12
 horizontal_alignment = 1
-[node name="Description" type="Label" parent="Contents"]
+[node name="Description" type="Label" parent="Face/Contents"]
 layout_mode = 2
 mouse_filter = 2
 theme_override_colors/font_color = Color(0.23,0.30,0.27,1)

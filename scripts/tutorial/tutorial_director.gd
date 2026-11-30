@@ -18,6 +18,7 @@ var supply_gold := 0
 var camera_actions := [false,false,false]
 var _camera_start := {}
 var _first_card: BuildCard
+var _reserve_sentry: BuildCard
 var _second_card: BuildCard
 var _first_turn := 0
 var _seen := {}
@@ -90,9 +91,9 @@ func _process(_delta: float) -> void:
 	elif stage in [&"buy_first",&"buy_second"]:
 		# Inventory is durable evidence; a new matching offer never resets progress.
 		var recipe := definition.first_purchase if stage == &"buy_first" else definition.second_purchase
-		var owned := _owned(recipe.tower)
+		var owned := _owned(recipe.tower, _reserve_sentry)
 		if owned != null: _on_purchased(owned)
-	elif stage == &"build" and cards.milestone_counts.has(1):
+	elif stage == &"build" and _defense_ready():
 		_set_stage(&"free")
 	elif stage == &"free" and guided:
 		if session.choosing_start and not _seen.has(&"entry"): _set_stage(&"entry_brief")
@@ -148,11 +149,11 @@ func allows_action(action: StringName, value: Variant = null) -> bool:
 		&"shop": return stage in [&"buy_first",&"reroll",&"buy_second",&"upgrade"]
 		&"buy":
 			if not value is BuildCard or value.tower == null: return false
-			return (stage == &"buy_first" and value.tower == definition.first_purchase.tower and _owned(value.tower) == null) or (stage == &"buy_second" and value.tower == definition.second_purchase.tower and _owned(value.tower) == null)
+			return (stage == &"buy_first" and value.tower == definition.first_purchase.tower and _owned(value.tower,_reserve_sentry) == null) or (stage == &"buy_second" and value.tower == definition.second_purchase.tower and _owned(value.tower) == null)
 		&"reroll": return stage == &"reroll"
-		&"undo": return stage in [&"undo",&"build"]
+		&"undo": return stage in [&"undo",&"build",&"reroll"]
 		&"upgrade": return stage == &"upgrade"
-		&"rotate": return stage in [&"place_first",&"replace",&"place_second",&"build"]
+		&"rotate": return stage in [&"place_first",&"replace",&"place_second",&"build",&"redeploy"]
 		&"select", &"place":
 			if not value is BuildCard: return false
 			if stage == &"shot_aim": return value.spell != null and value.spell.kind == &"shot"
@@ -160,12 +161,14 @@ func allows_action(action: StringName, value: Variant = null) -> bool:
 			if value.spell != null: return false
 			if stage in [&"place_first",&"replace"]: return value == _first_card
 			if stage == &"place_second": return value == _second_card
+			if stage in [&"tower_upgrade",&"redeploy"]: return value == _reserve_sentry
 			return stage == &"build"
 	return false
 
 func placement_error(card: BuildCard, cell: Vector3i, turns: int) -> String:
 	if not allows_action(&"place",card): return tr("tutorial.follow_step")
 	if stage == &"replace" and posmod(turns,4) == _first_turn: return tr("campaign.rotate_required")
+	if stage == &"tower_upgrade" and cards.towers.upgrade_target(cell,card) == null: return tr("campaign.tower_upgrade.target")
 	if stage in [&"place_first",&"replace",&"place_second",&"build"] and cards.towers.upgrade_target(cell,card) != null:
 		return tr("campaign.new_tower_required")
 	return ""
@@ -180,9 +183,9 @@ func filter_deal(next: Array[BuildCard]) -> Array[BuildCard]:
 	if not result.is_empty(): result[0] = recipe.make_card()
 	return result
 
-func _owned(tower: TowerDefinition) -> BuildCard:
+func _owned(tower: TowerDefinition, excluded: BuildCard = null) -> BuildCard:
 	for card: BuildCard in cards.cards:
-		if card.tower == tower: return card
+		if card != excluded and card.tower == tower: return card
 	return null
 
 func _on_purchased(card: BuildCard) -> void:
@@ -203,11 +206,21 @@ func _on_placed(card: BuildCard, _tower: Node3D, _cell: Vector3i, turns: int) ->
 	if stage == &"place_first" and card == _first_card:
 		_first_turn = posmod(turns,4)
 		_set_stage(&"undo")
-	elif stage == &"replace" and card == _first_card: _set_stage(&"reroll")
+	elif stage == &"replace" and card == _first_card: _set_stage(&"tower_upgrade")
 	elif stage == &"place_second" and card == _second_card: _set_stage(&"build")
+	elif stage in [&"tower_upgrade",&"redeploy"] and card == _reserve_sentry:
+		_set_stage(&"reroll")
+
+func _defense_ready() -> bool:
+	var types := {}
+	for tower: DefenseTower in cards.towers.towers.values(): types[tower.definition] = true
+	return types.size() >= 5
 
 func _on_undone(card: BuildCard) -> void:
 	if stage == &"undo" and card == _first_card: _set_stage(&"replace")
+	elif stage == &"reroll" and card == _reserve_sentry: _set_stage(&"redeploy")
+	elif guided and stage == &"free" and session.current_wave == 1 and not _defense_ready():
+		_set_stage(&"build")
 
 func _on_upgraded(_id: String) -> void:
 	if stage == &"upgrade": _set_stage(&"free")
@@ -228,7 +241,7 @@ func after_wave() -> bool:
 		else:
 			shop.deal_filter = Callable()
 			_set_stage(&"free")
-	elif guided and session.current_wave == 2 and cards.base_level == 1:
+	elif guided and session.current_wave == 2 and cards.base_level == 1 and cards.milestone_counts.has(1):
 		_set_stage(&"upgrade_brief")
 	return false
 
@@ -240,6 +253,8 @@ func introduce_relic() -> bool:
 func grant_supplies() -> void:
 	if supplies_granted: return
 	supplies_granted = true
+	_reserve_sentry = definition.first_purchase.make_card()
+	cards.add_card(_reserve_sentry)
 	supply_gold = maxi(0,definition.required_budget(shop.current_reroll_price())-shop.coins)
 	shop.grant_gold(supply_gold,"first_level_supply")
 	for recipe in definition.supplies: cards.add_card(recipe.make_card())
@@ -293,6 +308,15 @@ func _close_demo() -> void:
 
 func _focus_target() -> Node:
 	var target: StringName = Steps.TARGETS.get(stage,&"")
+	if stage in [&"tower_upgrade",&"redeploy"]:
+		if cards.selected >= 0:
+			if stage == &"redeploy": return null
+			for tower: DefenseTower in cards.towers.towers.values():
+				if tower.definition == _reserve_sentry.tower: return tower
+		elif cards.hand._entering.is_empty():
+			var index: int = cards.cards.find(_reserve_sentry)
+			if index >= 0: return cards.hand.views[index]
+		return null
 	if target == &"base": return session.get_node("Goal")
 	if target == &"entrance": return session.get_node("Start")
 	if target == &"integrity": return session.run_status.get_node("Integrity")
@@ -303,6 +327,7 @@ func _focus_target() -> Node:
 		if shop.view._animating: return null
 		if target == &"upgrade":
 			var arc: Control = shop.view.get_node("BaseUpgrades")
+			if arc.compact_entry.visible: return arc.compact_entry
 			return arc.coins[0] if not arc.coins.is_empty() else session.get_node("Goal")
 		if target == &"reroll": return shop.view.slots[0].get_node("Face/Back")
 		var wanted := definition.first_purchase.tower if stage == &"buy_first" else definition.second_purchase.tower

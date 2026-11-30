@@ -16,6 +16,7 @@ func _ready() -> void:
 		combat.wave.wave_finished.connect(clear)
 
 func _process(delta: float) -> void:
+	delta *= CombatClock.speed(self)
 	if not is_instance_valid(combat.wave) or not is_instance_valid(combat.tower_map): return
 	combat._index.rebuild(combat.wave.living_enemies(),combat.map)
 	combat.friendly_index_ready = true

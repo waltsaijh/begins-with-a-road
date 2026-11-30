@@ -108,6 +108,7 @@ func clear() -> void:
 	set_process(false)
 
 func _process(delta: float) -> void:
+	delta *= CombatClock.speed(self)
 	var step := maxf(0.0, delta)
 	var i := 0
 	while i < _position.size():

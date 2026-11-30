@@ -36,8 +36,7 @@ func run() -> void:
 	var camera: Camera3D = session.get_node("Camera3D")
 	var arc: Control = shop.view.get_node("BaseUpgrades")
 	check(towers.base_reserved_cells().size() == 9,"Formal level reserves nine base cells")
-	check(goal.get_node("Visual").scale == Vector3(3,3,3),"Base artwork spans three cells")
-	check(goal.get_node("Visual/Body").scale.is_equal_approx(Vector3.ONE*0.8),"Building shrinks independently of the three-cell foundation")
+	check(goal.get_node("Visual").scene_file_path == "res://assets/models/endpoints/castle.tscn","City uses the campaign castle")
 	var support: Array[Vector3i] = []
 	for cell: Vector2i in towers.base_reserved_cells(): support.append(Vector3i(cell.x,0,cell.y))
 	cards.placement.add_cells(support)
@@ -61,7 +60,7 @@ func run() -> void:
 	await get_tree().create_timer(0.65).timeout
 	check(not shop.view._animating and shop.view.get_node("Root").visible,"Dealing finishes naturally without hiding the shop")
 	shop.view.finish_animation()
-	check(arc.tower_goal == 5 and arc.towers_filled == 1,"One placed tower lights one of five silhouettes")
+	check(arc.tower_goal == 5 and arc.towers_filled == 0,"New construction leaves the service track empty")
 	shop.grant_gold(100,"test")
 	var inventory: int = cards.cards.size()
 	var purchase_balance: int = shop.coins
@@ -83,10 +82,18 @@ func run() -> void:
 	shop._refresh_upgrades()
 	shop.open_base_upgrades()
 	shop.view.finish_animation()
+	check(arc.compact_entry.visible and arc.coins.is_empty() and arc.towers_filled == 5,"Full milestone shows one level coin")
+	arc._process(0.14)
+	check(arc._lit_cells == 1,"First new tower lights individually")
+	shop.close_shop()
+	shop.open_base_upgrades()
+	check(arc._lit_cells == 5,"Reopening skips the already announced batch")
+	await click(arc.compact_entry.get_global_rect().get_center())
+	shop.view.finish_animation()
 	check(arc.coins.size() == 2,"Only eligible options become coins")
 	var description: String = arc.coins[0].detail
 	check(description.contains("200") and description.contains("1.5") and not description.contains("≥") and not description.contains("mortar"),"Upgrade tooltip shows actual spell values without tower prerequisites")
-	check(arc.get_children().filter(func(child): return child is Label).size() == 1 and arc.tower_goal == 5 and arc.towers_filled == 5,"Only the level label remains and the recorded milestone lights every tower icon")
+	check(arc.get_children().filter(func(child): return child is Label).size() == 1 and arc.tower_goal == 10,"New level shows progress toward ten towers")
 	check(is_equal_approx(arc.coins[1].position.y-arc.coins[0].position.y,58),"Two choices keep compact spacing instead of filling a semicircle")
 	check(arc.coins[0].get_global_rect().size.x < 48,"Coins are smaller than the original 68 pixel targets")
 	for coin: Button in arc.coins:
@@ -95,7 +102,9 @@ func run() -> void:
 	var money: int = shop.coins
 	get_tree().root.propagate_notification(NOTIFICATION_WM_WINDOW_FOCUS_IN)
 	get_viewport().mouse_entered.emit()
-	await click(arc.coins[0].get_global_rect().get_center())
+	var chosen: Button = arc.coins[0]
+	await click(chosen.get_global_rect().get_center())
+	check(chosen.get_parent() == shop.view and chosen.mouse_filter == Control.MOUSE_FILTER_IGNORE,"Accepted coin flips outside the closed menu without capturing input")
 	check(cards.base_level == 2 and shop.coins == money,"Actual coin click upgrades exactly once without spending gold")
 	check(not arc.visible and not shop.view.opened,"Successful choice collapses the upgrade arc")
 	# Camera-routed clicks must continue reaching the base while its menu is open.
@@ -141,7 +150,7 @@ func run() -> void:
 	await frames()
 	arc.set_options(options,4,15)
 	check(arc.tower_goal == 0 and arc.towers_filled == 0,"Maximum level hides the completed build requirement")
-	arc.set_options(options,2,5)
+	arc.set_options(options,2,5,false,true)
 	check(arc.tower_goal == 10 and arc.towers_filled == 5,"Second milestone displays ten silhouettes with five filled")
 	arc.open_for(goal)
 	arc.finish_animation()
@@ -168,6 +177,14 @@ func run() -> void:
 	await frames()
 	check(not arc.coins[2].position.is_equal_approx(before),"Open coins follow camera movement")
 	arc.dismiss()
+	options.clear()
+	arc.set_options(options,3,15)
+	arc.open_for(goal)
+	check(arc._reveal_end-arc._lit_cells == 5,"A large backlog animates only the latest five cells")
+	arc.dismiss()
+	var tower: DefenseTower = towers.towers.values()[0]
+	check(tower.upgrade(),"Tower upgrade succeeds")
+	check(tower.find_children("*","Label3D",true,false).any(func(label): return label.text == tr("upgrade.level_up") and label.modulate == Color("64bdff")),"Tower upgrade displays the shared blue level-up text")
 	window.size = old_size
 	window.content_scale_size = old_scale
 	session.queue_free()
