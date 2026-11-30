@@ -22,6 +22,8 @@ const CLOUD_HIGH := &"cloud_high"
 @export var cloud_low := Color(0.79, 0.84, 0.88)
 ## Dense cloud tops (shader global cloud_high); also the distant-island haze.
 @export var cloud_high := Color(0.995, 0.997, 1.0)
+## Midday sun drawn over the cloud sea (shader global sun_glow, cloud_sun.gdshaderinc).
+@export_range(0.0, 1.0, 0.01) var sun_glow := 0.0
 @export_group("HUD")
 ## Dark clouds: switch the transparent top HUD row to light text and icons
 ## (HudTextPalette). Daytime presets keep the authored dark-teal text.
@@ -40,6 +42,7 @@ static var lights_on := false
 func apply(sun: DirectionalLight3D, world: WorldEnvironment) -> void:
 	lights_on = tower_lights
 	RenderingServer.global_shader_parameter_set(&"night_sky", 1.0 if stars else 0.0)
+	RenderingServer.global_shader_parameter_set(&"sun_glow", sun_glow)
 	if sun != null:
 		sun.light_color = sun_color
 		sun.light_energy = sun_energy
@@ -64,6 +67,7 @@ static func claim(owner: Object, preset: TimeOfDayPreset, sun: DirectionalLight3
 	else:
 		lights_on = false
 		RenderingServer.global_shader_parameter_set(&"night_sky", 0.0)
+		RenderingServer.global_shader_parameter_set(&"sun_glow", 0.0)
 		reset_clouds()
 
 static func release(owner: Object) -> void:
@@ -71,6 +75,7 @@ static func release(owner: Object) -> void:
 	_owner_id = 0
 	lights_on = false
 	RenderingServer.global_shader_parameter_set(&"night_sky", 0.0)
+	RenderingServer.global_shader_parameter_set(&"sun_glow", 0.0)
 	reset_clouds()
 
 static func set_clouds(low: Color, high: Color) -> void:

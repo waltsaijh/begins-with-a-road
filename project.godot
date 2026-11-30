@@ -68,6 +68,10 @@ night_sky={
 "type": "float",
 "value": 0.0
 }
+sun_glow={
+"type": "float",
+"value": 0.0
+}
 cloud_low={
 "type": "color",
 "value": Color(0.79, 0.84, 0.88, 1)

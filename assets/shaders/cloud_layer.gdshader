@@ -2,6 +2,7 @@ shader_type spatial;
 render_mode unshaded, cull_disabled, fog_disabled;
 varying vec3 world_position;
 #include "res://assets/shaders/cloud_field.gdshaderinc"
+#include "res://assets/shaders/cloud_sun.gdshaderinc"
 // Night sky (TimeOfDayPreset.stars sets the night_sky global to 1): twinkling stars
 // in the cloud gaps; the larger ones carry a small four-point sparkle.
 global uniform float night_sky;
@@ -25,5 +26,5 @@ void fragment() {
 		float gap = 1.0 - smoothstep(0.2, 0.6, density);
 		color += vec3(0.85, 0.9, 1.0) * star * twinkle * gap * night_sky;
 	}
-	ALBEDO = color;
+	ALBEDO = with_sun(color, SCREEN_UV, VIEWPORT_SIZE, density, TIME);
 }

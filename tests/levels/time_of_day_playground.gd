@@ -1,12 +1,12 @@
 extends Node
 ## Manual check for time-of-day lighting on Art Slice G towers and enemies (no real
 ## level needed). F6 this scene, then:
-##   1 morning   2 noon   3 dusk   4 night (tower torches lit)
+##   1 morning   2 noon (sun)   3 dusk   4 night (tower torches lit)   5 dawn
 ##   Space  send another wave   (camera: the level's usual drag / zoom / orbit)
 ## Rows of display-only towers stand beside the road: Lv.1, Lv.2, Lv.3 for each kind.
 const Fixture = preload("res://tests/fixtures/level_fixture.gd")
 const Visual = preload("res://scripts/towers/body_visual.gd")
-const PRESETS := ["morning", "noon", "dusk", "night"]
+const PRESETS := ["morning", "noon", "dusk", "night", "dawn"]
 const KINDS := ["sentry", "barracks", "mortar", "crossfire", "ballista", "broadside"]
 ## Body cells per kind (x, z relative to the anchor), matching the shop footprints.
 const BODIES := {"sentry": [Vector2i(0, 0)], "barracks": [Vector2i(0, 0)],
@@ -107,4 +107,4 @@ func _switch(id: String) -> void:
 	_update_label()
 
 func _update_label() -> void:
-	label.text = "時段：%s    1 早上  2 中午  3 黃昏  4 夜晚    Space 再出一波\n塔：上排 Lv.1，下兩排 Lv.2 / Lv.3（哨塔、兵營、迫擊砲、十字火力、弩砲、飛艇）" % {"morning": "早上", "noon": "中午", "dusk": "黃昏", "night": "夜晚"}[preset_name]
+	label.text = "時段：%s    1 早上  2 中午  3 黃昏  4 夜晚  5 清晨    Space 再出一波\n塔：上排 Lv.1，下兩排 Lv.2 / Lv.3（哨塔、兵營、迫擊砲、十字火力、弩砲、飛艇）" % {"morning": "早上", "noon": "中午", "dusk": "黃昏", "night": "夜晚", "dawn": "清晨"}[preset_name]

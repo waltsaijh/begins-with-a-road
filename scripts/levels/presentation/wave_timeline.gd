@@ -25,6 +25,8 @@ const RELIC_ICON = preload("res://assets/sprites/interface/relic_choice.svg")
 @export var progress_color := Color("218f9b")
 ## Filled dot of the current event.
 @export var current_color := Color("202c2d")
+## Text outline for light palettes (transparent = none); see HudTextPalette.
+var outline_color := Color(0, 0, 0, 0)
 ## Inner fill of the other (hollow-looking) wave dots.
 @export var dot_fill_color := Color("f3f8f7")
 var _act_labels: Array[Label] = []
@@ -242,7 +244,8 @@ func _notification(what: int) -> void:
 	if what == NOTIFICATION_TRANSLATION_CHANGED and is_node_ready(): _refresh()
 
 ## Recolours text, track and markers in place (e.g. light text over night clouds).
-func set_palette(text: Color, muted: Color, current: Color, dot_fill: Color) -> void:
+func set_palette(text: Color, muted: Color, current: Color, dot_fill: Color, outline := Color(0, 0, 0, 0)) -> void:
+	outline_color = outline
 	label_color = text
 	muted_color = muted
 	current_color = current
@@ -327,6 +330,8 @@ func _refresh_labels() -> void:
 	label.size.x = size.x
 	label.add_theme_font_size_override("font_size",font_size)
 	label.add_theme_color_override("font_color",label_color)
+	label.add_theme_color_override("font_outline_color",outline_color)
+	label.add_theme_constant_override("outline_size",HudTextPalette.OUTLINE_SIZE if outline_color.a > 0.0 else 0)
 	var font := current_act_font if current_act_font != null else act_font
 	if font != null: label.add_theme_font_override("font",font)
 
