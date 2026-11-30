@@ -1,7 +1,7 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://scripts/enemies/rendering/support_enemy.gd" id="1_jy83w"]
-[ext_resource type="Material" path="res://assets/models/enemies/art_g/art_g_material.tres" id="2_uarmm"]
+[ext_resource type="Material" path="res://assets/materials/solid_color.tres" id="2_uarmm"]
 [ext_resource type="ArrayMesh" path="res://assets/models/enemies/elite/horn_player_leg1.res" id="3_qp25s"]
 [ext_resource type="ArrayMesh" path="res://assets/models/enemies/elite/horn_player_legm1.res" id="4_yiv1u"]
 [ext_resource type="ArrayMesh" path="res://assets/models/enemies/elite/horn_player_arms.res" id="5_nnjie"]

@@ -1,7 +1,7 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://scripts/enemies/rendering/support_enemy.gd" id="1_lm1tx"]
-[ext_resource type="Material" path="res://assets/models/enemies/art_g/art_g_material.tres" id="2_adf0q"]
+[ext_resource type="Material" path="res://assets/materials/solid_color.tres" id="2_adf0q"]
 [ext_resource type="ArrayMesh" path="res://assets/models/enemies/elite/rat_collector_leg1.res" id="3_vihqn"]
 [ext_resource type="ArrayMesh" path="res://assets/models/enemies/elite/rat_collector_legm1.res" id="4_lgaqk"]
 [ext_resource type="ArrayMesh" path="res://assets/models/enemies/elite/rat_collector_arms.res" id="5_g0sps"]

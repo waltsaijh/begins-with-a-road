@@ -70,6 +70,7 @@ func _show_home() -> void:
 	start_button.grab_focus()
 
 func _on_map_changed(definition: MenuMapDefinition) -> void:
+	_show_time_of_day(definition.level.time_of_day if definition != null and definition.level != null else null)
 	var preview := map_previews.get_child(0)
 	if preview.configure(definition):
 		preview.activate()
@@ -79,6 +80,67 @@ func _on_map_changed(definition: MenuMapDefinition) -> void:
 		definition.unlocked = false
 		map_selection.refresh()
 		$Stage/Camera3D.make_current()
+
+## Map selection: the sky, sun and clouds ease into the chosen level's time of day.
+const SKY_SECONDS := 0.6
+var _sky_motion: Tween
+var _night := 0.0
+var _light_text := 0.0
+var _stage_defaults := {}
+const NIGHT_TEXT := Color(0.93, 0.95, 0.97)
+var _text_defaults := {}
+
+## Dark skies: the UI's dark-teal text eases toward a light tone so it stays readable.
+func tint_text(root: Control, amount: float) -> void:
+	for control in root.find_children("*", "Control", true, false):
+		if not (control is Label or control is Button): continue
+		for key in (["font_color"] if control is Label else ["font_color", "font_hover_color", "font_focus_color", "font_pressed_color", "font_disabled_color"]):
+			var id := "%s/%s" % [control.get_instance_id(), key]
+			if not _text_defaults.has(id): _text_defaults[id] = control.get_theme_color(key)
+			var base: Color = _text_defaults[id]
+			# Back to the captured colour (not remove: scenes may author their own overrides).
+			control.add_theme_color_override(key, base.lerp(Color(NIGHT_TEXT, base.a), amount))
+
+func _show_time_of_day(preset: TimeOfDayPreset) -> void:
+	var sun := $Stage/Sun as DirectionalLight3D
+	var world := $Stage/Environment as WorldEnvironment
+	if sun == null or world == null or world.environment == null: return
+	if _stage_defaults.is_empty():
+		_stage_defaults = {"sun_color": sun.light_color, "sun_energy": sun.light_energy, "sun_rotation": sun.rotation,
+			"background": world.environment.background_color, "ambient": world.environment.ambient_light_color,
+			"ambient_energy": world.environment.ambient_light_energy}
+	world.environment = world.environment.duplicate()
+	var clouds: Array[Color] = TimeOfDayPreset.current_clouds if TimeOfDayPreset.current_clouds.size() == 2 else TimeOfDayPreset.default_clouds()
+	var defaults := TimeOfDayPreset.default_clouds()
+	var from := {"sun_color": sun.light_color, "sun_energy": sun.light_energy, "sun_rotation": sun.rotation,
+		"background": world.environment.background_color, "ambient": world.environment.ambient_light_color,
+		"ambient_energy": world.environment.ambient_light_energy, "low": clouds[0], "high": clouds[1], "night": _night}
+	var to := {"sun_color": _stage_defaults.sun_color, "sun_energy": _stage_defaults.sun_energy, "sun_rotation": _stage_defaults.sun_rotation,
+		"background": _stage_defaults.background, "ambient": _stage_defaults.ambient, "ambient_energy": _stage_defaults.ambient_energy,
+		"low": defaults[0], "high": defaults[1], "night": 0.0, "light_text": 0.0}
+	from["light_text"] = _light_text
+	if preset != null:
+		to = {"sun_color": preset.sun_color, "sun_energy": preset.sun_energy, "sun_rotation": preset.sun_rotation_degrees*PI/180.0,
+			"background": preset.background_color, "ambient": preset.ambient_color, "ambient_energy": preset.ambient_energy,
+			"low": preset.cloud_low, "high": preset.cloud_high, "night": 1.0 if preset.stars else 0.0,
+			"light_text": 1.0 if preset.hud_light_text else 0.0}
+	if _sky_motion != null: _sky_motion.kill()
+	_sky_motion = create_tween()
+	_sky_motion.tween_method(func(t: float):
+		var k := smoothstep(0.0, 1.0, t)
+		sun.light_color = (from.sun_color as Color).lerp(to.sun_color, k)
+		sun.light_energy = lerpf(from.sun_energy, to.sun_energy, k)
+		var ra: Vector3 = from.sun_rotation
+		var rb: Vector3 = to.sun_rotation
+		sun.rotation = Vector3(lerp_angle(ra.x, rb.x, k), lerp_angle(ra.y, rb.y, k), lerp_angle(ra.z, rb.z, k))
+		world.environment.background_color = (from.background as Color).lerp(to.background, k)
+		world.environment.ambient_light_color = (from.ambient as Color).lerp(to.ambient, k)
+		world.environment.ambient_light_energy = lerpf(from.ambient_energy, to.ambient_energy, k)
+		TimeOfDayPreset.set_clouds((from.low as Color).lerp(to.low, k), (from.high as Color).lerp(to.high, k))
+		_night = lerpf(from.night, to.night, k)
+		RenderingServer.global_shader_parameter_set(&"night_sky", _night)
+		_light_text = lerpf(from.light_text, to.light_text, k)
+		tint_text(map_selection, _light_text), 0.0, 1.0, SKY_SECONDS)
 
 func _reload_catalog() -> void:
 	catalog.build(LevelCatalog.discover(levels_directory),LevelProgress.snapshot())

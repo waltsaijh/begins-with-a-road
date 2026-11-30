@@ -1,7 +1,10 @@
 [gd_resource type="MeshLibrary" format=4 uid="uid://c6ldhjihykf64"]
 
 [ext_resource type="Material" path="res://assets/materials/solid_color.tres" id="1_4ka54"]
+[ext_resource type="ArrayMesh" path="res://assets/models/environment/stone_pillar_tall.res" id="3_kq7et"]
+[ext_resource type="ArrayMesh" path="res://assets/models/environment/stone_pillar_grove.res" id="4_jbwpd"]
 [ext_resource type="Material" path="res://assets/materials/pillar_stone.tres" id="4_r2mhh"]
+[ext_resource type="ArrayMesh" path="res://assets/models/environment/stone_pillar_ruin.res" id="5_58c1v"]
 
 [sub_resource type="ArrayMesh" id="ArrayMesh_nhn3i"]
 _surfaces = [{
@@ -352,3 +355,24 @@ item/13/mesh_cast_shadow = 1
 item/13/shapes = []
 item/13/navigation_mesh_transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
 item/13/navigation_layers = 1
+item/14/name = "stone_pillar_tall"
+item/14/mesh = ExtResource("3_kq7et")
+item/14/mesh_transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+item/14/mesh_cast_shadow = 1
+item/14/shapes = []
+item/14/navigation_mesh_transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+item/14/navigation_layers = 1
+item/15/name = "stone_pillar_grove"
+item/15/mesh = ExtResource("4_jbwpd")
+item/15/mesh_transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+item/15/mesh_cast_shadow = 1
+item/15/shapes = []
+item/15/navigation_mesh_transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+item/15/navigation_layers = 1
+item/16/name = "stone_pillar_ruin"
+item/16/mesh = ExtResource("5_58c1v")
+item/16/mesh_transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+item/16/mesh_cast_shadow = 1
+item/16/shapes = []
+item/16/navigation_mesh_transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+item/16/navigation_layers = 1

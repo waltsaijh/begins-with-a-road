@@ -22,6 +22,12 @@ far = 100.0
 transform = Transform3D(0.90630776, 0.34618863, -0.24240388, 0, 0.57357645, 0.81915206, 0.42261827, -0.74240386, 0.5198368, 0, 0, 0)
 light_color = Color(1, 0.9411765, 0.8470588, 1)
 light_energy = 1.12
+shadow_enabled = true
+shadow_opacity = 0.62
+shadow_blur = 1.4
+shadow_normal_bias = 1.2
+directional_shadow_mode = 0
+directional_shadow_max_distance = 90.0
 
 [node name="WorldEnvironment" type="WorldEnvironment" parent="." unique_id=1656603808]
 environment = ExtResource("4")

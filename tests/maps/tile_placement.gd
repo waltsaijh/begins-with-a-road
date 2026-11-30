@@ -17,7 +17,7 @@ func verify() -> void:
 	assert(map.get_used_cells().size() == 24)
 	assert(not placement.place_cell(Vector3i.ZERO))
 	assert(not placement.place_cell(Vector3i(23, 0, 0)))
-	assert(map.mesh_library.get_item_list().size() == TileConstants.ITEM_COUNT)
+	assert(map.mesh_library.get_item_list().size() == TileConstants.ITEM_COUNT+TileConstants.MOUNTAIN_SCENES.size())
 	# Derive the rendered ports using the actual GridMap orientation.
 	for mask in 16:
 		var center := Vector3i(-100 + mask * 5, 0, 10)

@@ -2,7 +2,9 @@ extends SceneTree
 ## Only rebuilds the five new appearances. Source GLBs and existing Art G stay intact.
 const DIR := "res://assets/models/enemies/elite/"
 const ART := "res://assets/models/enemies/art_g/"
-const MATERIAL = preload("res://assets/models/enemies/art_g/art_g_material.tres")
+const ArtG = preload("res://tools/assets/build_enemy_art_g.gd")
+## Same baked grade and shared material as the Art G enemies.
+const MATERIAL = ArtG.SolidColor
 const SUPPORT = preload("res://scripts/enemies/rendering/support_enemy.gd")
 
 func _initialize() -> void:
@@ -55,7 +57,7 @@ func copy_parts(source: Node3D, target: Node3D, id: String, prefix: String) -> v
 			var view := MeshInstance3D.new()
 			var mesh := palette_mesh(child.mesh, "")
 			var path := DIR+id+"_"+label.to_lower().replace("-", "m")+".res"
-			assert(ResourceSaver.save(mesh, path, ResourceSaver.FLAG_COMPRESS) == OK)
+			assert(ResourceSaver.save(ArtG.graded(mesh), path, ResourceSaver.FLAG_COMPRESS) == OK)
 			view.mesh = load(path)
 			view.material_override = MATERIAL
 			part = view
@@ -71,7 +73,7 @@ func variant(id: String, original: String, suffix: String) -> void:
 	root.name = (id+suffix).to_pascal_case()
 	for part: MeshInstance3D in root.find_children("*", "MeshInstance3D", true, false):
 		var path := DIR+id+suffix+"_"+String(part.name).to_lower().replace("-", "m")+".res"
-		assert(ResourceSaver.save(palette_mesh(part.mesh, id), path, ResourceSaver.FLAG_COMPRESS) == OK)
+		assert(ResourceSaver.save(ArtG.graded(palette_mesh(part.mesh, id)), path, ResourceSaver.FLAG_COMPRESS) == OK)
 		part.mesh = load(path)
 	save(root, DIR+id+suffix+".tscn")
 

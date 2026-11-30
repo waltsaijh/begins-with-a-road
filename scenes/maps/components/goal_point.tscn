@@ -1,7 +1,7 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://scripts/map/terrain/terrain_endpoint.gd" id="1"]
-[ext_resource type="PackedScene" path="res://assets/models/endpoints/goal.tscn" id="2"]
+[ext_resource type="PackedScene" path="res://assets/models/endpoints/castle.tscn" id="2"]
 
 [node name="Goal" type="Marker3D"]
 script = ExtResource("1")
@@ -9,10 +9,3 @@ role = 1
 footprint_width = 3
 
 [node name="Visual" parent="." instance=ExtResource("2")]
-scale = Vector3(3,3,3)
-
-[node name="Body" parent="Visual" index="2"]
-position = Vector3(0, 0.038, 0)
-scale = Vector3(0.8, 0.8, 0.8)
-
-[editable path="Visual"]

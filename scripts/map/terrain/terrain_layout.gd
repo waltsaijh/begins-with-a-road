@@ -7,7 +7,21 @@ const Mountain = preload("res://scripts/map/terrain/terrain_mountain.gd")
 static func empty(error: String) -> Dictionary:
 	return {"error": error, "starts": [], "goal": {}, "start_cells": [], "goal_cell": Vector2i.ZERO, "mountains": []}
 
+## Pillars painted from the GridMap palette (TileConstants.MOUNTAIN_SCENES) become
+## TerrainMountain children at their centre cell, keeping the cell's rotation, and
+## the cell is cleared. Only call on a private terrain instance (it edits the map).
+static func extract_mountain_cells(map: GridMap) -> void:
+	for cell in map.get_used_cells():
+		var item := map.get_cell_item(cell)
+		if not TileConstants.MOUNTAIN_SCENES.has(item): continue
+		var pillar := (load(TileConstants.MOUNTAIN_SCENES[item]) as PackedScene).instantiate() as Node3D
+		pillar.name = "PaintedPillar_%d_%d" % [cell.x, cell.z]
+		pillar.transform = Transform3D(map.get_cell_item_basis(cell), map.map_to_local(Vector3i(cell.x, 0, cell.z)))
+		map.set_cell_item(cell, GridMap.INVALID_CELL_ITEM)
+		map.add_child(pillar)
+
 static func read(map: GridMap) -> Dictionary:
+	extract_mountain_cells(map)
 	var points: Array[Dictionary] = []
 	var mountains: Array[Dictionary] = []
 	_collect(map, map, Transform3D.IDENTITY, points, mountains)

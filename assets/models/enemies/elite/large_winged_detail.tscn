@@ -1,6 +1,6 @@
 [gd_scene format=3]
 
-[ext_resource type="Material" path="res://assets/models/enemies/art_g/art_g_material.tres" id="1_v8apm"]
+[ext_resource type="Material" path="res://assets/materials/solid_color.tres" id="1_v8apm"]
 [ext_resource type="ArrayMesh" path="res://assets/models/enemies/elite/large_winged_detail_detail.res" id="2_opu4l"]
 
 [node name="LargeWingedDetail" type="Node3D" unique_id=916873731]

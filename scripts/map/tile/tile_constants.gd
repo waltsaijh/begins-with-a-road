@@ -14,6 +14,14 @@ const BASE_NAMES := ["stone", "road_straight", "road_corner", "road_isolated", "
 const PILLAR_OFFSET := 6 # Base road IDs 1..6 become 7..12; stone ID 0 stays unchanged.
 const WOOD_STRAIGHT := 13
 const ITEM_COUNT := 14
+## Editor-only MeshLibrary items for 3×3 stone pillars (TerrainMountain). Painting
+## one on a terrain GridMap marks the pillar's centre cell; TerrainLayout turns it
+## into the pillar scene and clears the cell before any gameplay reads the map.
+const MOUNTAIN_SCENES := {
+	14: "res://assets/models/environment/stone_pillar_tall.tscn",
+	15: "res://assets/models/environment/stone_pillar_grove.tscn",
+	16: "res://assets/models/environment/stone_pillar_ruin.tscn",
+}
 
 static func base_item(item: int) -> int:
 	if item == WOOD_STRAIGHT:

@@ -1,7 +1,7 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://scripts/enemies/rendering/miniature_enemy.gd" id="1_p2xft"]
-[ext_resource type="Material" path="res://assets/models/enemies/art_g/art_g_material.tres" id="2_r75ce"]
+[ext_resource type="Material" path="res://assets/materials/solid_color.tres" id="2_r75ce"]
 [ext_resource type="ArrayMesh" path="res://assets/models/enemies/art_g/bomber_body.res" id="3_j18f1"]
 [ext_resource type="ArrayMesh" path="res://assets/models/enemies/art_g/bomber_leg1.res" id="4_pgg1w"]
 [ext_resource type="ArrayMesh" path="res://assets/models/enemies/art_g/bomber_legm1.res" id="5_703h8"]
