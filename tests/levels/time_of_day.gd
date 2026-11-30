@@ -2,12 +2,13 @@ extends SceneTree
 ## Four fixed time-of-day presets: the level's Sun (colour, energy, angle), a
 ## duplicated Environment (background, ambient) and the cloud shader globals take
 ## each preset; shadows, the shared environment and the warmup key stay unchanged;
-## leaving restores default clouds; noon equals the authored look; the real renders
+## leaving restores default clouds; dawn equals the authored look, noon adds the
+## sun; the real renders
 ## differ. Screenshots in .godot/test-results/levels/time_of_day/.
 const Artifacts = preload("res://tests/fixtures/test_artifacts.gd")
 const Signatures = preload("res://scripts/enemies/rendering/enemy_render_signatures.gd")
 const SharedEnvironment = preload("res://assets/data/rendering/level_environment.tres")
-const NAMES := ["morning", "noon", "dusk", "night"]
+const NAMES := ["dawn", "morning", "noon", "dusk", "night"]
 var failures := 0
 var checks := 0
 
@@ -81,9 +82,11 @@ func verify() -> void:
 			check(scene.enemy_intelligence.get_node("Screen/Toggle").get_theme_color("icon_normal_color").r > 1.0, name+" brightens the intelligence icon")
 		else:
 			check(timeline.label_color == Color("244c52") and timeline.current_color == Color("202c2d"), name+" keeps the authored dark HUD text")
+		if name == "dawn":
+			check(preset.cloud_low == defaults[0] and preset.cloud_high == defaults[1] and preset.background_color == SharedEnvironment.background_color and preset.ambient_color == SharedEnvironment.ambient_light_color and is_equal_approx(preset.ambient_energy, SharedEnvironment.ambient_light_energy), "Dawn clouds/environment equal the project defaults")
+			check(sun.light_color == authored_state[0] and is_equal_approx(sun.light_energy, authored_state[1]) and sun.rotation_degrees.is_equal_approx(authored_state[2]), "Dawn equals the Sun authored in main.tscn")
 		if name == "noon":
-			check(preset.cloud_low == defaults[0] and preset.cloud_high == defaults[1] and preset.background_color == SharedEnvironment.background_color and preset.ambient_color == SharedEnvironment.ambient_light_color and is_equal_approx(preset.ambient_energy, SharedEnvironment.ambient_light_energy), "Noon clouds/environment equal the project defaults")
-			check(sun.light_color == authored_state[0] and is_equal_approx(sun.light_energy, authored_state[1]) and sun.rotation_degrees.is_equal_approx(authored_state[2]), "Noon equals the Sun authored in main.tscn")
+			check(is_equal_approx(preset.sun_glow, 1.0) and preset.cloud_low.b-preset.cloud_low.r > 0.3, "Noon is a clear blue sky with the sun")
 		if not headless:
 			var image := root.get_texture().get_image()
 			shots[name] = mean(image)
@@ -100,7 +103,8 @@ func verify() -> void:
 	await close(second)
 	check(TimeOfDayPreset.current_clouds == defaults, "Last level exit restores default clouds")
 	if not headless:
-		check((shots["none"]-shots["noon"]).length() < 0.005, "Noon renders like an unset level")
+		check((shots["none"]-shots["dawn"]).length() < 0.005, "Dawn renders like an unset level")
+		check(shots["noon"].z-shots["noon"].x > shots["none"].z-shots["none"].x+0.05, "Noon renders bluer than an unset level")
 		for i in NAMES.size():
 			for j in range(i+1, NAMES.size()):
 				var d: float = (shots[NAMES[i]]-shots[NAMES[j]]).length()

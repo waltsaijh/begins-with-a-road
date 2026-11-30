@@ -2,6 +2,7 @@ shader_type spatial;
 render_mode unshaded, cull_disabled, fog_disabled;
 varying vec3 world_position;
 #include "res://assets/shaders/cloud_field.gdshaderinc"
+#include "res://assets/shaders/cloud_sun.gdshaderinc"
 
 void vertex() {
 	world_position = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
@@ -31,5 +32,5 @@ void fragment() {
 		float gap = 1.0 - smoothstep(0.25, 0.65, density);
 		color += vec3(0.85, 0.9, 1.0) * star * twinkle * gap * night_sky * (1.0 - horizon);
 	}
-	ALBEDO = color;
+	ALBEDO = with_sun(color, SCREEN_UV, VIEWPORT_SIZE, density, TIME);
 }

@@ -6,6 +6,7 @@ extends Node3D
 ## only: no LevelSession, combat or navigation.
 
 const Surface = preload("res://scripts/map/tile/appearance/road_surface.gd")
+const Decor = preload("res://scripts/menus/menu_decor.gd")
 const BodyVisual = preload("res://scripts/towers/body_visual.gd")
 const ROAD_ITEM := 6
 const STONE_ITEM := 0
@@ -32,9 +33,12 @@ const MARCH_GAP := 1.9
 @export var play_opening := true
 ## Enemies marching from the camp to the castle (off: the island stays quiet).
 @export var show_march := false
-## Backdrop time of day: noon -> dusk -> night -> morning, holding each, blending between.
+## Backdrop time of day: a whole day, dawn -> morning -> sunny noon -> dusk -> night, holding each, blending between.
 @export var cycle_time := true
-const CYCLE := [["noon", 9.0], ["dusk", 7.0], ["night", 10.0], ["morning", 7.0]]
+## Scenery around the island (menu_decor.gd): islands, birds/fireflies, airship, waterfall, petals.
+@export var show_decor := true
+var decor: Node3D
+const CYCLE := [["dawn", 7.0], ["morning", 7.0], ["noon", 7.0], ["dusk", 7.0], ["night", 7.0]]
 const BLEND_SECONDS := 4.0
 const NIGHT_TEXT := Color(0.93, 0.95, 0.97)
 var _presets: Array[TimeOfDayPreset] = []
@@ -64,6 +68,7 @@ func _ready() -> void:
 	_build_tiles()
 	_build_endpoints()
 	_build_towers()
+	_build_decor()
 	_compute_delays()
 	_fit_camera.call_deferred()
 	for spec: Array in CYCLE: _presets.append(load("res://assets/data/rendering/time_of_day/%s.tres" % spec[0]))
@@ -142,6 +147,15 @@ func _build_towers() -> void:
 		add_child(visual)
 		if visual.has_method("set_wave_motion"): visual.set_wave_motion.call_deferred(true)
 		_attach(visual, spec[1], 0.12)
+
+func _build_decor() -> void:
+	if not show_decor: return
+	var bounds := AABB(_world(path[0]), Vector3.ZERO)
+	for cell: Vector2i in _tiles: bounds = bounds.expand(_world(cell))
+	decor = Decor.new()
+	decor.name = "Decor"
+	decor.area = bounds.grow(0.5)
+	add_child(decor)
 
 # ------------------------------------------------------------------ opening
 func _compute_delays() -> void:
@@ -294,7 +308,9 @@ func _advance_sky(delta: float) -> void:
 	var a := _presets[index]
 	var b := _presets[(index+1) % _presets.size()]
 	var night := _weight("night", index, blend)
-	var dark := night
+	# Dusk counts as dark too: dark-teal text vanishes on the orange-pink clouds.
+	var dark := night+_weight("dusk", index, blend)
+	if decor != null: decor.night = night
 	var stage := get_parent()
 	var sun := stage.get_node_or_null("Sun") as DirectionalLight3D
 	var world := stage.get_node_or_null("Environment") as WorldEnvironment
@@ -312,6 +328,7 @@ func _advance_sky(delta: float) -> void:
 	_sky_owned = true
 	TimeOfDayPreset.set_clouds(a.cloud_low.lerp(b.cloud_low, blend), a.cloud_high.lerp(b.cloud_high, blend))
 	RenderingServer.global_shader_parameter_set(&"night_sky", night)
+	RenderingServer.global_shader_parameter_set(&"sun_glow", lerpf(a.sun_glow, b.sun_glow, blend))
 	_show_lamps(dark > 0.5)
 	_tint_menu_text(dark)
 
@@ -321,21 +338,51 @@ func _weight(id: String, index: int, blend: float) -> float:
 	if CYCLE[(index+1) % CYCLE.size()][0] == id: w += blend
 	return w
 
-## The menu's dark-teal text turns light as the sky darkens, so it stays readable.
+## The menu's dark-teal text turns light as the sky darkens, and a soft dark
+## shade fades in behind the left-hand column, so the text stays readable over
+## the bright dusk clouds and the busy night sky.
+const SHADE_ALPHA := 0.8
 var _last_tint := -1.0
+var _shade: TextureRect
 func _tint_menu_text(dark: float) -> void:
 	if is_equal_approx(dark, _last_tint): return
 	_last_tint = dark
 	var home := get_node_or_null("../../Interface/Home") as Control
 	if home == null: return
+	if _shade == null and dark > 0.0: _shade = _make_shade(home)
+	if _shade != null:
+		_shade.modulate.a = SHADE_ALPHA*dark
+		_shade.visible = dark > 0.0
 	for control in home.find_children("*", "Control", true, false):
 		if not (control is Label or control is Button): continue
-		for key in (["font_color"] if control is Label else ["font_color", "font_hover_color", "font_focus_color", "font_pressed_color"]):
+		for key in (["font_color"] if control is Label else ["font_color", "font_hover_color", "font_focus_color", "font_pressed_color", "font_hover_pressed_color"]):
 			var id := "%s/%s" % [control.get_instance_id(), key]
 			if not _text_defaults.has(id): _text_defaults[id] = control.get_theme_color(key)
 			var base: Color = _text_defaults[id]
 			# Back to the captured colour (not remove: scenes may author their own overrides).
 			control.add_theme_color_override(key, base.lerp(Color(NIGHT_TEXT, base.a), dark))
+		control.add_theme_color_override("font_outline_color", Color(HudTextPalette.OUTLINE, HudTextPalette.OUTLINE.a*dark))
+		control.add_theme_constant_override("outline_size", HudTextPalette.OUTLINE_SIZE if dark > 0.0 else 0)
+
+func _make_shade(home: Control) -> TextureRect:
+	var gradient := Gradient.new()
+	gradient.set_color(0, Color(0.06, 0.08, 0.14, 1.0))
+	gradient.set_color(1, Color(0.06, 0.08, 0.14, 0.0))
+	gradient.add_point(0.55, Color(0.06, 0.08, 0.14, 0.75))
+	var texture := GradientTexture2D.new()
+	texture.gradient = gradient
+	texture.fill_from = Vector2(0, 0.5)
+	texture.fill_to = Vector2(1, 0.5)
+	var shade := TextureRect.new()
+	shade.name = "DuskShade"
+	shade.texture = texture
+	shade.stretch_mode = TextureRect.STRETCH_SCALE
+	shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	shade.anchor_bottom = 1.0
+	shade.anchor_right = 0.45
+	home.add_child(shade)
+	home.move_child(shade, 0)
+	return shade
 
 ## Hand the globals back (map selection and levels set their own).
 func _release_sky() -> void:
@@ -343,6 +390,7 @@ func _release_sky() -> void:
 	_sky_owned = false
 	TimeOfDayPreset.reset_clouds()
 	RenderingServer.global_shader_parameter_set(&"night_sky", 0.0)
+	RenderingServer.global_shader_parameter_set(&"sun_glow", 0.0)
 	_tint_menu_text(0.0)
 
 func _exit_tree() -> void:
