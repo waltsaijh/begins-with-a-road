@@ -883,23 +883,21 @@ ui.intelligence.next,Next new enemy,下一個新敵人
 "campaign.start.body","Click the diamond-shaped exclamation mark at the entrance when you are ready. You will receive a Shot card at the start of the wave. Our guards will cover the bend while you choose where to strike.","準備好後，點擊入口的菱形驚嘆號，迎接第一批敵軍。開波時會拿到一張「射擊」。護衛隊會守住轉角，請您選擇敵人聚集的位置支援他們。"
 "campaign.watch.title","Wait for the group","先觀察敵人如何前進"
 "campaign.watch.body","A pack of rats is approaching. Let them gather along the road. I will hold the battle for a moment when everyone is in sight, so you can take your time with the first shot.","一群老鼠正沿著道路接近。先看著牠們集結，等這批敵人都進入視野後，我會暫停戰況，讓您有充足時間練習第一次射擊。"
-"campaign.shot_brief.title","Choose the moment to fire","把握敵人聚集的時機"
-"campaign.shot_brief.body","The battle is held while you aim. Shot deals {shot_damage} damage within a one-tile radius; these rats have {rat_health} health each. Cover several rats with the circle to hit them together. Press Continue to take the card.","戰況已暫停，您可以慢慢瞄準。「射擊」對半徑一格內的敵人造成 {shot_damage} 傷害，這批老鼠每隻有 {rat_health} 生命值。把多隻老鼠一起圈進範圍，就能同時擊中牠們。按「繼續」後，請拿起法術牌。"
-"campaign.shot_aim.title","Give the order","下令射擊"
-"campaign.shot_aim.body","Click Shot, then click a target area, or drag the card onto the battlefield. The circle shows the full effect area, including space beyond the road. For this first exercise, cover at least one enemy. Esc cancels your aim and keeps the card.","點選「射擊」後再點擊落點，或直接把牌拖到戰場上。圓圈會顯示完整範圍，道路外也能施法。這次練習請至少圈住一名敵人；按 Esc 可以取消瞄準，卡牌會留在手上。"
+"campaign.shot_aim.title","Choose the moment to fire","把握敵人聚集的時機"
+"campaign.shot_aim.body","The rats are together. Take Shot from your hand and drag it over the pack, or click the card and then the ground. Catch at least one rat in the circle. Each enemy inside takes {shot_damage} damage. You receive a spell card at the start of every wave and can save unused cards for later waves.","老鼠聚在一起了。把手上的「射擊」拖到鼠群上方，或先點卡牌再點落點。讓圓圈罩住至少一隻老鼠，圈內每隻都會受到 {shot_damage} 傷害。每波開始時會發法術牌，沒用完的可以留到下一波。"
 "campaign.aim_retry","No enemy is inside this area yet. Move the circle over a rat and try again; your card is still in hand.","這個範圍還沒有敵人，請把圓圈移到老鼠身上再試一次。卡牌已保留，可以重新瞄準。"
 "campaign.combat.title","The guards will finish the fight","護衛隊繼續守住道路"
 "campaign.combat.body","Good, your order reached the front line. The battle has resumed, and the guards will deal with any survivors. You receive another Shot card at the start of every wave; unused spells remain in your hand.","射擊已經命中，戰鬥繼續。護衛隊會攔下剩餘的敵人。往後每一波開始時，您都會再得到一張「射擊」，未使用的法術牌也會留在手上。"
 "campaign.arrival.title","The construction crews have arrived","建築隊抵達"
-"campaign.arrival.body","The first attackers are gone, but there are more shapes behind the clouds. The crews have brought three building cards and {gold} gold in supplies. Our funds now cover both required purchases and a refresh. Let me show you what each tower can do before we build.","這一批敵人已經清掉了，但雲層後面還有人影。建築隊帶來三張施工卡與 {gold} 金幣補給，目前的資金足夠完成兩次採購與一次刷新。動工前，我先帶您看看各座塔的實際火力。"
+"campaign.arrival.body","The crews are here with three building cards and {gold} gold. We can now afford both planned purchases and a shop refresh. Would you like to watch our six tower crews in action before we build? You can skip the tour now or leave partway through. Their demonstrations are always available in Progress → Towers.","建築隊已經抵達，帶來三張施工卡與 {gold} 金幣補給，足夠完成接下來的兩次採購與一次刷新。指揮官，要先看看六種防禦塔如何迎敵嗎？您可以現在略過，也可以看到一半再開始施工。日後打開「進度 → 防禦塔」，隨時都能重看各座塔的攻擊示範。"
 "campaign.demo.title","Tower demonstrations","塔種演練"
-"campaign.demo.body","Observe the actual range and attack, then rotate or replay the tower before continuing.","觀察實際射程與攻擊後，可以轉向或重看，再繼續下一座塔。"
-"campaign.tower.sentry","The Sentry fires arrows at one enemy at a time and can hit both ground and flying enemies. It is useful for steady fire along a road. The green area is its actual coverage; rotate it to inspect the shape. Place it where enemies spend time inside that area.","哨塔持續向單一敵人射箭，地面與空中的敵人都能攻擊，適合穩定削減沿路敵人的血量。綠色區域就是實際射程，請轉向看看覆蓋形狀。部署時，讓敵人有較長一段路走在綠色範圍內。"
-"campaign.tower.mortar","The Mortar lobs shells that damage groups of ground enemies. Its circular reach stays around the tower as it turns. Shells take time to land, so bends and places where guards hold enemies are good firing zones. Its basic shells do not hit flying enemies.","迫擊砲以拋射砲彈攻擊地面敵群，落點附近的敵人會一起受傷。射程圍繞塔身呈圓形，轉向後仍覆蓋周圍。砲彈需要飛行時間，適合守住轉角或護衛隊攔住敵人的地方；基礎砲彈無法攻擊飛行敵人。"
-"campaign.tower.ballista","The Ballista launches powerful bolts at individual ground or flying enemies. Its firing area extends in front of the tower, so facing matters. Turn it toward a long road to keep tougher enemies in sight. Watch a bolt reach its target before continuing.","弩砲向單一敵人發射強力弩箭，能處理地面與飛行目標。它的射程向前延伸，朝向會明顯改變能攻擊的位置。把正面對準長直路，可以持續追擊較耐打的敵人。請觀察弩箭飛到目標身上的過程。"
-"campaign.tower.broadside","The Broadside fires from the guns on both sides, hitting ground and flying enemies inside their firing lanes. The long green strips show each gun's reach. Place roads beside the ship and rotate it to line the guns up with passing enemies.","空舷艇砲從船身兩側開火，能攻擊砲口前方射界內的地面與飛行敵人。綠色長條標出各個砲口的實際覆蓋。讓道路貼著船身兩側通過，再轉向調整砲口，就能讓更多敵人留在火線上。"
+"campaign.demo.body","Watch moving enemies enter the firing area. Orbit the camera, inspect a unit, or replay the demonstration before continuing.","觀察敵人行經射程時的攻擊表現，可以旋轉鏡頭、點擊單位查看詳情，或重看示範，再繼續下一座塔。"
+"campaign.tower.sentry","Watch the Sentry fire at one soldier at a time. After the soldiers pass, flying beasts follow along the same road. The Sentry can shoot both. A long stretch of road inside its green range gives it time to fire more arrows.","先看哨塔逐一向士兵射箭。等士兵走過，飛翼獸會沿同一條路飛來，哨塔也能對空射擊。讓綠色射程多覆蓋幾格道路，就能在敵人通過前多射幾箭。"
+"campaign.tower.mortar","Watch three groups arrive in order: tightly packed soldiers, fast hounds, then flying beasts. The Mortar fires slowly and its shells take time to land, but one blast can hit several ground enemies. Fast enemies can escape the blast; flying enemies pass unharmed. Guards that hold ground enemies in place help it shine.","請依序觀察密集的士兵、快速的獵犬，以及飛行獸。迫擊砲射擊較慢，砲彈也需要時間落地，但一次爆炸能同時傷害多名地面敵人。獵犬容易跑出落點，飛行獸則會平安通過。搭配能把地面敵人攔住的護衛隊，更能發揮範圍傷害。"
+"campaign.tower.ballista","Compare the two Ballistas. One aims along the incoming road and can fire throughout the approach. The other faces across the road and has only a short window as enemies cross its sights. Follow the green strips to see how much of each road is covered.","兩座弩箭，一座縱向迎敵，一座橫向瞄準道路。看看綠色射程：迎敵的那座可以沿直路持續射擊，橫放的那座要等敵人穿過準星才有機會開火。部署前先比對道路與射程的方向。"
+"campaign.tower.broadside","The ship is broadside to both approaches. Watch enemies advance straight toward the guns on either side. They stay in the green firing lanes as they approach, giving the crew more time to land shots. The guns can also hit flying beasts.","船身橫在兩路敵軍之間，兩側砲口各自對準一段來路。敵人迎著砲口前進時，會沿著綠色射界走上好幾格，左右砲手都有時間連續開火。舷砲也能攻擊飛行目標。"
 "campaign.tower.crossfire","Crossfire pulses through every enemy inside its circular range, including flying enemies. Each hit is modest, but it works well against packed groups. Place it near bends or junctions so several enemies can remain inside the circle together.","交叉火力會同時打擊圓形射程內的所有敵人，也能處理飛行目標。單次傷害較低，敵人聚在一起時更能發揮作用。部署在轉角或匯流處，讓多名敵人一起留在圓圈內，持續承受攻擊。"
-"campaign.tower.barracks","The Barracks sends two soldiers to hold nearby roads. They engage ground enemies and buy time for other towers; fallen soldiers are replaced. The green area follows reachable roads around their post. Build on existing terrain and keep the post connected to the road you want to defend.","兵營派出兩名士兵守住附近道路，攔截地面敵人，替其他塔爭取攻擊時間；士兵倒下後會重新補員。綠色範圍沿著駐點附近可到達的道路延伸。兵營需要蓋在已有地塊上，並讓駐點連到您打算防守的道路。"
+"campaign.tower.barracks","The Barracks card brings no terrain tiles of its own. Build it on existing terrain and connect its guard post to the road. Two guards intercept ground enemies and are replaced if they fall. Watch the flying beasts pass overhead. Guards cannot intercept them, so cover the route with an anti-air tower as well.","兵營卡本身不附地塊，只能蓋在場上已有的地塊上。讓駐點接上道路，兩名護衛就能攔住地面敵人，倒下後也會補員。留意頭頂飛過的飛翼獸：護衛攔不住空中單位，這段路還需要能對空的塔。"
 "campaign.tower.stats","Price: {price} gold · Damage: {damage} per hit · Interval: {interval}s
 Barracks values apply to each soldier.","售價 {price} 金幣 · 每次傷害 {damage} · 攻擊間隔 {interval} 秒
 兵營數值為每名士兵的攻擊。"
@@ -920,36 +918,16 @@ Barracks values apply to each soldier.","售價 {price} 金幣 · 每次傷害 {
 "campaign.place_second.title","Cover the gathering point","守住敵人聚集的位置"
 "campaign.place_second.body","Your {second} is already in hand. Close the shop if needed, then place it where its green circle covers the road. Changing your mind or cancelling selection keeps the card; you do not need to buy another one.","「{second}」已經在手上了。請把它放在綠色範圍能覆蓋道路的位置；選牌後可以轉向，也可以取消再試。只要還沒成功放下，這張牌就會留在手上。"
 "campaign.build.title","Finish the first defensive line","讓防線形成規模"
-"campaign.build.body","The crews also brought a Mortar, a Ballista and a Barracks. Place these three towers where they can cover the road. The Barracks needs existing terrain and a connected post. You can undo this phase's work while planning. Five separate towers will let the city provide command support.","建築隊還帶來迫擊砲、弩砲與兵營，請把這三座塔部署到能支援道路的位置。兵營需要已有地塊與相連的駐點。規劃時仍能撤回本回合的施工；五座獨立防禦塔成形後，城市就能提供新的指揮支援。"
+"campaign.build.body","Place the Mortar, Ballista and Barracks to cover the road before wave two. The Barracks brings no ground tiles. Build it on existing terrain with its post connected to the road. You can undo placements while planning.","第二波就快到了，請用迫擊砲、弩箭和兵營補起防線。兵營卡沒有附帶地塊，只能放在已有地塊上，記得把護衛的駐點接到道路。想調整配置時，仍可以撤回本回合的施工。"
 "campaign.upgrade_brief.title","The city is ready to help","城內可以調派支援了"
-"campaign.upgrade_brief.body","Our defenses have reached five towers. The city recorded their types at that moment and prepared the available command upgrades. Click the city after this briefing and choose one. The upgrade is free, and each level offers one choice.","場上已經建立五座防禦塔。城市在達標的那一刻記錄了塔種組合，現在可以選擇符合條件的指揮能力。請在說明結束後點擊城市，挑選一個方案。升級免費，每個等級只能選一次。"
+"campaign.upgrade_brief.body","We held the second wave. Open the city and look at the row of tower symbols beside its level. Each tower you build fills another symbol. At 5, 10 and 15 towers you earn a free command upgrade. Your tower mix when you reach each milestone determines which abilities you can choose.","第二波守住了。打開基地後，等級旁有一排小塔，每蓋一座防禦塔，就會點亮一格。防線達到 5、10、15 座塔時，各能免費升級一次指揮能力。達標當下有哪些塔，會決定這次能選哪些方案。"
 "campaign.upgrade.title","Choose your command support","選擇一項指揮能力"
-"campaign.upgrade.body","Click the city and choose one of the upgrade coins beside it. Each coin describes the spell's effect and how often you receive it. Choose the support you want for the next battles; I will introduce the actual cards when they arrive.","點擊城市，從基地旁的升級硬幣選擇一項能力。每個選項都會說明法術效果與發牌頻率。請依照接下來想採用的防守方式挑選，我會在新卡牌抵達時，再介紹它的用法。"
-"campaign.upgrade_done.title","Support has been arranged","支援方案已經確定"
-"campaign.upgrade_done.body","Here is the support you selected:
-{effect}
-
-This upgrade begins issuing cards with the next wave. Cards already in hand keep their original values. The shop and deployment controls are now yours to use freely.","您選擇的支援效果如下：
-{effect}
-
-這次升級從下一波開始發牌，已經拿到的卡牌保留原本數值。接下來，商店與施工操作都交由您自由安排。"
-"campaign.new_spell_brief.title","Your new spell has arrived","新的指揮法術到了"
-"campaign.new_spell_brief.body","You now have {spell}.
-{effect}
-
-Your current support schedule is: {cadence}
-I have held the battle while you read. Continue to try the card, or keep it for a better moment.","您現在拿到了「{spell}」。
-{effect}
-
-目前的支援安排是：{cadence}
-我先暫停戰況，讓您看清楚效果。接著可以試著施放，也能保留到更合適的時機。"
-"campaign.new_spell_aim.title","Put the support to use","讓支援發揮作用"
-"campaign.new_spell_aim.body","Select {spell} and use its preview to choose a target. Its effect is: {effect}. You can cancel aiming without using the card. For a better moment, choose Use it later to resume the battle.","請選取「{spell}」，依照預覽選擇施放位置。這張牌的效果是：{effect}。取消瞄準會保留卡牌；如果想等待更好的時機，按「稍後再用」就會恢復戰鬥。"
+"campaign.upgrade.body","Click the city to see your tower progress and upgrade coins. Read the spell effect and how often it is issued, then choose one coin for this level.","點擊基地，看看已點滿的小塔進度。旁邊的硬幣各代表一種升級，移上去就能查看法術效果與發牌頻率。這一級可以選一枚。"
 "campaign.free.title","The defense is yours","接下來由您指揮"
 "campaign.free.body","Use this preparation phase to strengthen the roads that need help. Click the city for supplies, inspect towers to see their coverage, and open the next wave when ready. I will report when something new requires your attention.","趁準備期補強還缺少火力的道路。點擊城市可以採購補給，點選場上的塔可以查看射程；準備好後，再從入口開啟下一波。遇到新的戰況時，我會再向您報告。"
 "campaign.free.opening","The first wave is handled by your guards and the Shot card issued when combat begins. Click the entrance's exclamation mark to start. The crews will bring building cards and purchase funds after this wave; tower demonstrations will then be available here.","第一波由護衛隊與開波時拿到的「射擊」迎敵。點擊入口驚嘆號即可開始。守住這一波後，建築隊會帶來施工卡與採購金幣，您也能從這裡重看塔種介紹。"
 "campaign.relic_brief.title","Supplies from the city stores","城內送來一批珍藏"
-"campaign.relic_brief.body","We have held the first stretch of fighting. The city has opened its stores and sent these relics. Choose one to strengthen your defense for this run. Read its benefits and conditions before deciding; then we will deal with the approaching force on the other road.","我們已經守住前半段攻勢，城內也打開庫房，送來這些遺物。請先閱讀效果與條件，再選一件強化這一局的防線。領取後，還要處理另一個方向正在接近的敵軍。"
+"campaign.relic_brief.body","Every few waves, at the end of an act, the city opens its stores. We have earned our first relic. When the offers arrive, read their effects and choose one. It will support your defense for the rest of this run.","每隔幾波，守完一個幕次，城內就會打開庫房送來遺物。這是我們第一次收到支援。等等請看看各件遺物的效果，挑一件適合目前防線的，它會陪我們守到這一局結束。"
 "campaign.relic_wait.title","Choose a relic","挑選一件遺物"
 "campaign.relic_wait.body","Choose one of the offered relics. Its effect will remain active for this run.","請從畫面上的遺物中選擇一件，效果會在這一局持續生效。"
 "campaign.entry_brief.title","Another force is approaching","另一支敵軍正在接近"
@@ -964,3 +942,11 @@ I have held the battle while you read. Continue to try the card, or keep it for 
 "campaign.complete.body","Commander, the road is clear. The crews have secured the outer defenses, and the city is safe for now. Beyond the clouds, another frontier is waiting for us.","指揮官，道路已經清空了。建築隊正在加固城外的防線，居民也終於能安心下來。我們守住了這座城市，接下來，雲海另一端還有新的防務等著您。"
 "campaign.entry_done.title","Reinforce the new approach","新道路需要新的守備"
 "campaign.entry_done.body","The new entrance and its road are ready. Check which stretches fall outside our towers' coverage. Use the gold earned over the last waves to add defenses there before the next attack. Flyers also need towers that can reach them; a Mortar alone will leave them a clear route.","新的入口與道路已經接好了。請沿著新路看一遍，找出既有防禦塔還照顧不到的位置，利用前幾波賺到的金幣補上守備，再迎接下一次進攻。接下來也會出現飛行敵人，請記得安排能對空的塔。"
+
+"campaign.demo.watch","Watch attack demonstration","觀看攻擊示範"
+"campaign.demo.skip","Start building","直接開始施工"
+"campaign.demo.skip_rest","Skip the remaining towers","略過其餘塔種"
+"campaign.demo.controls","Watch enemies move through the firing area. Click a tower or enemy for details; drag to orbit and use the wheel to zoom. Small groups will keep arriving while you look around.","觀察敵人走進射程時的攻擊表現。點擊防禦塔或敵人能查看詳情，拖曳畫面可旋轉鏡頭，滾輪可以縮放。觀看期間會持續有小隊敵軍沿道路進場。"
+"campaign.demo.mortar_phase_0","1 / 3 · Packed soldiers: watch the blast hit the group.","1 / 3・密集士兵：觀察一次爆炸波及多名敵人。"
+"campaign.demo.mortar_phase_1","2 / 3 · Fast hounds: compare their speed with the shell's flight.","2 / 3・快速獵犬：比較跑動速度與砲彈落地時間。"
+"campaign.demo.mortar_phase_2","3 / 3 · Flying beasts: the Mortar cannot attack aerial targets.","3 / 3・飛行獸：迫擊砲無法攻擊空中目標。"

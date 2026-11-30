@@ -101,6 +101,8 @@ func verify() -> void:
 	await action(&"continue")
 	await action(&"continue")
 	check(director.stage == &"camera","Opening explains base, entrance and integrity before camera practice")
+	await until(func(): return not director._camera_motion.is_running())
+	check(not director.camera_actions.has(true),"Automatic camera focus does not complete manual camera practice")
 	var camera: Camera3D = session.get_node("Camera3D")
 	camera.focus += Vector3(1,0,0)
 	camera.size += 1
@@ -109,9 +111,9 @@ func verify() -> void:
 	await frames()
 	check(director.stage == &"start","Actual camera changes complete practice")
 	check(wave.start_wave(),"First real wave can start")
-	if not check(await until(func(): return director.stage == &"shot_brief"),"First cohort triggers held aiming lesson"): finish(); return
+	if not check(await until(func(): return director.stage == &"shot_aim"),"First cohort triggers held aiming lesson"): finish(); return
 	check(cards.towers.combat.barracks.units.size() == 2,"Opening has two real temporary guards")
-	await action(&"continue")
+	check(director.overlay.actions.get_child_count() == 0 and not director.overlay.blocker.visible,"First shot accepts hand input without Continue")
 	var spell_card: BuildCard = cards.cards[0]
 	cards.select_card(0,false)
 	check(cards.selected == 0,"First shot can be selected")
@@ -142,10 +144,10 @@ func verify() -> void:
 		if not check(director.demonstration.observed,"Real attack hits target for "+shop.catalog[i].name_key): finish(); return
 		var old_demo: WeakRef = weakref(director.demonstration)
 		if i == 2:
-			await action(&"rotate")
-			check(await until(func(): return director.demonstration.observed,1800),"Rotated directional tower hits targets in its new real range")
+			check(director.overlay.actions.get_node_or_null("rotate") == null,"Demo uses normal camera orbit instead of a tower-rotation button")
+			var arena_id: int = director.demonstration.arena.get_instance_id()
 			await action(&"replay")
-			check(await until(func(): return director.demonstration.observed,1800),"Current demonstration can replay")
+			check(director.demonstration.arena.get_instance_id() == arena_id,"Replay reuses the arena and its render resources")
 		await action(&"continue")
 		check(old_demo.get_ref() == null,"Previous demonstration is freed before continuing")
 	check(shop.coins == baseline.gold and cards.cards == baseline.cards and session.current_wave == baseline.wave and session.total_kills == baseline.kills and LevelProgress.snapshot() == baseline.progress,"Demos leave economy, cards, progression and real kills unchanged")
@@ -185,15 +187,10 @@ func verify() -> void:
 		if card.tower != null:
 			if not check(await place_valid(card) != null,"Supply card supports five-tower threshold"): finish(); return
 	await frames()
-	check(director.stage == &"upgrade_brief" and cards.milestone_counts.has(1),"Five real towers trigger first milestone lesson")
-	await action(&"continue")
+	check(director.stage == &"free" and cards.milestone_counts.has(1),"Five towers unlock wave two and record their types")
 	await open_shop()
-	check(shop.upgrade_base("wizard"),"Five kinds offer the real wizard upgrade")
-	await frames()
-	check(director.stage == &"upgrade_done" and cards.base_level == 2,"Base success event completes the actual choice")
-	await action(&"continue")
-	check(director.stage == &"free" and director.can_start_wave(),"Purchases and wave start unlock after core lessons")
-	# Save state for the rest of the campaign, then verify normal replay behaviour.
+	check(not shop.upgrade_base("wizard"),"Guided upgrade is held until wave two ends")
+	shop.close_shop()
 	await complete_campaign()
 	finish()
 
@@ -203,11 +200,11 @@ func complete_campaign() -> void:
 		check(wave.start_wave(),"Start formal wave %d" % (number+1))
 		if number == 1:
 			check(not cards.build_history.available() and cards.build_history.entries.is_empty(),"Opening combat clears previous build history")
-			if check(await until(func(): return director.stage == &"new_spell_brief",600),"Selected upgrade introduces an actually owned spell"):
-				check(director._introduced_spell.kind == &"lightning","Wizard introduces lightning rather than an assumed upgrade")
-				await action(&"continue")
-				cards.select_card(cards.cards.find(cards.cards.filter(func(c): return c.spell == director._introduced_spell)[0]),false)
-				check(cards.place_selected(Vector3i(30,0,30)) != null,"Later spell uses normal off-road targeting")
+		if number == 2:
+			await until(func(): return wave.alive > 0)
+			var lightning: Array = cards.cards.filter(func(card): return card.spell != null and card.spell.kind == &"lightning")
+			check(lightning.size() == 1 and director.stage == &"free" and director._held_modes.is_empty(),"New ability is dealt with combat running")
+			check(cards.cards.any(func(card): return card.spell != null and card.spell.kind == &"shot" and card.quantity >= 2),"Unused Shot carries over and stacks with the next wave's card")
 		# Progression verification uses bounded real spawn/death events, not _end_run.
 		for frame in 2400:
 			if not wave.active: break
@@ -215,10 +212,18 @@ func complete_campaign() -> void:
 			await frames(1)
 		await until(func(): return not session._settling_wave)
 		await frames()
+		if number == 1:
+			check(director.stage == &"upgrade_brief","Commander upgrade is introduced after wave two settles")
+			await action(&"continue")
+			await open_shop()
+			var arc: Control = shop.view.get_node("BaseUpgrades")
+			check(arc.visible and arc.towers_filled == 5 and arc.tower_goal == 5,"Base displays the filled five-tower progress")
+			check(shop.upgrade_base("wizard") and cards.base_level == 2 and director.stage == &"free","Upgrade returns control immediately")
 		if number == 2:
 			check(session.choosing_relic and director.stage == &"relic_brief","First ACT introduces relic before new entrance")
-			check(not session.relic_choice.choose(session.relic_choice.offers[0]),"Relic API is locked until introduction ends")
+			check(not session.relic_choice.choosing and not session.relic_choice.modal.visible and session.relic_choice.offers.is_empty(),"Relic choices wait until the briefing is dismissed")
 			await action(&"continue")
+			check(not director.overlay.visible and session.relic_choice.modal.visible,"Only the choice window is visible after the briefing")
 			check(session.relic_choice.choose(session.relic_choice.offers[0]),"Player can select actual offered relic")
 			await until(func(): return director.stage == &"entry_brief",1200)
 			check(session.choosing_start and not session.expansion.choices.is_empty(),"First level provides real new-entrance candidates")

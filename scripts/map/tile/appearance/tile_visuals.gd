@@ -96,6 +96,7 @@ func _restore_rider(cell: Vector3i) -> void:
 
 func sync() -> void:
 	_queued = false
+	if not is_inside_tree() or is_queued_for_deletion() or not is_instance_valid(map) or not map.is_inside_tree(): return
 	if _controller != null and _controller.computing:
 		return # graph_changed schedules the completed snapshot.
 	global_transform = map.global_transform

@@ -351,11 +351,19 @@ func _finish_wave_transition() -> void:
 		get_node("CardPlacement").set_entry_selection(true)
 		_update_start_callout()
 		_wave._update_button()
-		if relic_choice.begin(): return
-		# Custom catalogs may be exhausted. No duplicate reward or deadlocked run.
-		choosing_relic = false
+		if tutorial != null and tutorial.introduce_relic(): return
+		present_relic_reward()
+		return
 	timeline.set_reward_active(false)
 	_continue_after_reward()
+
+## Resume the pending ACT reward after the tutorial briefing, or immediately in regular play.
+func present_relic_reward() -> void:
+	if not choosing_relic or finished: return
+	if not relic_choice.begin():
+		choosing_relic = false
+		timeline.set_reward_active(false)
+		_continue_after_reward()
 
 func _on_relic_selected(_relic: RelicDefinition) -> void:
 	if not choosing_relic or is_queued_for_deletion(): return

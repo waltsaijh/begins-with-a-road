@@ -5,6 +5,10 @@ var revision := 0
 var blocker: Control
 var actions: HFlowContainer
 var _motion: Tween
+var _layout_motion: Tween
+var _context: StringName
+var _avoid := Rect2()
+var _destination := Vector2(-1,-1)
 @onready var panel: PanelContainer = $Panel
 @onready var rows: VBoxContainer = $Panel/Margin/Rows
 
@@ -48,14 +52,63 @@ func present(heading: String, body: String, buttons: Array, modal: bool) -> void
 	_fit()
 
 func set_action_enabled(id: StringName, enabled: bool) -> void:
-	# The final/first button is always the step's Continue action.
-	if id == &"continue" and actions.get_child_count() > 0:
-		actions.get_child(0).disabled = not enabled
+	var button := actions.get_node_or_null(NodePath(str(id))) as Button
+	if button != null: button.disabled = not enabled
+
+func set_context(value: StringName) -> void:
+	_context = value
+	_avoid = Rect2()
+
+func avoid_target(quad: PackedVector2Array) -> void:
+	var bounds := Rect2()
+	if not quad.is_empty():
+		bounds = Rect2(quad[0],Vector2.ZERO)
+		for point in quad: bounds = bounds.expand(point)
+	if bounds == _avoid: return
+	_avoid = bounds
+	_fit()
 
 func _fit() -> void:
 	if not is_node_ready(): return
 	var viewport_size := get_viewport().get_visible_rect().size
-	panel.scale = Vector2.ONE*minf(0.9,maxf(0.65,viewport_size.y/680.0))
-	panel.position = Vector2(24,96)
-	panel.size = Vector2(minf(420,(viewport_size.x-48)/panel.scale.x),0)
-	panel.custom_minimum_size.x = panel.size.x
+	var story := _context in [&"mode",&"alarm",&"road",&"integrity",&"arrival"]
+	var factor := minf(0.95,maxf(0.8,viewport_size.y/800.0))
+	var width := 460.0 if story else (345.0 if _context == &"demo" else 390.0)
+	var target_width := minf(width,(viewport_size.x-48)/factor)
+	# Lower the old minimum before resizing, otherwise a story panel can never shrink.
+	panel.custom_minimum_size.x = target_width
+	panel.size = Vector2(target_width,0)
+	# Container height settles after wrapping; refit on minimum-size changes too.
+	if not panel.minimum_size_changed.is_connected(_fit): panel.minimum_size_changed.connect(_fit)
+	var height := panel.get_combined_minimum_size().y
+	panel.size.y = height
+	factor = minf(factor,(viewport_size.y-112)/maxf(1,height))
+	panel.scale = Vector2.ONE*factor
+	var extent := Vector2(panel.size.x,height)*factor
+	var top := 96.0
+	var lower := maxf(top,viewport_size.y-extent.y-32)
+	var right := viewport_size.x-extent.x-24
+	var preferred := Vector2(24,lower) if story else Vector2(24,top)
+	if _context in [&"arrival",&"road",&"shot_aim",&"place_first",&"replace",&"place_second"]: preferred = Vector2(right,top)
+	var choices := [preferred,Vector2(24,top),Vector2(right,top),Vector2(24,lower),Vector2(right,lower)]
+	var destination: Vector2 = preferred
+	var best := INF
+	for at: Vector2 in choices:
+		var overlap := Rect2(at,extent).intersection(_avoid).get_area()
+		var score := overlap*1000+at.distance_squared_to(preferred)
+		if score < best:
+			best = score
+			destination = at
+	var must_snap := _context == &"arrival" or Rect2(panel.position,extent).intersects(_avoid) or not Rect2(Vector2.ZERO,viewport_size).encloses(Rect2(panel.position,extent))
+	if destination.is_equal_approx(_destination):
+		if must_snap:
+			if _layout_motion != null: _layout_motion.kill()
+			panel.position = destination
+		return
+	_destination = destination
+	if _layout_motion != null: _layout_motion.kill()
+	# A newly highlighted target must be clickable immediately, even mid-transition.
+	if must_snap: panel.position = destination
+	else:
+		_layout_motion = create_tween().set_ignore_time_scale(true)
+		_layout_motion.tween_property(panel,"position",destination,0.24).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)

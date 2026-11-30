@@ -13,6 +13,7 @@ func _ready() -> void:
 ## Shaders compile on first draw: a sub-pixel pooled burst pays that under the
 ## loading veil, because the first kill otherwise stalls WebGL for seconds.
 func _warm_shaders() -> void:
+	if not is_inside_tree() or is_queued_for_deletion(): return
 	var camera := get_viewport().get_camera_3d()
 	if effect_scene == null or camera == null: return
 	var burst := _create_burst()

@@ -9,11 +9,21 @@ uniform float line_width = 0.055;
 uniform float phase_offset = 0.0;
 uniform sampler2D phase_data : filter_nearest, repeat_disable;
 uniform sampler2D flow_data : filter_nearest, repeat_disable;
+uniform bool data_ready = false;
 
 void fragment() {
+	if (!data_ready) { discard; }
 	vec2 point = UV - vec2(0.5);
+	ivec2 flow_size = textureSize(flow_data, 0);
+	ivec2 phase_size = textureSize(phase_data, 0);
 	int row = int(UV2.x + 0.5);
-	int count = int(texelFetch(flow_data, ivec2(0, row), 0).r + 0.5);
+	// The loading resident has no route data. Never fetch an absent row or let
+	// undefined texels control GPU work; each piece occupies exactly 3 texels.
+	if (flow_size.x < 4 || row < 0 || row >= flow_size.y) { discard; }
+	float stored_count = texelFetch(flow_data, ivec2(0, row), 0).r;
+	if (isnan(stored_count) || isinf(stored_count)) { discard; }
+	int capacity = (flow_size.x - 1) / 3;
+	int count = int(clamp(stored_count, 0.0, float(capacity)));
 	float best_alpha = 0.0;
 	// Derivatives must be outside the variable-count primitive loop.
 	float aa = max(length(fwidth(point))*0.55, 0.0001);
@@ -69,7 +79,9 @@ void fragment() {
 		if (dwell) { local_progress = fract(info.y)*4.0-0.5; }
 		float along = mod(TIME*flow_speed+phase_offset-floor(info.y)-local_progress,stroke_period);
 		// Nearest complete-trip arrival, in constant work even after many merges.
-		vec4 packed_gap = round(texelFetch(phase_data, ivec2(int(floor(along)),int(floor(info.z))), 0)*255.0);
+		ivec2 phase_at = ivec2(int(floor(along)),int(floor(info.z)));
+		if (phase_at.x < 0 || phase_at.x >= phase_size.x || phase_at.y < 0 || phase_at.y >= phase_size.y) { continue; }
+		vec4 packed_gap = round(texelFetch(phase_data, phase_at, 0)*255.0);
 		vec2 gap = vec2(dot(packed_gap.rg,vec2(1.0,256.0)),dot(packed_gap.ba,vec2(1.0,256.0)));
 		float distance_to_light = min(gap.x+fract(along),gap.y-fract(along));
 		if (dwell) {

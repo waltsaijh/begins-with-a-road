@@ -60,10 +60,10 @@ func update(host: Node, delta: float) -> void:
 		if remaining <= 0:
 			if not throws_bomb:
 				# The shot: a flash at the muzzle and sparks on each disabled tower.
-				HitSparks.hit(_origin(), _origin()-_forward(), "zap" if lightning else "bullet")
+				HitSparks.hit(_origin(), _origin()-_forward(), "zap" if lightning else "bullet", enemy)
 				for tower in _towers(host):
 					var at := tower.global_position+Vector3.UP*0.8
-					HitSparks.hit(at, _origin(), "zap" if lightning else "shell")
+					HitSparks.hit(at, _origin(), "zap" if lightning else "shell", enemy)
 					if lightning:
 						var bolt: Node = LightningBolt.new()
 						bolt.from = _origin()

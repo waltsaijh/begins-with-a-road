@@ -2,6 +2,8 @@ extends Control
 ## Presentation-only spotlight: never steals input or moves the highlighted UI.
 @export var veil_alpha := 0.42
 @export var frame_color := Color(0.7,0.61,0.38,1)
+var draw_veil := true
+var dialogue_panel: Control
 var target: Node
 var _rect := Rect2()
 var _age := 0.0
@@ -102,9 +104,11 @@ func polygon_area(points: PackedVector2Array) -> float:
 	for i in points.size(): area += points[i].cross(points[(i+1)%points.size()])
 	return absf(area)*0.5
 
-func mask_regions(hole: PackedVector2Array) -> Array[PackedVector2Array]:
+func mask_regions(hole: PackedVector2Array, boundary := PackedVector2Array()) -> Array[PackedVector2Array]:
 	var regions: Array[PackedVector2Array] = []
-	var remaining := PackedVector2Array([Vector2.ZERO,Vector2(size.x,0),size,Vector2(0,size.y)])
+	var remaining := boundary
+	if remaining.is_empty():
+		remaining = PackedVector2Array([Vector2.ZERO,Vector2(size.x,0),size,Vector2(0,size.y)])
 	for i in 4:
 		var a := hole[i]
 		var b := hole[(i+1)%4]
@@ -113,14 +117,27 @@ func mask_regions(hole: PackedVector2Array) -> Array[PackedVector2Array]:
 		remaining = _clip(remaining,a,b,true)
 	return regions
 
+## Subtract the dialogue as a second hole so its translucent paper keeps its colour.
+func veil_regions(hole: PackedVector2Array) -> Array[PackedVector2Array]:
+	var result: Array[PackedVector2Array] = []
+	if not draw_veil: return result
+	var regions := mask_regions(hole)
+	if not is_instance_valid(dialogue_panel) or not dialogue_panel.is_visible_in_tree(): return regions
+	var transform := get_global_transform_with_canvas().affine_inverse()*dialogue_panel.get_global_transform_with_canvas()
+	var extent := dialogue_panel.size
+	var panel_quad := PackedVector2Array()
+	for corner in [Vector2.ZERO,Vector2(extent.x,0),extent,Vector2(0,extent.y)]:
+		panel_quad.append(transform*corner)
+	for region in regions: result.append_array(mask_regions(panel_quad,region))
+	return result
+
 func _draw() -> void:
-	# Drawing happens after layout/tweens; sample the final transform for this frame.
 	_refresh_geometry()
 	var opacity := maxf(_alpha,_outgoing_alpha)
 	if opacity <= 0.0: return
 	var hole := _quad if _alpha > 0.0 else _outgoing_quad
 	if hole.size() != 4: return
 	var shade := Color(0.035,0.06,0.075,veil_alpha*opacity)
-	for region in mask_regions(hole): draw_colored_polygon(region,shade)
+	for region in veil_regions(hole): draw_colored_polygon(region,shade)
 	_draw_frame(_outgoing_quad,_outgoing_alpha)
 	_draw_frame(_quad,_alpha)

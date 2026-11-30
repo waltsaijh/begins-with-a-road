@@ -49,11 +49,15 @@ func verify() -> void:
 	await until(func(): return session.current_wave == 1)
 	check(director.supplies_granted and shop.coins == director.definition.required_budget(shop.reroll_price),"Skipped mode receives the same required budget")
 	check(cards.cards.filter(func(c): return c.tower != null).size() == 3,"Skipped mode receives all construction supply cards")
-	await action(&"review")
-	check(director.stage == &"demo" and is_instance_valid(director.demonstration),"Skipped mode can reopen tower demonstrations")
+	check(director.overlay.actions.get_node_or_null("review") == null,"No persistent review action before wave two")
+	director._set_stage(&"arrival")
+	await action(&"skip_demo")
+	check(director.stage == &"buy_first" and not is_instance_valid(director.demonstration),"The initial demo offer can be skipped")
+	director._set_stage(&"arrival")
+	await action(&"continue")
 	var old_demo: WeakRef = weakref(director.demonstration)
-	await action(&"return")
-	check(old_demo.get_ref() == null and director.stage == &"free" and director._held_modes.is_empty(),"Leaving review cleans arena and restores gameplay")
+	await action(&"skip_demo")
+	check(old_demo.get_ref() == null and director.stage == &"buy_first" and director._held_modes.is_empty(),"Skipping remaining demonstrations cleans arena and restores gameplay")
 	# A transaction fixture begins after supplies; no demo shortcuts reach product UI.
 	director.guided = true
 	director._set_stage(&"arrival")
@@ -94,18 +98,23 @@ func verify() -> void:
 		await frames()
 		check(director.stage == &"replace" and cards.build_history.entries.size() == history_size-1,"Ctrl+Z performs the same successful undo lesson as the toolbar")
 	# UI geometry checks, using actual fonts/layout but no GPU rendering.
-	director._upgrade_id = "heavy"
-	director._introduced_spell = load("res://assets/data/spells/cannon.tres")
 	for locale in ["zh_TW","en"]:
 		TranslationServer.set_locale(locale)
 		for size in [Vector2i(1280,800),Vector2i(960,540),Vector2i(800,600)]:
 			viewport.size = size
-			for step in [&"mode",&"alarm",&"shot_brief",&"arrival",&"build",&"upgrade_done",&"new_spell_brief",&"entry_brief"]:
+			for step in [&"mode",&"alarm",&"shot_aim",&"arrival",&"build",&"upgrade_brief",&"relic_brief",&"entry_brief"]:
 				director.stage = step
 				director._update_text()
 				await frames(3)
 				var rect: Rect2 = director.overlay.panel.get_global_rect()
 				check(Rect2(Vector2.ZERO,Vector2(size)).encloses(rect),"Dialogue fits %s %s %s" % [locale,size,step])
+				if step == &"arrival":
+					cards.hand.finish_animation()
+					for view: Button in cards.hand.views:
+						var bounds := Rect2(view.get_global_transform_with_canvas()*Vector2.ZERO,Vector2.ZERO)
+						for corner in [Vector2(view.size.x,0),view.size,Vector2(0,view.size.y)]:
+							bounds = bounds.expand(view.get_global_transform_with_canvas()*corner)
+						check(not rect.intersects(bounds),"Crew dialogue clears the dealt cards at %s %s" % [locale,size])
 			for tower_index in shop.catalog.size():
 				director.stage = &"demo"
 				director.demo_index = tower_index
@@ -122,23 +131,24 @@ func verify() -> void:
 	for id: String in snapshots:
 		await new_run()
 		director.guided = true
+		session.current_wave = 2
 		cards.milestone_counts[1] = snapshots[id]
 		shop.prepare_opening_shop()
 		director._set_stage(&"upgrade")
 		await open_shop()
 		check(shop.upgrade_base(id),"Actual upgrade accepts eligible "+id+" snapshot")
-		await action(&"continue")
-		session.current_wave = 1
+		check(director.stage == &"free","Upgrade closes the guided choice immediately")
 		session.refresh_event_wave()
 		check(wave.start_wave(),"Post-upgrade wave starts for "+id)
-		if not check(await until(func(): return director.stage == &"new_spell_brief",600),"Introduces actual new spell for "+id): continue
-		check(director._introduced_spell.kind == kinds[id],"Lesson matches selected "+id+" spell")
-		if id == "marksman": check(director._introduced_spell.damage == 90,"Marksman introduces the modified Shot value")
-		await action(&"continue")
-		var owned: BuildCard = cards.cards.filter(func(card): return card.spell == director._introduced_spell)[0]
+		await until(func(): return wave.alive > 0)
+		var dealt: Array = cards.cards.filter(func(card): return card.spell != null and card.spell.kind == kinds[id])
+		if not check(not dealt.is_empty(),"Selected ability is dealt: "+id): continue
+		var owned: BuildCard = dealt[0]
+		check(director.stage == &"free" and not director.overlay.visible,"New spell has no tutorial dialogue or input lock")
+		if id == "marksman": check(owned.spell.damage == 90,"Marksman deals the upgraded Shot")
 		cards.select_card(cards.cards.find(owned),false)
 		var at := Vector3i(6,0,2) if id == "station" else Vector3i(30,0,30)
-		check(cards.place_selected(at) != null and director.stage == &"free","Each selected spell can finish its own action lesson: "+id)
+		check(cards.place_selected(at) != null and director.stage == &"free","Player can freely cast the selected spell: "+id)
 		check(director._held_modes.is_empty(),"Every upgrade branch releases combat")
 		if id == "station": check(cards.towers.combat.barracks.units.size() == 2,"Reinforcement lesson really summons soldiers")
 	# Leaving a review while its navigation or attack is pending also owns cleanup.
@@ -146,7 +156,7 @@ func verify() -> void:
 	director.guided = false
 	director._set_stage(&"free")
 	session.current_wave = 1
-	await action(&"review")
+	director._set_stage(&"demo")
 	old_demo = weakref(director.demonstration)
 	session.queue_free()
 	await frames(5)

@@ -36,7 +36,7 @@ func apply(target: Node3D) -> void:
 	if not spark_kind.is_empty():
 		var height: float = target.troop.head_height*0.5 if target.troop != null and target.troop.head_height > 0.0 else 0.3
 		var at: Vector3 = target.global_position+Vector3.UP*height
-		HitSparks.hit(at, source.global_position if is_instance_valid(source) else at+Vector3.BACK, spark_kind)
+		HitSparks.hit(at, source.global_position if is_instance_valid(source) else at+Vector3.BACK, spark_kind, target)
 	target.take_damage(actual,source_id)
 	if not target.can_be_targeted():
 		return
