@@ -39,6 +39,7 @@ class FrameCanvas extends Control:
 
 func _ready() -> void:
 	process_priority = 110
+	add_to_group(&"enemy_status_overlay")
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	appearance.hide()
 	batch = Batch.new()
@@ -162,14 +163,41 @@ func _process(delta: float) -> void:
 	if not get_tree().paused:
 		_icon_phase = fmod(_icon_phase + delta * TAU / 1.6, TAU)
 	batch.begin()
-	if renderer == null or not renderer.is_visible_in_tree():
-		batch.submit()
-		return
 	var camera := get_viewport().get_camera_3d()
-	if camera == null:
-		batch.submit()
-		return
-	var viewport := get_viewport_rect().grow(64)
+	var drew_friendly := false
+	if camera != null:
+		var viewport := get_viewport_rect().grow(64)
+		if renderer != null and renderer.is_visible_in_tree(): _draw_enemies(camera, viewport)
+		drew_friendly = _draw_friendlies(camera, viewport)
+	_atlas.upload()
+	batch.submit()
+	# The enemy renderer starts this overlay; it idles once nothing is left to draw.
+	if drew_friendly: set_process(true)
+	elif renderer == null or renderer.units.is_empty(): set_process(false)
+
+## Barracks soldiers (group "friendly_status") share the enemies' health bar:
+## same frame, fill colour, opacity and "hidden at full health" rule.
+func _draw_friendlies(camera: Camera3D, viewport: Rect2) -> bool:
+	var drew := false
+	for unit: Node3D in get_tree().get_nodes_in_group(&"friendly_status"):
+		if unit.dead or not unit.is_visible_in_tree(): continue
+		var ratio: float = unit.health_ratio()
+		if hide_full_health and ratio >= 1.0: continue
+		var head: Vector3 = unit.bar_anchor()
+		if camera.is_position_behind(head): continue
+		var center := camera.unproject_position(head)
+		if not viewport.has_point(center): continue
+		var origin := (center-_bar_size*Vector2(0.5, 1)).round()
+		_frame(0, origin)
+		batch.append(Rect2(origin, Vector2(_bar_size.x*ratio, _bar_size.y)), _atlas.white, _health_color)
+		drew = true
+	return drew
+
+## Called by soldiers when they take damage, so bars show between enemy updates.
+func wake() -> void:
+	if _atlas_ready and not is_processing(): set_process(true)
+
+func _draw_enemies(camera: Camera3D, viewport: Rect2) -> void:
 	for i in renderer.units.size():
 		var enemy: Node3D = renderer.units[i]
 		if not enemy.can_be_targeted(): continue
@@ -198,8 +226,6 @@ func _process(delta: float) -> void:
 			var region: Rect2 = _atlas.icon(enemy.effect_icons[id])
 			batch.append(Rect2(icon_origin, _icon_size), region)
 			icon_origin.x += _icon_size.x+icon_gap
-	_atlas.upload()
-	batch.submit()
 
 const HEAL_COLOR := Color("5fd08a")
 const PLUS_SIZE := 13.0

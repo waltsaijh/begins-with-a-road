@@ -83,7 +83,7 @@ func run() -> void:
 	for i in units.size():
 		units[i].take_damage(units[i].settings.health*(0.7 if i == 0 else 0.25))
 		units[i].rotation.y = 1.2*i
-	check(units.size() == 2 and is_equal_approx(units[0].health_fill.mesh.size.x,0.35*0.3),"友軍血條依比例縮短")
+	check(units.size() == 2 and is_equal_approx(units[0].health_ratio(),0.3) and units[0].is_in_group(&"friendly_status"),"友軍血條依比例縮短，並由敵人狀態層繪製")
 	var camera := Camera3D.new()
 	add_child(camera)
 	var focus := world(Vector2i(4,4))

@@ -650,7 +650,7 @@ Web 匯出引用 `assets/web/shell.html`，白底只顯示內嵌 Godot／團隊 
 - 原本的加法混色光暈（塔燈、道路火把、端點、敵人火把、升級閃光）改為一般 alpha 混色、同樣的 alpha 值。暗背景下亮度接近，但不再疊加變亮，看起來像半透明的色盤。
 - 原本 no_depth_test 的特效（命中碎片、爆破手爆炸火球／衝擊環／火花、法術瞄準圈）改為一般深度測試，保留 render_priority 排序。被大型模型擋住的部分不再穿透顯示。
 - transparent 組合帶 vertex_color_use_as_albedo，疊在塔模型上的 overlay（升級閃光、放置失敗紅色）會乘上模型頂點色；albedo 超過 1 會被夾住，無法像加法那樣提亮，所以升級閃光改為暖白 (1, 0.9, 0.6)，紅色在暗部會較深。
-- 兵營士兵血條原本用 billboard 旗標，改由 `scripts/combat/rendering/face_camera.gd` 每幀把網格轉向相機（暫停時也執行，因為暫停可轉鏡頭）。
+- 兵營士兵血條原本用 billboard 旗標，後改為 `face_camera.gd` 每幀轉向相機；2026-12-01 起改由敵人狀態層（`enemy_status_overlay.gd`）以同一個 2D 批次繪製，與敵人血條同框線、同顏色、同透明度，滿血時同樣隱藏。士兵加入 `friendly_status` 群組並提供 `health_ratio()`／`bar_anchor()`，受傷時呼叫狀態層的 `wake()`；狀態層在沒有敵人但仍有受傷士兵時持續更新，兩者都沒有才停止。`face_camera.gd` 已刪除。
 - 原本沒有任何旗標的一般材質（特殊地塊寶石／碎石、敵人火把木柄、Boss 落地碎石、道路火把燈柱）改用 opaque。F1 頂點標記與入口除錯覆蓋層改用 transparent。
 - 沒有被引用的 `assets/materials/road.tres`、`stone_side.tres`、`stone_top.tres` 已刪除。
 
