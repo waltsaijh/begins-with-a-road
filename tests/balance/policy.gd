@@ -35,6 +35,7 @@ func refresh() -> void:
 func best(card: BuildCard) -> Dictionary:
 	var tm: Node = session.get_node("TowerMap")
 	if card.traffic != null: return best_traffic(card)
+	if card.tower == null: return {} # Commander spells are cast in combat, not placed.
 	var upgrading: bool = kind == "core" or tm.towers.size() >= 7
 	var upgrade := {}
 	for tower: DefenseTower in tm.towers.values():

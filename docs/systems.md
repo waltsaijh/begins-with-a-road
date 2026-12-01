@@ -650,7 +650,7 @@ Web 匯出引用 `assets/web/shell.html`，白底只顯示內嵌 Godot／團隊 
 - 原本的加法混色光暈（塔燈、道路火把、端點、敵人火把、升級閃光）改為一般 alpha 混色、同樣的 alpha 值。暗背景下亮度接近，但不再疊加變亮，看起來像半透明的色盤。
 - 命中碎片與爆破手的火球、衝擊環和火花使用一般深度測試，依 render_priority 排序。法術瞄準圈、中心點和目標標記共用專用的透明材質，透過 `no_depth_test` 讓玩家在城堡後方及道路外也能看清落點。開場使用同一個材質建立函式預熱。
 - transparent 組合帶 vertex_color_use_as_albedo，疊在塔模型上的 overlay（升級閃光、放置失敗紅色）會乘上模型頂點色；albedo 超過 1 會被夾住，無法像加法那樣提亮，所以升級閃光改為暖白 (1, 0.9, 0.6)，紅色在暗部會較深。
-- 兵營士兵血條原本用 billboard 旗標，改由 `scripts/combat/rendering/face_camera.gd` 每幀把網格轉向相機（暫停時也執行，因為暫停可轉鏡頭）。
+- 兵營士兵血條原本用 billboard 旗標，後改為 `face_camera.gd` 每幀轉向相機；2026-12-01 起改由敵人狀態層（`enemy_status_overlay.gd`）以同一個 2D 批次繪製，與敵人血條同框線、同顏色、同透明度，滿血時同樣隱藏。士兵加入 `friendly_status` 群組並提供 `health_ratio()`／`bar_anchor()`，受傷時呼叫狀態層的 `wake()`；狀態層在沒有敵人但仍有受傷士兵時持續更新，兩者都沒有才停止。`face_camera.gd` 已刪除。
 - 原本沒有任何旗標的一般材質（特殊地塊寶石／碎石、敵人火把木柄、Boss 落地碎石、道路火把燈柱）改用 opaque。F1 頂點標記與入口除錯覆蓋層改用 transparent。
 - 沒有被引用的 `assets/materials/road.tres`、`stone_side.tres`、`stone_top.tres` 已刪除。
 
@@ -683,7 +683,7 @@ LevelDefinition 的 Presentation 群組有 `time_of_day`，可引用 `assets/dat
 
 背景色在 noon 為原 (0.9, 0.925, 0.94)，其餘接近各自的雲色。dusk 依使用者要求以橙紅為主，不帶紫色；morning 依使用者要求為杏色帶一點藍：雲頂杏色、雲隙淡藍。dawn 的雲色、背景與環境光須等於 project 預設與 `level_environment.tres`（回歸檢查）。頂列 HUD 是透明的，不加任何底色或漸層。夜晚雲色太暗時，預設的 `hud_light_text`（目前只有 night 為 true）讓 LevelSession 在建立 HUD 後呼叫 `HudTextPalette.apply_light()`（`scripts/levels/presentation/hud_text_palette.gd`），只對既有控制項加顏色覆寫：時間軸以 `WaveTimeline.set_palette()` 改 ACT 名稱／波次標籤／軌道為淡色，目前波次為淡色實心點、其他波次改深色填心成為空心環；金幣數字、防線數字、倍速／暫停圖示、Boss 標籤、遺物疊加數量（RelicChoice.count_color）與新敵人通知文字都改成淡色。`integrity.svg` 本身以 #527b7d 描邊，Button 的圖示顏色是相乘，所以防線圖示使用大於 1 的倍率換算回同一淡色。暫停選單、手牌、商店、對話框與結算都有自己的底板，維持原配色。
 
-色塊式明暗以 NdotL>0.6 為全亮，平地 NdotL＝sin(仰角)，所以仰角低於約 37° 時地面只到中階、整體偏暗；dusk 原為 -18° 偏暗，依使用者要求提高到 -40°；morning 也同樣由 -25° 提高到 -40°。正式關卡指定為：tutorial 清晨、frontier 早上、highroad 中午（第三關）、bridge 黃昏（第四關，前置加上 highroad）、lantern_pass 夜晚。主選單封面循環一整天：dawn → morning → noon（有太陽）→ dusk → night，再回到 dawn。bridge 的地形目前有「Endpoints/Start2 必須放在道路地塊上」設定錯誤、無法載入，時段要等地形修好才會生效。回歸：`godot --path . --script res://tests/levels/time_of_day.gd`（實際渲染；`--headless` 只驗資料），驗證四份預設的光源／環境／雲色、陰影設定與共用 Environment 不變、預熱 key 不變、離場還原雲色、新舊關卡交疊時不誤還原、中午等於原設定與未設定時的畫面，頂列沒有底色、只有 hud_light_text 的時段改用淡色文字與圖示、其他時段維持原深色字，以及四時段兩兩畫面不同；截圖在 `.godot/test-results/levels/time_of_day/`。
+色塊式明暗以 NdotL>0.6 為全亮，平地 NdotL＝sin(仰角)，所以仰角低於約 37° 時地面只到中階、整體偏暗；dusk 原為 -18° 偏暗，依使用者要求提高到 -40°；morning 也同樣由 -25° 提高到 -40°。正式關卡指定為：tutorial 清晨、frontier 早上、highroad 中午（第三關）、bridge 黃昏（第四關，前置加上 highroad）、lantern_pass 夜晚。主選單封面循環改用 dawn → dusk → night → morning，維持原本封面外觀。bridge（黃昏雲橋）已修好地形：Start2 所在格改為道路、城堡兩側改為直路。ActDefinition 可另設 `time_of_day`，前一個 ACT 清完時以 `TimeOfDayPreset.blend_to()` 用 4 秒漸變到新時段（雲色、星空、太陽光暈一起過渡），之後重新 claim；bridge 為 ACT 1–2 黃昏、ACT 3 `twilight`（暮色）、ACT 4–5 夜晚。回歸：`godot --path . --script res://tests/levels/time_of_day.gd`（實際渲染；`--headless` 只驗資料），驗證四份預設的光源／環境／雲色、陰影設定與共用 Environment 不變、預熱 key 不變、離場還原雲色、新舊關卡交疊時不誤還原、中午等於原設定與未設定時的畫面，頂列沒有底色、只有 hud_light_text 的時段改用淡色文字與圖示、其他時段維持原深色字，以及四時段兩兩畫面不同；截圖在 `.godot/test-results/levels/time_of_day/`。
 
 ### 色塊式明暗（Cel shading）
 

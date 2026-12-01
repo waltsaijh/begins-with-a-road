@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="TimeOfDayPreset" format=3]
+
+[ext_resource type="Script" path="res://scripts/environment/time_of_day_preset.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+resource_name = "twilight"
+sun_color = Color(0.88, 0.58, 0.55, 1)
+sun_energy = 0.5
+sun_rotation_degrees = Vector3(-24, -80, 0)
+background_color = Color(0.46, 0.32, 0.42, 1)
+ambient_color = Color(0.42, 0.42, 0.68, 1)
+ambient_energy = 0.4
+cloud_low = Color(0.36, 0.3, 0.46, 1)
+cloud_high = Color(0.74, 0.52, 0.52, 1)
+hud_light_text = true
+tower_lights = true

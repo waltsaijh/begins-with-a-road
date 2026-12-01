@@ -42,6 +42,8 @@ func verify() -> void:
 		check(hint.text.ends_with(str(choices.get_node(name).get_meta("value"))),"Difficulty did not change the single hint")
 	await capture("options")
 	selection.go_back()
+	# Fixture: mark bridge as unfinished (the real bridge level is playable).
+	selection.under_construction = PackedStringArray(["bridge"])
 	selection.select_level("bridge")
 	await frames()
 	var notice: Control = selection.get_node("Footer/Column/Details/Construction")

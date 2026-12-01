@@ -5,6 +5,9 @@ extends Resource
 @export var groups: Array[WaveSpawnGroup] = []
 @export_range(0.1, 20.0, 0.1, "or_greater") var move_speed := EnemyConstants.MOVE_SPEED
 @export_range(0, 100, 1, "or_greater") var reward := ShopConstants.WAVE_REWARD
+## Share of a group sent to each entrance the player added, relative to its
+## authored entrance (1 = an even split, 0.35 = new camps send about a third as many).
+@export_range(0.0, 1.0, 0.05) var added_start_weight := 1.0
 @export_group("Boss Arrival")
 ## Grid-space straight-line distance from the clearing center to the base.
 @export_range(0, 64, 0.5) var boss_min_goal_distance := 6.0
