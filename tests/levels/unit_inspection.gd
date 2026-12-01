@@ -164,8 +164,12 @@ func verify() -> void:
 		if id == "broadside":
 			check(not inspect.range_view.circular and inspect.range_view.cells.is_empty(),"Gun lines replace the old shaped coverage")
 			check(inspect.range_view.gun_segments.size() == tower.gun_count(),"Each live gun contributes its actual range")
+			var contours: Array = inspect.range_view._gun_contours(inspect.range_view.gun_segments)
+			check(contours.size() == 2,"Each broadside bank has one continuous range outline")
 			for gun in tower.gun_count():
 				var segment: Array = inspect.range_view.gun_segments[gun]
+				var middle: Vector3 = segment[0].lerp(segment[1],0.5)
+				check(contours.filter(func(p): return Geometry2D.is_point_in_polygon(Vector2(middle.x,middle.z),p)).size() == 1,"Gun lane belongs to exactly one filled outline")
 				var start: Vector3 = towers.map.to_local(tower.gun_position(gun))/towers.map.cell_size
 				check(segment[0].is_equal_approx(start),"Rotated gun range starts at the actual muzzle")
 				check(is_equal_approx(segment[0].distance_to(segment[1]),tower.attack.gun_reach*tower.range_multiplier),"Gun range follows combat reach")

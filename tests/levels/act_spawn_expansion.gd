@@ -30,6 +30,10 @@ func place_entrance() -> void:
 	var previous: String = expansion.last_region
 	var count: int = controller.start_paths.size()
 	await frames(5)
+	var story: Label = expansion.get_node("Interface/Story")
+	check(story.visible == previous.is_empty(),"Bridge delivery briefing appears only at the first expansion")
+	if story.visible:
+		check(not story.text.is_empty() and story.tr(story.text) != story.text,"Delivery briefing resolves to player-facing text")
 	check(expansion.active and not expansion.committing and controller.start_paths.size() == count,"Entrance waits for player placement without auto-committing")
 	check(scene.choosing_start and not scene.get_node("EnemyWave").start_allowed and scene.get_node("CardPlacement").input_suspended,"Placement keeps building and wave start locked")
 	check(expansion.get_node_or_null("Interface/Root/Panel/Margin/Content/Directions") == null,"No direction selection buttons")
@@ -110,6 +114,7 @@ func recipe() -> WaveDefinition:
 	return wave
 func level() -> LevelDefinition:
 	var result := Fixture.level("")
+	result.expansion_intro_key = preload("res://assets/data/levels/bridge.tres").expansion_intro_key
 	var map := result.terrain.instantiate() as GridMap
 	for x in range(8,17): map.set_cell_item(Vector3i(x,0,0),3)
 	map.get_node("Goal").position = map.map_to_local(Vector3i(16,0,0))+Vector3.UP*0.125

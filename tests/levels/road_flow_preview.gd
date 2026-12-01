@@ -246,7 +246,7 @@ func verify() -> void:
 	hud.settings_page.close()
 	hud.set_paused(false)
 	await frames(6)
-	# Even an authored entrance with no assigned groups has its own zero-count action.
+	# Keep the origin index for the next wave, but hide the idle entrance action.
 	var unused := Node3D.new()
 	unused.name = "UnusedTestEntrance"
 	scene.add_child(unused)
@@ -255,7 +255,7 @@ func verify() -> void:
 	controller.rebuild()
 	await frames(10)
 	check(hud.start_callouts.size() == 3 and hud.start_callouts[2].get_node("NextWaveIntel").counts.is_empty(),"Unassigned entrance did not display its actual zero count")
-	check(hud.start_callouts[2].get_node("NextWaveIntel/Scroll/Items").get_child(0).text == "×0","Empty entrance count is not visible")
+	check(not hud.start_callouts[2].visible and not hud.start_callouts[2].has_departures,"An idle entrance must not show an exclamation mark or intercept clicks")
 	controller.start_paths.pop_back()
 	unused.queue_free()
 	controller.rebuild()

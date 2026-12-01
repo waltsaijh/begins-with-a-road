@@ -30,6 +30,8 @@ var troop: Troop:
 @export_range(0, 32, 1) var start_index := 0
 ## Reinforcements address one entrance, without redistribution.
 @export var fixed_start := false
+## Spawn only at the latest player-placed camp. Fall back to start_index if no camp fits.
+@export var latest_added_start := false
 
 @warning_ignore("integer_division")
 func spawn_tick(index: int) -> int:

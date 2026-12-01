@@ -3,6 +3,8 @@ extends RefCounted
 const Waypoints = preload("res://scripts/enemies/spawning/route_waypoints.gd")
 ## Freeze routes/stats at wave start. Shuffle assignments only within each group.
 static func origins_for(group: WaveSpawnGroup, additional_starts: PackedInt32Array) -> PackedInt32Array:
+	if group.latest_added_start and not additional_starts.is_empty():
+		return PackedInt32Array([additional_starts[-1]])
 	var origins := PackedInt32Array([group.start_index])
 	if group.fixed_start: return origins
 	for index in additional_starts:
@@ -126,12 +128,12 @@ static func _assigned_origins(definition: WaveDefinition, additional_starts: Pac
 	var source_totals := {}
 	var source_used := {}
 	for group in definition.groups:
-		var key := "%d:%d" % [group.troop.get_instance_id(),group.start_index]+(":fixed" if group.fixed_start else "")
+		var key := [group.troop,group.start_index,group.fixed_start,group.latest_added_start]
 		source_totals[key] = int(source_totals.get(key,0))+ceili(float(group.enemy_count)/group.troop.cohort_size)
 		source_used[key] = 0
 	var assignments: Array[PackedInt32Array] = []
 	for group in definition.groups:
-		var key := "%d:%d" % [group.troop.get_instance_id(),group.start_index]+(":fixed" if group.fixed_start else "")
+		var key := [group.troop,group.start_index,group.fixed_start,group.latest_added_start]
 		var origins := origins_for(group,additional_starts)
 		# The authored entrance weighs 1; entrances the player added weigh added_start_weight.
 		var weights := PackedFloat32Array()

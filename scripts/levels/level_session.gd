@@ -345,7 +345,7 @@ func _finish_wave_transition() -> void:
 		get_node("CardPlacement").set_entry_selection(false)
 		_prepare_wave()
 		return
-	if _is_act_boundary(current_wave) and (current_wave < _waves.size() or level.reward_final_act):
+	if level.awards_relic_after(current_wave):
 		choosing_relic = true
 		timeline.set_reward_active(true)
 		_wave.start_allowed = false
@@ -387,13 +387,14 @@ func _continue_after_reward() -> void:
 		get_node("CardPlacement").set_entry_selection(true)
 		_update_start_callout()
 		_wave._update_button()
-		if not expansion.begin(): _on_start_added(-1)
+		var intro := level.expansion_intro_key if _wave.additional_start_indices.is_empty() else ""
+		if not expansion.begin(intro): _on_start_added(-1)
 		return
 	_continue_after_expansion()
 
 func _continue_after_expansion() -> void:
 	get_node("PortalMap").route_history.wave = current_wave+1
-	if SpecialEventManager.due(current_wave,_waves.size()) and _event_completed_at != current_wave:
+	if level.has_event_after(current_wave) and _event_completed_at != current_wave:
 		choosing_event = true
 		_wave.start_allowed = false
 		get_node("CardPlacement").set_entry_selection(true)
@@ -441,13 +442,6 @@ var _light_hud := false
 func _apply_light_hud() -> void:
 	_light_hud = true
 	HudTextPalette.apply_light(self)
-
-func _is_act_boundary(index: int) -> bool:
-	var count := 0
-	for act in level.acts:
-		count += act.waves.size()
-		if count == index: return true
-	return false
 
 func _should_expand_after(index: int) -> bool:
 	return level.expands_after(index)

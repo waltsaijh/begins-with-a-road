@@ -56,6 +56,7 @@ func build(levels: Array[LevelDefinition], completed := {}) -> void:
 			entry.problem = &"ui.maps.invalid"
 			diagnostics.append("Missing terrain/ACTs: "+level.resource_path)
 	var degree := {}
+	var optional_maps: Array[MenuMapDefinition] = []
 	var layer: Array[String] = []
 	for id: String in by_id:
 		var entry: MenuMapDefinition = by_id[id]
@@ -75,12 +76,15 @@ func build(levels: Array[LevelDefinition], completed := {}) -> void:
 		var next_layer: Array[String] = []
 		for id in layer:
 			var entry: MenuMapDefinition = by_id[id]
-			if entry.problem.is_empty(): maps.append(entry)
+			if entry.problem.is_empty():
+				if entry.level.list_after_campaign: optional_maps.append(entry)
+				else: maps.append(entry)
 			for child: String in dependents[id]:
 				if not entry.problem.is_empty(): by_id[child].problem = &"ui.maps.invalid_dependencies"
 				degree[child] -= 1
 				if degree[child] == 0: next_layer.append(child)
 		layer = next_layer
+	maps.append_array(optional_maps)
 	for id: String in degree:
 		if degree[id] > 0:
 			by_id[id].problem = &"ui.maps.invalid_dependencies"

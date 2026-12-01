@@ -10,6 +10,7 @@ var hover_amount := 0.0:
 var _hover_motion: Tween
 var _hovered := false
 var _intel_available := false
+var has_departures := false
 var _pointer_position := Vector2.ZERO
 var _pointer_known := false
 var _intel_size := Vector2(100,26)
@@ -69,6 +70,14 @@ func update_pointer_hover() -> void:
 func set_intel_size(value: Vector2) -> void:
 	_intel_size = value
 	_layout_popup()
+
+func set_departures(counts: Dictionary, role_key: String) -> void:
+	has_departures = not counts.is_empty()
+	$Role.text = role_key
+	$Role.visible = not role_key.is_empty()
+	if not has_departures:
+		hide()
+		set_intel_available(false)
 
 func _layout_popup() -> void:
 	if not is_node_ready(): return

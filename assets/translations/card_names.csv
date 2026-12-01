@@ -68,6 +68,10 @@ ui.result.next_level,Next level,下一關
 ui.wave.start_next,Start next wave,開始下一波
 ui.expansion.choose_direction,Choose a direction for the new entrance,選擇新入口的方向
 ui.expansion.choose_position,Choose a highlighted tile,選擇一個標示的候選位置
+ui.entrance.heavy,High-health units,高血量單兵
+ui.entrance.swarm,Swarm,雜兵群
+ui.entrance.mixed,Heavy units + swarm,高血量單兵＋雜兵群
+ui.expansion.bridge_delivery,"Commander, the carpenters have two wooden spans ready. Mark the new camp and we'll send them up to bridge the gaps in the road.","指揮官，工匠們已經備好兩段木橋了。等您標出新敵營的位置，我們就把橋材送上來，讓您接通雲海上的斷路。"
 ui.expansion.placement_disabled,Tower placement disabled while choosing,選擇期間無法放置防禦塔
 ui.expansion.back,← Change direction,← 重選方向
 ui.expansion.north,↑ North,↑ 北方
@@ -745,6 +749,7 @@ event.card.small_gem.description,"1×1 permanent tile
 Place all three for +5 Gold per wave","1×1 永久地塊
 本批三張放完，每波 +5 Gold"
 event.ui.heading,Special Event,特殊事件
+event.ui.reroll,Draw another event,重抽事件
 event.ui.target,Choose a highlighted tower,請點選一座高亮的防禦塔
 event.ui.free,Free,免費
 event.ui.gold_cost,{amount} Gold,{amount} Gold
@@ -834,7 +839,7 @@ spell.last.effect,Stun enemies for 2s,癱瘓敵人 2 秒
 ui.maps.title.highroad,Noon Highroad,正午長路
 ui.maps.description.highroad,A long road winds across the noon clouds. Make every bend count.,蜿蜒的長路橫越正午雲海，善用每一個轉角。
 ui.maps.title.lantern_pass,Lantern Pass,燈火隘口
-ui.maps.description.lantern_pass,Two roads meet in the night. Hold the crossing by lantern light.,兩條路在夜裡交會，藉著燈火守住隘口。
+ui.maps.description.lantern_pass,"Take command of the lantern-lit crossing with 400 gold. Fourteen troop types march through in five waves, with the Siege Behemoth bringing up the rear.","帶上 400 金幣，在燈火下布防。十四種敵軍將分五波穿過隘口，攻城巨獸就在隊伍最後。"
 
 spell.base_level,Base Lv.{level},基地 Lv.{level}
 

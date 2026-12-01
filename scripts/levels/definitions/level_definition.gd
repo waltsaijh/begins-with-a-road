@@ -8,6 +8,8 @@ const TerrainLayout = preload("res://scripts/map/terrain/terrain_layout.gd")
 @export var level_id := ""
 ## All these IDs must be completed. IDs avoid cyclic Resource dependencies.
 @export var required_to_complete_levels := PackedStringArray()
+## Show optional levels after the main campaign, regardless of unlock requirements.
+@export var list_after_campaign := false
 @export_group("Gameplay")
 @export var terrain: PackedScene
 @export var acts: Array[ActDefinition] = []
@@ -17,7 +19,7 @@ const TerrainLayout = preload("res://scripts/map/terrain/terrain_layout.gd")
 ## Zero keeps independent mechanic fixtures without a loss condition.
 @export_range(0, 100, 1) var base_health := 0
 @export var reward_final_act := false
-@export_range(0, 100, 1) var starting_gold := 0
+@export_range(0, 100, 1, "or_greater") var starting_gold := 0
 @export var opening_shop := false
 ## Positive values replace ACT expansion flags with a global completed-wave cadence.
 @export_range(0, 100, 1) var expansion_wave_interval := 0
@@ -26,13 +28,34 @@ const TerrainLayout = preload("res://scripts/map/terrain/terrain_layout.gd")
 ## Special cards handed over each time the player places a new entrance (e.g. wooden
 ## bridge planks); list a card twice to give two.
 @export var expansion_cards: Array[SpecialCardDefinition] = []
+## Optional story line shown while choosing the first new entrance.
+@export var expansion_intro_key := ""
+## Completed wave numbers. Empty lists use the normal campaign cadence.
+@export var relic_waves := PackedInt32Array()
+@export var entrance_waves := PackedInt32Array()
+@export var event_waves := PackedInt32Array()
+@export var allow_event_reroll := false
 @export_group("Presentation")
+## When configured, entrance labels distinguish these heavy units from the swarm troops.
+@export var heavy_entrance_troops := PackedStringArray()
+
+func entrance_role_key(counts: Dictionary) -> String:
+	if counts.is_empty() or heavy_entrance_troops.is_empty(): return ""
+	var has_heavy := false
+	var has_swarm := false
+	for troop: Troop in counts:
+		if troop.troop_name in heavy_entrance_troops: has_heavy = true
+		else: has_swarm = true
+	if has_heavy and has_swarm: return "ui.entrance.mixed"
+	return "ui.entrance.heavy" if has_heavy else "ui.entrance.swarm"
+
 ## Fixed sun for the whole run (assets/data/rendering/time_of_day/). Null keeps
 ## the Sun as authored in main.tscn (noon).
 @export var time_of_day: TimeOfDayPreset
 
 func expands_after(completed_waves: int) -> bool:
 	if completed_waves <= 0 or completed_waves >= wave_count(): return false
+	if not entrance_waves.is_empty(): return completed_waves in entrance_waves
 	if expansion_wave_interval > 0: return completed_waves % expansion_wave_interval == 0
 	var count := 0
 	for act in acts:
@@ -40,6 +63,23 @@ func expands_after(completed_waves: int) -> bool:
 		count += act.waves.size()
 		if count == completed_waves: return act.add_start_after_completion
 	return false
+
+func awards_relic_after(completed: int) -> bool:
+	if not relic_waves.is_empty(): return completed in relic_waves
+	if completed == wave_count() and not reward_final_act: return false
+	var end := 0
+	for act in acts:
+		if act == null: continue
+		end += act.waves.size()
+		if end == completed: return true
+	return false
+
+func has_event_after(completed: int) -> bool:
+	if not event_waves.is_empty(): return completed in event_waves
+	return default_event_due(completed,wave_count())
+
+static func default_event_due(completed: int,total: int) -> bool:
+	return completed > 0 and completed < total and completed % 5 == 0
 
 func progress_id() -> String:
 	if not level_id.strip_edges().is_empty(): return level_id.strip_edges()

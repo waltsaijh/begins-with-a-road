@@ -49,9 +49,6 @@ func setup(host: Node3D) -> void:
 	host._wave.wave_started.connect(_on_wave_started)
 	host._wave.wave_finished.connect(_on_wave_finished)
 
-static func due(completed: int,total: int) -> bool:
-	return completed > 0 and completed < total and completed % 5 == 0
-
 func eligible_towers(mode: String) -> Array[DefenseTower]:
 	var result: Array[DefenseTower] = []
 	for tower: DefenseTower in towers.towers.values():
@@ -89,9 +86,16 @@ func option_error(definition: SpecialEventDefinition, index: int) -> String:
 func begin(forced: SpecialEventDefinition = null) -> bool:
 	if active != null or session.finished: return false
 	_road_proposal = RoadBuilder.propose(towers,road_margin,road_search_limit)
+	return _draw_event(forced)
+
+func reroll() -> bool:
+	if not session.level.allow_event_reroll or active == null or _resolving or session.finished or get_tree().paused: return false
+	return _draw_event()
+
+func _draw_event(forced: SpecialEventDefinition = null) -> bool:
 	var eligible: Array[SpecialEventDefinition] = []
 	for definition in catalog:
-		if definition != null and (option_error(definition,0).is_empty() or option_error(definition,1).is_empty()): eligible.append(definition)
+		if definition != null and definition != active and (option_error(definition,0).is_empty() or option_error(definition,1).is_empty()): eligible.append(definition)
 	if forced != null:
 		if not forced in eligible: return false
 		active = forced

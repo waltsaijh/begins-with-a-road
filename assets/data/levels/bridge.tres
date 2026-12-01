@@ -14,9 +14,10 @@
 
 [sub_resource type="Resource" id="W1G0"]
 script = ExtResource("group")
-troop_path = "res://assets/data/troops/soldier.tres"
-enemy_count = 4
-interval_ticks = 10
+troop_path = "res://assets/data/troops/heavy.tres"
+enemy_count = 2
+interval_ticks = 16
+fixed_start = true
 
 [sub_resource type="Resource" id="W1"]
 script = ExtResource("wave")
@@ -27,15 +28,20 @@ added_start_weight = 0.35
 
 [sub_resource type="Resource" id="W2G0"]
 script = ExtResource("group")
-troop_path = "res://assets/data/troops/soldier.tres"
-enemy_count = 6
-interval_ticks = 8
+troop_path = "res://assets/data/troops/rats.tres"
+enemy_count = 10
+interval_ticks = 11
+start_index = 1
+fixed_start = true
 
 [sub_resource type="Resource" id="W2G1"]
 script = ExtResource("group")
-troop_path = "res://assets/data/troops/elite_soldier.tres"
-start_tick = 30
-enemy_count = 1
+troop_path = "res://assets/data/troops/soldier.tres"
+start_tick = 5
+enemy_count = 4
+interval_ticks = 5
+start_index = 1
+fixed_start = true
 
 [sub_resource type="Resource" id="W2"]
 script = ExtResource("wave")
@@ -46,35 +52,22 @@ added_start_weight = 0.35
 
 [sub_resource type="Resource" id="W3G0"]
 script = ExtResource("group")
-troop_path = "res://assets/data/troops/soldier.tres"
-enemy_count = 4
-interval_ticks = 8
+troop_path = "res://assets/data/troops/rook.tres"
+enemy_count = 2
+interval_ticks = 15
+fixed_start = true
 
 [sub_resource type="Resource" id="W3G1"]
 script = ExtResource("group")
-troop_path = "res://assets/data/troops/quickfeet.tres"
-start_tick = 10
-enemy_count = 3
-batch_size = 2
-interval_ticks = 6
-
-[sub_resource type="Resource" id="W3G2"]
-script = ExtResource("group")
-troop_path = "res://assets/data/troops/horn_player.tres"
-start_tick = 16
+troop_path = "res://assets/data/troops/heavy.tres"
+start_tick = 8
 enemy_count = 1
-
-[sub_resource type="Resource" id="W3G3"]
-script = ExtResource("group")
-troop_path = "res://assets/data/troops/soldier.tres"
-start_tick = 40
-enemy_count = 1
-interval_ticks = 12
-start_index = 1
+interval_ticks = 1
+fixed_start = true
 
 [sub_resource type="Resource" id="W3"]
 script = ExtResource("wave")
-groups = Array[ExtResource("group")]([SubResource("W3G0"), SubResource("W3G1"), SubResource("W3G2"), SubResource("W3G3")])
+groups = Array[ExtResource("group")]([SubResource("W3G0"), SubResource("W3G1")])
 move_speed = 1.2
 reward = 40
 added_start_weight = 0.35
@@ -87,102 +80,78 @@ waves = Array[ExtResource("wave")]([SubResource("W1"), SubResource("W2"), SubRes
 [sub_resource type="Resource" id="W4G0"]
 script = ExtResource("group")
 troop_path = "res://assets/data/troops/soldier.tres"
-enemy_count = 4
-interval_ticks = 8
+enemy_count = 8
+interval_ticks = 4
+start_index = 1
+fixed_start = true
 
 [sub_resource type="Resource" id="W4G1"]
 script = ExtResource("group")
-troop_path = "res://assets/data/troops/soldier.tres"
-enemy_count = 2
-interval_ticks = 12
+troop_path = "res://assets/data/troops/winged.tres"
+start_tick = 5
+enemy_count = 5
+interval_ticks = 5
 start_index = 1
-
-[sub_resource type="Resource" id="W4G2"]
-script = ExtResource("group")
-troop_path = "res://assets/data/troops/rats.tres"
-start_tick = 12
-enemy_count = 4
-interval_ticks = 8
-start_index = 1
+fixed_start = true
 
 [sub_resource type="Resource" id="W4"]
 script = ExtResource("wave")
-groups = Array[ExtResource("group")]([SubResource("W4G0"), SubResource("W4G1"), SubResource("W4G2")])
+groups = Array[ExtResource("group")]([SubResource("W4G0"), SubResource("W4G1")])
 move_speed = 1.25
 reward = 40
 added_start_weight = 0.35
 
 [sub_resource type="Resource" id="W5G0"]
 script = ExtResource("group")
-troop_path = "res://assets/data/troops/soldier.tres"
+troop_path = "res://assets/data/troops/heavy.tres"
 enemy_count = 3
-interval_ticks = 10
+interval_ticks = 14
+fixed_start = true
 
 [sub_resource type="Resource" id="W5G1"]
 script = ExtResource("group")
-troop_path = "res://assets/data/troops/soldier.tres"
+troop_path = "res://assets/data/troops/elite_soldier.tres"
+start_tick = 6
 enemy_count = 2
-interval_ticks = 12
-start_index = 1
-
-[sub_resource type="Resource" id="W5G2"]
-script = ExtResource("group")
-troop_path = "res://assets/data/troops/rat_collector.tres"
-start_tick = 24
-enemy_count = 1
-start_index = 1
+interval_ticks = 15
+fixed_start = true
 
 [sub_resource type="Resource" id="W5"]
 script = ExtResource("wave")
-groups = Array[ExtResource("group")]([SubResource("W5G0"), SubResource("W5G1"), SubResource("W5G2")])
+groups = Array[ExtResource("group")]([SubResource("W5G0"), SubResource("W5G1")])
 move_speed = 1.25
 reward = 30
 added_start_weight = 0.35
 
 [sub_resource type="Resource" id="W6G0"]
 script = ExtResource("group")
-troop_path = "res://assets/data/troops/soldier.tres"
-start_tick = 4
-enemy_count = 4
-batch_size = 2
-interval_ticks = 5
+troop_path = "res://assets/data/troops/rats.tres"
+enemy_count = 15
+interval_ticks = 12
+start_index = 1
+fixed_start = true
 
 [sub_resource type="Resource" id="W6G1"]
 script = ExtResource("group")
-troop_path = "res://assets/data/troops/heavy.tres"
-enemy_count = 1
+troop_path = "res://assets/data/troops/quickfeet.tres"
+start_tick = 4
+enemy_count = 5
+interval_ticks = 5
+start_index = 1
+fixed_start = true
 
 [sub_resource type="Resource" id="W6G2"]
 script = ExtResource("group")
-troop_path = "res://assets/data/troops/horn_player.tres"
-start_tick = 8
-enemy_count = 1
-
-[sub_resource type="Resource" id="W6G3"]
-script = ExtResource("group")
-troop_path = "res://assets/data/troops/scout.tres"
-start_tick = 22
-enemy_count = 2
-interval_ticks = 6
-
-[sub_resource type="Resource" id="W6G4"]
-script = ExtResource("group")
-troop_path = "res://assets/data/troops/rats.tres"
-start_tick = 6
+troop_path = "res://assets/data/troops/winged.tres"
+start_tick = 14
 enemy_count = 4
-batch_size = 2
 interval_ticks = 5
 start_index = 1
-
-[sub_resource type="Resource" id="W6G5"]
-script = ExtResource("group")
-troop_path = "res://assets/data/troops/rat_collector.tres"
-enemy_count = 1
-start_index = 1
+fixed_start = true
 
 [sub_resource type="Resource" id="W6"]
 script = ExtResource("wave")
-groups = Array[ExtResource("group")]([SubResource("W6G0"), SubResource("W6G1"), SubResource("W6G2"), SubResource("W6G3"), SubResource("W6G4"), SubResource("W6G5")])
+groups = Array[ExtResource("group")]([SubResource("W6G0"), SubResource("W6G1"), SubResource("W6G2")])
 move_speed = 1.35
 reward = 60
 added_start_weight = 0.35
@@ -195,156 +164,119 @@ waves = Array[ExtResource("wave")]([SubResource("W4"), SubResource("W5"), SubRes
 
 [sub_resource type="Resource" id="W7G0"]
 script = ExtResource("group")
-troop_path = "res://assets/data/troops/winged.tres"
-enemy_count = 4
-interval_ticks = 6
+troop_path = "res://assets/data/troops/heavy.tres"
+enemy_count = 3
+interval_ticks = 14
+fixed_start = true
 
 [sub_resource type="Resource" id="W7G1"]
 script = ExtResource("group")
-troop_path = "res://assets/data/troops/scout.tres"
-start_tick = 8
+troop_path = "res://assets/data/troops/rook.tres"
+start_tick = 6
 enemy_count = 2
-interval_ticks = 6
+interval_ticks = 16
+fixed_start = true
 
 [sub_resource type="Resource" id="W7G2"]
 script = ExtResource("group")
-troop_path = "res://assets/data/troops/soldier.tres"
-start_tick = 4
-enemy_count = 2
-interval_ticks = 8
+troop_path = "res://assets/data/troops/rats.tres"
+enemy_count = 15
+interval_ticks = 10
+start_index = 1
 
 [sub_resource type="Resource" id="W7G3"]
 script = ExtResource("group")
-troop_path = "res://assets/data/troops/bloodmage.tres"
-start_tick = 14
-enemy_count = 1
-
-[sub_resource type="Resource" id="W7G4"]
-script = ExtResource("group")
-troop_path = "res://assets/data/troops/quickfeet.tres"
-start_tick = 6
-enemy_count = 3
-interval_ticks = 8
-start_index = 1
-
-[sub_resource type="Resource" id="W7G5"]
-script = ExtResource("group")
-troop_path = "res://assets/data/troops/bomber.tres"
-start_tick = 20
-enemy_count = 1
+troop_path = "res://assets/data/troops/soldier.tres"
+start_tick = 3
+enemy_count = 7
+interval_ticks = 4
 start_index = 1
 
 [sub_resource type="Resource" id="W7"]
 script = ExtResource("wave")
-groups = Array[ExtResource("group")]([SubResource("W7G0"), SubResource("W7G1"), SubResource("W7G2"), SubResource("W7G3"), SubResource("W7G4"), SubResource("W7G5")])
+groups = Array[ExtResource("group")]([SubResource("W7G0"), SubResource("W7G1"), SubResource("W7G2"), SubResource("W7G3")])
 move_speed = 1.45
 reward = 30
 added_start_weight = 0.35
 
 [sub_resource type="Resource" id="W8G0"]
 script = ExtResource("group")
-troop_path = "res://assets/data/troops/elite_heavy.tres"
-enemy_count = 1
+troop_path = "res://assets/data/troops/elite_soldier.tres"
+enemy_count = 3
+interval_ticks = 12
+fixed_start = true
 
 [sub_resource type="Resource" id="W8G1"]
 script = ExtResource("group")
-troop_path = "res://assets/data/troops/elite_soldier.tres"
+troop_path = "res://assets/data/troops/large_winged.tres"
 start_tick = 6
-enemy_count = 3
-interval_ticks = 8
+enemy_count = 2
+interval_ticks = 15
+fixed_start = true
 
 [sub_resource type="Resource" id="W8G2"]
 script = ExtResource("group")
-troop_path = "res://assets/data/troops/soldier.tres"
-start_tick = 2
-enemy_count = 3
-interval_ticks = 6
+troop_path = "res://assets/data/troops/winged.tres"
+enemy_count = 7
+interval_ticks = 4
+start_index = 1
 
 [sub_resource type="Resource" id="W8G3"]
 script = ExtResource("group")
-troop_path = "res://assets/data/troops/horn_player.tres"
-start_tick = 10
-enemy_count = 1
-
-[sub_resource type="Resource" id="W8G4"]
-script = ExtResource("group")
-troop_path = "res://assets/data/troops/rat_collector.tres"
-enemy_count = 1
-start_index = 1
-
-[sub_resource type="Resource" id="W8G5"]
-script = ExtResource("group")
-troop_path = "res://assets/data/troops/rats.tres"
-start_tick = 8
-enemy_count = 3
-interval_ticks = 6
-start_index = 1
-
-[sub_resource type="Resource" id="W8G6"]
-script = ExtResource("group")
-troop_path = "res://assets/data/troops/large_winged.tres"
-start_tick = 24
-enemy_count = 1
+troop_path = "res://assets/data/troops/scout.tres"
+start_tick = 7
+enemy_count = 5
+interval_ticks = 5
 start_index = 1
 
 [sub_resource type="Resource" id="W8"]
 script = ExtResource("wave")
-groups = Array[ExtResource("group")]([SubResource("W8G0"), SubResource("W8G1"), SubResource("W8G2"), SubResource("W8G3"), SubResource("W8G4"), SubResource("W8G5"), SubResource("W8G6")])
+groups = Array[ExtResource("group")]([SubResource("W8G0"), SubResource("W8G1"), SubResource("W8G2"), SubResource("W8G3")])
 move_speed = 1.45
 reward = 20
 added_start_weight = 0.35
 
 [sub_resource type="Resource" id="W9G0"]
 script = ExtResource("group")
-troop_path = "res://assets/data/troops/heavy.tres"
+troop_path = "res://assets/data/troops/elite_heavy.tres"
 enemy_count = 2
-interval_ticks = 14
+interval_ticks = 18
+fixed_start = true
 
 [sub_resource type="Resource" id="W9G1"]
 script = ExtResource("group")
-troop_path = "res://assets/data/troops/rook.tres"
-start_tick = 6
-enemy_count = 2
-interval_ticks = 14
+troop_path = "res://assets/data/troops/heavy.tres"
+start_tick = 5
+enemy_count = 3
+interval_ticks = 12
+fixed_start = true
 
 [sub_resource type="Resource" id="W9G2"]
 script = ExtResource("group")
-troop_path = "res://assets/data/troops/scout.tres"
-start_tick = 16
-enemy_count = 3
-interval_ticks = 5
+troop_path = "res://assets/data/troops/rats.tres"
+enemy_count = 15
+interval_ticks = 10
+start_index = 1
 
 [sub_resource type="Resource" id="W9G3"]
 script = ExtResource("group")
-troop_path = "res://assets/data/troops/bloodmage.tres"
-start_tick = 10
+troop_path = "res://assets/data/troops/bomber.tres"
+start_tick = 4
 enemy_count = 1
+interval_ticks = 1
+start_index = 1
 
 [sub_resource type="Resource" id="W9G4"]
 script = ExtResource("group")
-troop_path = "res://assets/data/troops/winged.tres"
-start_tick = 4
-enemy_count = 3
-interval_ticks = 6
-start_index = 1
-
-[sub_resource type="Resource" id="W9G5"]
-script = ExtResource("group")
-troop_path = "res://assets/data/troops/large_winged.tres"
-start_tick = 20
-enemy_count = 1
-start_index = 1
-
-[sub_resource type="Resource" id="W9G6"]
-script = ExtResource("group")
-troop_path = "res://assets/data/troops/bomber.tres"
-start_tick = 28
-enemy_count = 1
+troop_path = "res://assets/data/troops/quickfeet.tres"
+start_tick = 10
+enemy_count = 5
+interval_ticks = 4
 start_index = 1
 
 [sub_resource type="Resource" id="W9"]
 script = ExtResource("wave")
-groups = Array[ExtResource("group")]([SubResource("W9G0"), SubResource("W9G1"), SubResource("W9G2"), SubResource("W9G3"), SubResource("W9G4"), SubResource("W9G5"), SubResource("W9G6")])
+groups = Array[ExtResource("group")]([SubResource("W9G0"), SubResource("W9G1"), SubResource("W9G2"), SubResource("W9G3"), SubResource("W9G4")])
 move_speed = 1.45
 reward = 20
 added_start_weight = 0.35
@@ -358,146 +290,131 @@ waves = Array[ExtResource("wave")]([SubResource("W7"), SubResource("W8"), SubRes
 
 [sub_resource type="Resource" id="W10G0"]
 script = ExtResource("group")
-troop_path = "res://assets/data/troops/quickfeet.tres"
-enemy_count = 4
-batch_size = 3
-interval_ticks = 8
+troop_path = "res://assets/data/troops/soldier.tres"
+enemy_count = 8
+interval_ticks = 4
 
 [sub_resource type="Resource" id="W10G1"]
 script = ExtResource("group")
-troop_path = "res://assets/data/troops/quickfeet.tres"
-start_tick = 4
-enemy_count = 4
-batch_size = 3
-interval_ticks = 8
-start_index = 1
+troop_path = "res://assets/data/troops/rats.tres"
+start_tick = 3
+enemy_count = 15
+interval_ticks = 10
 
 [sub_resource type="Resource" id="W10G2"]
 script = ExtResource("group")
-troop_path = "res://assets/data/troops/bomber.tres"
-start_tick = 20
-enemy_count = 1
+troop_path = "res://assets/data/troops/rook.tres"
+enemy_count = 3
+interval_ticks = 13
+start_index = 1
+fixed_start = true
+
+[sub_resource type="Resource" id="W10G3"]
+script = ExtResource("group")
+troop_path = "res://assets/data/troops/elite_soldier.tres"
+start_tick = 5
+enemy_count = 3
 interval_ticks = 12
 start_index = 1
+fixed_start = true
+
+[sub_resource type="Resource" id="W10G4"]
+script = ExtResource("group")
+troop_path = "res://assets/data/troops/rat_collector.tres"
+start_tick = 8
+enemy_count = 1
 
 [sub_resource type="Resource" id="W10"]
 script = ExtResource("wave")
-groups = Array[ExtResource("group")]([SubResource("W10G0"), SubResource("W10G1"), SubResource("W10G2")])
+groups = Array[ExtResource("group")]([SubResource("W10G0"), SubResource("W10G1"), SubResource("W10G2"), SubResource("W10G3"), SubResource("W10G4")])
 move_speed = 1.5
 reward = 5
 added_start_weight = 0.35
 
 [sub_resource type="Resource" id="W11G0"]
 script = ExtResource("group")
-troop_path = "res://assets/data/troops/elite_heavy.tres"
-enemy_count = 2
-interval_ticks = 20
+troop_path = "res://assets/data/troops/winged.tres"
+enemy_count = 9
+interval_ticks = 4
 
 [sub_resource type="Resource" id="W11G1"]
 script = ExtResource("group")
-troop_path = "res://assets/data/troops/bloodmage.tres"
-start_tick = 10
-enemy_count = 2
-interval_ticks = 15
+troop_path = "res://assets/data/troops/scout.tres"
+start_tick = 5
+enemy_count = 5
+interval_ticks = 5
 
 [sub_resource type="Resource" id="W11G2"]
-script = ExtResource("group")
-troop_path = "res://assets/data/troops/horn_player.tres"
-start_tick = 5
-enemy_count = 1
-
-[sub_resource type="Resource" id="W11G3"]
 script = ExtResource("group")
 troop_path = "res://assets/data/troops/quickfeet.tres"
 start_tick = 8
 enemy_count = 4
-batch_size = 2
 interval_ticks = 5
+
+[sub_resource type="Resource" id="W11G3"]
+script = ExtResource("group")
+troop_path = "res://assets/data/troops/large_winged.tres"
+enemy_count = 3
+interval_ticks = 15
+start_index = 1
+fixed_start = true
 
 [sub_resource type="Resource" id="W11G4"]
 script = ExtResource("group")
-troop_path = "res://assets/data/troops/elite_soldier.tres"
-start_tick = 16
+troop_path = "res://assets/data/troops/heavy.tres"
+start_tick = 4
 enemy_count = 3
-interval_ticks = 6
-
-[sub_resource type="Resource" id="W11G5"]
-script = ExtResource("group")
-troop_path = "res://assets/data/troops/rat_collector.tres"
-enemy_count = 2
-interval_ticks = 20
+interval_ticks = 14
 start_index = 1
-
-[sub_resource type="Resource" id="W11G6"]
-script = ExtResource("group")
-troop_path = "res://assets/data/troops/rats.tres"
-start_tick = 10
-enemy_count = 4
-batch_size = 2
-interval_ticks = 4
-start_index = 1
-
-[sub_resource type="Resource" id="W11G7"]
-script = ExtResource("group")
-troop_path = "res://assets/data/troops/winged.tres"
-start_tick = 18
-enemy_count = 3
-interval_ticks = 5
-start_index = 1
-
-[sub_resource type="Resource" id="W11G8"]
-script = ExtResource("group")
-troop_path = "res://assets/data/troops/large_winged.tres"
-start_tick = 30
-enemy_count = 1
-start_index = 1
-
-[sub_resource type="Resource" id="W11G9"]
-script = ExtResource("group")
-troop_path = "res://assets/data/troops/bomber.tres"
-start_tick = 24
-enemy_count = 1
-start_index = 1
+fixed_start = true
 
 [sub_resource type="Resource" id="W11"]
 script = ExtResource("wave")
-groups = Array[ExtResource("group")]([SubResource("W11G0"), SubResource("W11G1"), SubResource("W11G2"), SubResource("W11G3"), SubResource("W11G4"), SubResource("W11G5"), SubResource("W11G6"), SubResource("W11G7"), SubResource("W11G8"), SubResource("W11G9")])
+groups = Array[ExtResource("group")]([SubResource("W11G0"), SubResource("W11G1"), SubResource("W11G2"), SubResource("W11G3"), SubResource("W11G4")])
 move_speed = 1.5
 reward = 25
 added_start_weight = 0.35
 
 [sub_resource type="Resource" id="W12G0"]
 script = ExtResource("group")
-troop_path = "res://assets/data/troops/rook.tres"
-enemy_count = 3
-interval_ticks = 12
+troop_path = "res://assets/data/troops/rat_collector.tres"
+enemy_count = 1
+interval_ticks = 1
 
 [sub_resource type="Resource" id="W12G1"]
 script = ExtResource("group")
-troop_path = "res://assets/data/troops/elite_soldier.tres"
-start_tick = 12
-enemy_count = 7
-interval_ticks = 5
+troop_path = "res://assets/data/troops/rats.tres"
+start_tick = 2
+enemy_count = 15
+interval_ticks = 10
 
 [sub_resource type="Resource" id="W12G2"]
 script = ExtResource("group")
-troop_path = "res://assets/data/troops/large_winged.tres"
-enemy_count = 4
-interval_ticks = 10
-start_index = 1
+troop_path = "res://assets/data/troops/bomber.tres"
+start_tick = 8
+enemy_count = 3
+interval_ticks = 8
 
 [sub_resource type="Resource" id="W12G3"]
 script = ExtResource("group")
-troop_path = "res://assets/data/troops/winged.tres"
-start_tick = 20
-enemy_count = 8
-batch_size = 3
-interval_ticks = 6
+troop_path = "res://assets/data/troops/elite_heavy.tres"
+enemy_count = 3
+interval_ticks = 16
 start_index = 1
+fixed_start = true
+
+[sub_resource type="Resource" id="W12G4"]
+script = ExtResource("group")
+troop_path = "res://assets/data/troops/elite_soldier.tres"
+start_tick = 6
+enemy_count = 3
+interval_ticks = 12
+start_index = 1
+fixed_start = true
 
 [sub_resource type="Resource" id="W12"]
 script = ExtResource("wave")
-groups = Array[ExtResource("group")]([SubResource("W12G0"), SubResource("W12G1"), SubResource("W12G2"), SubResource("W12G3")])
+groups = Array[ExtResource("group")]([SubResource("W12G0"), SubResource("W12G1"), SubResource("W12G2"), SubResource("W12G3"), SubResource("W12G4")])
 move_speed = 1.5
 reward = 5
 added_start_weight = 0.35
@@ -511,134 +428,146 @@ waves = Array[ExtResource("wave")]([SubResource("W10"), SubResource("W11"), SubR
 
 [sub_resource type="Resource" id="W13G0"]
 script = ExtResource("group")
-troop_path = "res://assets/data/troops/elite_soldier.tres"
-enemy_count = 6
-interval_ticks = 5
+troop_path = "res://assets/data/troops/soldier.tres"
+enemy_count = 10
+interval_ticks = 3
 
 [sub_resource type="Resource" id="W13G1"]
 script = ExtResource("group")
-troop_path = "res://assets/data/troops/horn_player.tres"
-start_tick = 6
-enemy_count = 1
-interval_ticks = 25
+troop_path = "res://assets/data/troops/quickfeet.tres"
+start_tick = 4
+enemy_count = 6
+interval_ticks = 5
 
 [sub_resource type="Resource" id="W13G2"]
 script = ExtResource("group")
-troop_path = "res://assets/data/troops/quickfeet.tres"
-enemy_count = 6
-batch_size = 2
-interval_ticks = 6
-start_index = 1
+troop_path = "res://assets/data/troops/horn_player.tres"
+start_tick = 8
+enemy_count = 1
+interval_ticks = 1
 
 [sub_resource type="Resource" id="W13G3"]
 script = ExtResource("group")
-troop_path = "res://assets/data/troops/horn_player.tres"
-start_tick = 6
-enemy_count = 1
-interval_ticks = 25
+troop_path = "res://assets/data/troops/elite_soldier.tres"
+enemy_count = 4
+interval_ticks = 10
 start_index = 1
+fixed_start = true
+
+[sub_resource type="Resource" id="W13G4"]
+script = ExtResource("group")
+troop_path = "res://assets/data/troops/large_winged.tres"
+start_tick = 6
+enemy_count = 3
+interval_ticks = 14
+start_index = 1
+fixed_start = true
 
 [sub_resource type="Resource" id="W13"]
 script = ExtResource("wave")
-groups = Array[ExtResource("group")]([SubResource("W13G0"), SubResource("W13G1"), SubResource("W13G2"), SubResource("W13G3")])
+groups = Array[ExtResource("group")]([SubResource("W13G0"), SubResource("W13G1"), SubResource("W13G2"), SubResource("W13G3"), SubResource("W13G4")])
 move_speed = 1.55
 added_start_weight = 0.35
 
 [sub_resource type="Resource" id="W14G0"]
 script = ExtResource("group")
-troop_path = "res://assets/data/troops/elite_heavy.tres"
-enemy_count = 3
-interval_ticks = 15
+troop_path = "res://assets/data/troops/rat_collector.tres"
+enemy_count = 2
+interval_ticks = 24
 
 [sub_resource type="Resource" id="W14G1"]
 script = ExtResource("group")
-troop_path = "res://assets/data/troops/heavy.tres"
-start_tick = 10
-enemy_count = 4
-interval_ticks = 8
+troop_path = "res://assets/data/troops/winged.tres"
+start_tick = 2
+enemy_count = 8
+interval_ticks = 4
 
 [sub_resource type="Resource" id="W14G2"]
 script = ExtResource("group")
-troop_path = "res://assets/data/troops/horn_player.tres"
-start_tick = 5
-enemy_count = 2
-interval_ticks = 20
+troop_path = "res://assets/data/troops/rats.tres"
+start_tick = 8
+enemy_count = 15
+interval_ticks = 10
 
 [sub_resource type="Resource" id="W14G3"]
 script = ExtResource("group")
-troop_path = "res://assets/data/troops/large_winged.tres"
-enemy_count = 4
-interval_ticks = 10
+troop_path = "res://assets/data/troops/elite_heavy.tres"
+enemy_count = 3
+interval_ticks = 16
 start_index = 1
+fixed_start = true
 
 [sub_resource type="Resource" id="W14G4"]
 script = ExtResource("group")
-troop_path = "res://assets/data/troops/rat_collector.tres"
-start_tick = 10
-enemy_count = 2
-interval_ticks = 20
+troop_path = "res://assets/data/troops/rook.tres"
+start_tick = 6
+enemy_count = 3
+interval_ticks = 14
 start_index = 1
-
-[sub_resource type="Resource" id="W14G5"]
-script = ExtResource("group")
-troop_path = "res://assets/data/troops/bomber.tres"
-start_tick = 30
-enemy_count = 2
-interval_ticks = 10
-start_index = 1
+fixed_start = true
 
 [sub_resource type="Resource" id="W14"]
 script = ExtResource("wave")
-groups = Array[ExtResource("group")]([SubResource("W14G0"), SubResource("W14G1"), SubResource("W14G2"), SubResource("W14G3"), SubResource("W14G4"), SubResource("W14G5")])
+groups = Array[ExtResource("group")]([SubResource("W14G0"), SubResource("W14G1"), SubResource("W14G2"), SubResource("W14G3"), SubResource("W14G4")])
 move_speed = 1.55
 added_start_weight = 0.35
 
 [sub_resource type="Resource" id="W15G0"]
 script = ExtResource("group")
-troop_path = "res://assets/data/troops/elite_heavy.tres"
-enemy_count = 2
-interval_ticks = 20
+troop_path = "res://assets/data/troops/rats.tres"
+enemy_count = 20
+interval_ticks = 12
 
 [sub_resource type="Resource" id="W15G1"]
 script = ExtResource("group")
-troop_path = "res://assets/data/troops/horn_player.tres"
+troop_path = "res://assets/data/troops/winged.tres"
 start_tick = 4
-enemy_count = 3
-interval_ticks = 15
+enemy_count = 8
+interval_ticks = 4
 
 [sub_resource type="Resource" id="W15G2"]
 script = ExtResource("group")
-troop_path = "res://assets/data/troops/quickfeet.tres"
-start_tick = 70
-enemy_count = 7
-batch_size = 2
-interval_ticks = 4
+troop_path = "res://assets/data/troops/rat_collector.tres"
+start_tick = 8
+enemy_count = 1
+interval_ticks = 1
 
 [sub_resource type="Resource" id="W15G3"]
 script = ExtResource("group")
-troop_path = "res://assets/data/troops/ravager.tres"
-start_tick = 50
+troop_path = "res://assets/data/troops/horn_player.tres"
+start_tick = 12
 enemy_count = 1
-start_index = 1
+interval_ticks = 1
 
 [sub_resource type="Resource" id="W15G4"]
 script = ExtResource("group")
-troop_path = "res://assets/data/troops/large_winged.tres"
-start_tick = 20
-enemy_count = 4
-interval_ticks = 8
+troop_path = "res://assets/data/troops/elite_heavy.tres"
+enemy_count = 3
+interval_ticks = 16
 start_index = 1
+fixed_start = true
 
 [sub_resource type="Resource" id="W15G5"]
 script = ExtResource("group")
-troop_path = "res://assets/data/troops/rat_collector.tres"
-enemy_count = 1
-interval_ticks = 30
+troop_path = "res://assets/data/troops/large_winged.tres"
+start_tick = 8
+enemy_count = 2
+interval_ticks = 14
 start_index = 1
+fixed_start = true
+
+[sub_resource type="Resource" id="W15G6"]
+script = ExtResource("group")
+troop_path = "res://assets/data/troops/ravager.tres"
+start_tick = 64
+enemy_count = 1
+interval_ticks = 1
+start_index = 1
+fixed_start = true
 
 [sub_resource type="Resource" id="W15"]
 script = ExtResource("wave")
-groups = Array[ExtResource("group")]([SubResource("W15G0"), SubResource("W15G1"), SubResource("W15G2"), SubResource("W15G3"), SubResource("W15G4"), SubResource("W15G5")])
+groups = Array[ExtResource("group")]([SubResource("W15G0"), SubResource("W15G1"), SubResource("W15G2"), SubResource("W15G3"), SubResource("W15G4"), SubResource("W15G5"), SubResource("W15G6")])
 move_speed = 1.55
 added_start_weight = 0.35
 
@@ -659,5 +588,8 @@ base_health = 20
 starting_gold = 9
 opening_shop = true
 expansion_wave_interval = 5
+event_waves = PackedInt32Array(6, 11)
+heavy_entrance_troops = PackedStringArray("heavy", "rook", "elite_soldier", "elite_heavy", "large_winged", "ravager")
+expansion_intro_key = "ui.expansion.bridge_delivery"
 expansion_cards = Array[ExtResource("card_script")]([ExtResource("wood_bridge"), ExtResource("wood_bridge")])
 time_of_day = ExtResource("time_of_day")
