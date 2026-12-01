@@ -8,6 +8,8 @@ enum Kind { ROAD, TILE, CONSUMABLE }
 @export var accent_color := Color("799d99")
 @export var icon: Texture2D
 @export var model: PackedScene
+## Road cards only: straight cells are laid as wooden bridge planks.
+@export var wood := false
 @export_group("Placement Effects")
 @export var damage_bonus := 0.0
 @export var wave_gold := 0

@@ -36,13 +36,15 @@ const CLOUD_HIGH := &"cloud_high"
 @export var stars := false
 ## Whether the active preset wants tower lamps; read by towers when they are built.
 static var lights_on := false
+## Last star / sun-glow globals sent (the RenderingServer getter is editor-only).
+static var current_stars := 0.0
+static var current_sun_glow := 0.0
 
 ## Applies to the level's Sun and WorldEnvironment. The Environment is duplicated
 ## so the shared level_environment.tres used by Boot warmup is never mutated.
 func apply(sun: DirectionalLight3D, world: WorldEnvironment) -> void:
 	lights_on = tower_lights
-	RenderingServer.global_shader_parameter_set(&"night_sky", 1.0 if stars else 0.0)
-	RenderingServer.global_shader_parameter_set(&"sun_glow", sun_glow)
+	set_sky_extras(1.0 if stars else 0.0, sun_glow)
 	if sun != null:
 		sun.light_color = sun_color
 		sun.light_energy = sun_energy
@@ -66,17 +68,54 @@ static func claim(owner: Object, preset: TimeOfDayPreset, sun: DirectionalLight3
 	if preset != null: preset.apply(sun, world)
 	else:
 		lights_on = false
-		RenderingServer.global_shader_parameter_set(&"night_sky", 0.0)
-		RenderingServer.global_shader_parameter_set(&"sun_glow", 0.0)
+		set_sky_extras(0.0, 0.0)
 		reset_clouds()
 
 static func release(owner: Object) -> void:
 	if _owner_id != owner.get_instance_id(): return
 	_owner_id = 0
 	lights_on = false
-	RenderingServer.global_shader_parameter_set(&"night_sky", 0.0)
-	RenderingServer.global_shader_parameter_set(&"sun_glow", 0.0)
+	set_sky_extras(0.0, 0.0)
 	reset_clouds()
+
+static func set_sky_extras(stars_amount: float, glow: float) -> void:
+	current_stars = stars_amount
+	current_sun_glow = glow
+	RenderingServer.global_shader_parameter_set(&"night_sky", stars_amount)
+	RenderingServer.global_shader_parameter_set(&"sun_glow", glow)
+
+## Eases the level's sun, environment, clouds, stars and sun glow from their
+## current values to `target` over `seconds`, then claims it for `owner` (lamps,
+## HUD flags). Used when an ACT brings its own sky (dusk deepening into night).
+static func blend_to(owner: Node, target: TimeOfDayPreset, sun: DirectionalLight3D, world: WorldEnvironment, seconds := 4.0) -> Tween:
+	if target == null: return null
+	var clouds: Array[Color] = current_clouds if current_clouds.size() == 2 else default_clouds()
+	var from := {"sun_color": sun.light_color if sun != null else target.sun_color, "sun_energy": sun.light_energy if sun != null else target.sun_energy,
+		"sun_rotation": sun.rotation if sun != null else Vector3.ZERO, "low": clouds[0], "high": clouds[1],
+		"stars": current_stars, "glow": current_sun_glow}
+	if world != null and world.environment != null:
+		world.environment = world.environment.duplicate()
+		from["background"] = world.environment.background_color
+		from["ambient"] = world.environment.ambient_light_color
+		from["ambient_energy"] = world.environment.ambient_light_energy
+	var to_rotation := target.sun_rotation_degrees*PI/180.0
+	var tween := owner.create_tween()
+	tween.tween_method(func(t: float):
+		var k := smoothstep(0.0, 1.0, t)
+		if sun != null:
+			sun.light_color = (from.sun_color as Color).lerp(target.sun_color, k)
+			sun.light_energy = lerpf(from.sun_energy, target.sun_energy, k)
+			var ra: Vector3 = from.sun_rotation
+			sun.rotation = Vector3(lerp_angle(ra.x, to_rotation.x, k), lerp_angle(ra.y, to_rotation.y, k), lerp_angle(ra.z, to_rotation.z, k))
+		if world != null and world.environment != null:
+			world.environment.background_color = (from.background as Color).lerp(target.background_color, k)
+			world.environment.ambient_light_color = (from.ambient as Color).lerp(target.ambient_color, k)
+			world.environment.ambient_light_energy = lerpf(from.ambient_energy, target.ambient_energy, k)
+		set_clouds((from.low as Color).lerp(target.cloud_low, k), (from.high as Color).lerp(target.cloud_high, k))
+		set_sky_extras(lerpf(from.stars, 1.0 if target.stars else 0.0, k), lerpf(from.glow, target.sun_glow, k)), 0.0, 1.0, seconds)
+	tween.tween_callback(func():
+		if is_instance_valid(owner): claim(owner, target, sun, world))
+	return tween
 
 static func set_clouds(low: Color, high: Color) -> void:
 	current_clouds = [low, high]

@@ -23,6 +23,9 @@ const TerrainLayout = preload("res://scripts/map/terrain/terrain_layout.gd")
 @export_range(0, 100, 1) var expansion_wave_interval := 0
 ## Exclude candidates beyond the base along these map-local axes, including corners.
 @export_flags("North", "East", "South", "West") var expansion_blocked_goal_sides := 0
+## Special cards handed over each time the player places a new entrance (e.g. wooden
+## bridge planks); list a card twice to give two.
+@export var expansion_cards: Array[SpecialCardDefinition] = []
 @export_group("Presentation")
 ## Fixed sun for the whole run (assets/data/rendering/time_of_day/). Null keeps
 ## the Sun as authored in main.tscn (noon).

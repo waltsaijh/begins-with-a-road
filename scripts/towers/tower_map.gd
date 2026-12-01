@@ -562,6 +562,13 @@ func _special_plan(card: BuildCard, cell: Vector3i, turns: int) -> Dictionary:
 	if not Snapshot.connects_terminals(layout.snapshot,reachable): return fail
 	return {"ok":true,"error":"","layout":layout,"cells":ground}
 
+## Wooden bridge cards: their straight road cells become wood_straight planks.
+func _lay_planks(cells: Variant) -> void:
+	for at: Vector2i in (cells.keys() if cells is Dictionary else cells):
+		var key := Vector3i(at.x, 0, at.y)
+		if TileConstants.base_item(map.get_cell_item(key)) == 1:
+			map.set_cell_item(key, TileConstants.WOOD_STRAIGHT, map.get_cell_item_orientation(key))
+
 func _place_special(card: BuildCard,cell: Vector3i,turns: int) -> Node3D:
 	var plan := _special_plan(card,cell,turns)
 	if not plan.ok: return null
@@ -573,6 +580,7 @@ func _place_special(card: BuildCard,cell: Vector3i,turns: int) -> Node3D:
 	var instance := card.special.create_visual()
 	instance.name = "Special_"+str(card.special.id)
 	var new_cells: Array[Vector3i] = ConstructionLayout.apply(placement,plan.layout)
+	if card.special.kind == SpecialCardDefinition.Kind.ROAD and card.special.wood: _lay_planks(plan.cells)
 	add_child(instance)
 	instance.global_transform = map.global_transform*Transform3D(Basis(Vector3.UP,-turns*PI/2),map.map_to_local(cell))
 	if card.special.kind == SpecialCardDefinition.Kind.TILE:
