@@ -1,6 +1,7 @@
 class_name SpecialEventManager
 extends Node
 signal resolved
+var choice_rule: Callable
 const RoadBuilder = preload("res://scripts/events/event_road_builder.gd")
 @export var catalog: Array[SpecialEventDefinition] = []
 @export var road_margin := 8
@@ -111,6 +112,7 @@ func begin(forced: SpecialEventDefinition = null) -> bool:
 	return true
 
 func choose(index: int) -> bool:
+	if choice_rule.is_valid() and not choice_rule.call(): return false
 	if active == null or _resolving or index < 0 or index > 1 or get_tree().paused or not option_error(active,index).is_empty(): return false
 	_resolving = true
 	for effect in active.effects(index):
@@ -121,6 +123,7 @@ func choose(index: int) -> bool:
 	return _execute(index)
 
 func select_target(tower: DefenseTower) -> bool:
+	if choice_rule.is_valid() and not choice_rule.call(): return false
 	if active == null or _target_option < 0 or not is_instance_valid(tower) or get_tree().paused: return false
 	var index := _target_option
 	var mode := ""

@@ -1,9 +1,14 @@
 extends Node3D
 signal cards_changed
+signal spell_cast(spell: CommanderSpell, cell: Vector3i, target_count: int)
+signal base_upgraded(id: String)
 signal selection_changed(card: BuildCard)
 signal card_placed(card: BuildCard, tower: Node3D, cell: Vector3i, rotation_steps: int)
 signal traffic_preview_changed(effect: Dictionary)
 signal build_preview_changed(card: BuildCard, cell: Vector3i, rotation_steps: int, error: String)
+## Scenario policy is checked by both GUI presentation and authoritative actions.
+var tutorial_rule: Callable
+var spell_rule: Callable
 var traffic_candidate := {}
 ## Only the independent construction playground installs this controller.
 var construction: Node
@@ -24,9 +29,12 @@ var selected := -1
 var commander_enabled := false
 const Upgrades = preload("res://scripts/cards/definitions/base_upgrades.gd")
 var milestone_counts := {}
+var participating_by_type := {}
+var participating_tower_count := 0
 var upgrades: Array[String] = []
+var pending_upgrade_tier := 0
 var base_level: int:
-	get: return upgrades.size() + 1
+	get: return upgrades.size() + 1 + int(pending_upgrade_tier > 0)
 var _first_strike := TileConstants.INVALID_CELL
 var _last_spell_wave := -1
 @onready var _spell_ring := preload("res://scripts/cards/presentation/spell_aim.gd").new()
@@ -53,6 +61,14 @@ var _shop_open := false
 var _hint_cell := TileConstants.INVALID_CELL
 var _mouse_in_viewport := true
 
+func allows_action(action: StringName, value: Variant = null) -> bool:
+	return not tutorial_rule.is_valid() or tutorial_rule.call(action,value)
+
+func refresh_policy() -> void:
+	for view: Button in hand.views:
+		view.phase_enabled = view.card != null and ((view.card.spell != null) == _wave_active) and allows_action(&"select",view.card)
+	$Shop.refresh_policy()
+
 func _ready() -> void:
 	build_history = preload("res://scripts/cards/build_history.gd").new()
 	add_child(build_history)
@@ -66,8 +82,6 @@ func _ready() -> void:
 		if card != null and card.spell != null: _store_spell(card.spell, card.quantity)
 		else: cards.append(card)
 	controller.graph_changed.connect(_invalidate)
-	towers.towers_changed.connect(_capture_milestones)
-	_capture_milestones()
 	towers.traffic.changed.connect(_invalidate)
 	towers.tower_upgraded.connect(func(_tower): _invalidate())
 	towers.relics.changed.connect(_invalidate)
@@ -206,6 +220,7 @@ func _position_paused_cards() -> void:
 	$Shop/View/Root.position.y = _shop_rest_y+offset
 
 func _on_wave_started() -> void:
+	_record_wave_participants()
 	build_history.entries.clear()
 	_wave_active = true
 	hand.set_combat_hand(true)
@@ -228,14 +243,14 @@ func _refresh_input_state() -> void:
 	select_card(-1)
 	hand.set_collapsed(_shop_open)
 	hand.set_stowed(entry_selection_active or _wave_start_pending or (_wave_active and not _has_spells()))
-	for view: Button in hand.views:
-		view.phase_enabled = view.card != null and ((view.card.spell != null) == _wave_active)
+	refresh_policy()
 
 func _can_cast() -> bool:
 	return commander_enabled and _wave_active and not (pause_locked or entry_selection_active or _wave_start_pending or _shop_open or ScreenTransition.active)
 
 func _can_use(index: int) -> bool:
 	if index < 0 or index >= cards.size() or cards[index] == null: return false
+	if not allows_action(&"select",cards[index]): return false
 	return (_can_cast() and not get_tree().paused) if cards[index].spell != null else not input_suspended
 
 func _has_spells() -> bool:
@@ -273,19 +288,31 @@ func _store_spell(spell: CommanderSpell, amount := 1) -> BuildCard:
 	cards.append(card)
 	return card
 
-func _capture_milestones() -> void:
-	if milestone_counts.size() == Upgrades.TIERS.size(): return
-	var counts := Upgrades.counts(towers)
-	var total := int(counts.values().reduce(func(a,b): return a+b, 0))
+func _record_wave_participants() -> void:
+	for tower: DefenseTower in towers.towers.values():
+		if tower.has_joined_wave or tower.definition == null or tower.health <= 0 or tower.is_queued_for_deletion(): continue
+		tower.has_joined_wave = true
+		var kind := tower.definition.name_key.get_slice(".", 1)
+		participating_by_type[kind] = participating_by_type.get(kind, 0) + 1
+		participating_tower_count += 1
+	# Towers join as a group when combat starts. Freeze the entire lineup for each new threshold.
 	for tier in range(1, Upgrades.TIERS.size()+1):
-		if total >= tier*5 and not milestone_counts.has(tier):
-			milestone_counts[tier] = counts
+		if participating_tower_count >= tier*5 and not milestone_counts.has(tier):
+			milestone_counts[tier] = participating_by_type.duplicate()
+
+func begin_base_upgrade() -> bool:
+	if not commander_enabled or not _shop_open or not $Shop.can_open() or not allows_action(&"upgrade"): return false
+	if pending_upgrade_tier != 0 or not milestone_counts.has(base_level): return false
+	pending_upgrade_tier = base_level
+	return true
 
 func accept_upgrade(id: String) -> bool:
-	if not commander_enabled or not _shop_open or not $Shop.can_open() or $Shop.purchase_rule.is_valid(): return false
-	if base_level > Upgrades.TIERS.size() or not id in Upgrades.TIERS[base_level - 1]: return false
-	if not milestone_counts.has(base_level) or not Upgrades.eligible(id, milestone_counts[base_level]): return false
+	if not commander_enabled or not _shop_open or not $Shop.can_open() or not allows_action(&"upgrade",id): return false
+	if pending_upgrade_tier == 0 or not id in Upgrades.TIERS[pending_upgrade_tier - 1]: return false
+	if not Upgrades.eligible(id, milestone_counts[pending_upgrade_tier]): return false
+	pending_upgrade_tier = 0
 	upgrades.append(id)
+	base_upgraded.emit(id)
 	if base_level == 4:
 		_append_spell(Upgrades.SPELLS[id])
 		_refresh_input_state()
@@ -312,6 +339,11 @@ func place_selected(cell: Vector3i) -> Node3D:
 		return null
 	var card := cards[selected]
 	if card.spell != null:
+		if spell_rule.is_valid():
+			var reason: String = spell_rule.call(card.spell,cell)
+			if not reason.is_empty():
+				_rejected_placement(card,cell,reason)
+				return null
 		if not card.spell.valid_target(towers.combat, cell) or cell == _first_strike:
 			GameAudio.play_effect(&"wrong_placement")
 			hand.views[selected].spell_feedback(false)
@@ -330,11 +362,13 @@ func place_selected(cell: Vector3i) -> Node3D:
 			cards.remove_at(index)
 			hand.remove_card(index)
 		_refresh_input_state()
+		spell_cast.emit(card.spell,cell,card.spell.targets_in(towers.combat,cell).size())
 		card.spell.resolve(towers.combat, cell)
 		if first != TileConstants.INVALID_CELL and towers.combat.wave.active: card.spell.resolve(towers.combat, first)
 		cards_changed.emit()
 		return self
 	var rotation_steps := turns
+	if not allows_action(&"place",card): return null
 	if is_instance_valid(construction):
 		var error: String = construction.validate_candidate(card,cell,turns)
 		if not error.is_empty():
@@ -349,7 +383,7 @@ func place_selected(cell: Vector3i) -> Node3D:
 		_dirty = true
 		_rejected_placement(card, cell, towers.last_error)
 		return null
-	GameAudio.play_effect(&"placement")
+	if not (tower is DefenseTower and tower.level > 1): GameAudio.play_effect(&"placement")
 	build_history.record(before,card,tower)
 	var removed := selected
 	cards.remove_at(removed)
@@ -363,6 +397,9 @@ func _rejected_placement(card: BuildCard, cell: Vector3i, reason: String) -> voi
 	GameAudio.play_effect(&"wrong_placement")
 	var anchor: Vector3 = placement.map.to_global(placement.map.map_to_local(cell)+Vector3.UP*0.3) if cell != TileConstants.INVALID_CELL else Vector3.ZERO
 	placement_notice.present(reason,anchor)
+	if card.spell != null:
+		if selected >= 0: hand.views[selected].spell_feedback(false)
+		return
 	if cell == TileConstants.INVALID_CELL or not card.configuration_error().is_empty(): return
 	var target: DefenseTower = towers.upgrade_target(cell,card)
 	if target != null: preview.show_upgrade(placement.map,target,towers.validate_card(card,cell,turns))
@@ -370,6 +407,7 @@ func _rejected_placement(card: BuildCard, cell: Vector3i, reason: String) -> voi
 	preview.flash_invalid()
 
 func rotate_card(amount: int) -> void:
+	if not allows_action(&"rotate"): return
 	if input_suspended or selected < 0:
 		return
 	for step in range(1,5):

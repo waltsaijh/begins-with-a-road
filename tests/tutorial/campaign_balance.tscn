@@ -1,0 +1,4 @@
+[gd_scene format=3]
+[ext_resource type="Script" path="res://tests/tutorial/campaign_balance.gd" id="script"]
+[node name="FirstLevelBalance" type="Node"]
+script = ExtResource("script")

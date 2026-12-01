@@ -96,6 +96,7 @@ func _restore_rider(cell: Vector3i) -> void:
 
 func sync() -> void:
 	_queued = false
+	if not is_inside_tree() or is_queued_for_deletion() or not is_instance_valid(map) or not map.is_inside_tree(): return
 	if _controller != null and _controller.computing:
 		return # graph_changed schedules the completed snapshot.
 	global_transform = map.global_transform
@@ -129,6 +130,7 @@ func sync() -> void:
 		if animate and (added or changed_appearance or jobs.has(cell)):
 			_transition(cell, previous, target, added, float(delays.get(cell,0.0)))
 		else:
+			if added and not animate: GameAudio.play_tile_landing()
 			_settle(cell)
 	for cell: Vector3i in _states.keys():
 		if not present.has(cell):
@@ -241,14 +243,19 @@ func _pose(job: Dictionary) -> void:
 
 func _process(delta: float) -> void:
 	if ScreenTransition.active: return
+	var landed := false
 	for cell: Vector3i in jobs.keys():
 		var job: Dictionary = jobs[cell]
+		var before: float = job.age
 		job.age += maxf(delta, 0.0)
+		if job.added and before < duration*TileAppearanceConstants.IMPACT and job.age >= duration*TileAppearanceConstants.IMPACT:
+			landed = true
 		if job.age >= duration:
 			_settle(cell)
 			_remove_job(cell)
 		else:
 			_pose(job)
+	if landed: GameAudio.play_tile_landing()
 	if jobs.is_empty():
 		set_process(false)
 

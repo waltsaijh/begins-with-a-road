@@ -38,8 +38,7 @@ func create_visual() -> Node3D:
 			var stone := BoxMesh.new()
 			stone.size = Vector3(0.72, 0.3, 0.64)
 			mesh.mesh = stone
-		var material := StandardMaterial3D.new()
-		material.albedo_color = accent_color
+		var material := SolidMaterials.opaque(accent_color)
 		material.roughness = 0.85
 		mesh.material_override = material
 		mesh.position = Vector3(cell.x, 0.25, cell.y)

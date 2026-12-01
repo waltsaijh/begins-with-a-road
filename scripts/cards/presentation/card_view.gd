@@ -99,6 +99,8 @@ func press_at(point: Vector2) -> void:
 	_refresh()
 
 func drag_to(point: Vector2) -> void:
+	# The spell preview follows the pointer in world space; keep its card in hand.
+	if card != null and card.spell != null: return
 	following = true
 	_pointer = point
 	set_process(true)

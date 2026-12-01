@@ -14,9 +14,10 @@ const OVERLAY_SCENES := [
 	"res://scenes/cards/components/card_preview.tscn",
 ]
 const HOLOGRAM := preload("res://assets/shaders/tutorial_hologram.gdshader")
+const TOWER_RANGE := preload("res://assets/materials/tower_range.tres")
 const TILE_LIBRARY := preload("res://assets/models/mesh_library.tres")
+const SOLID_COLOR := preload("res://assets/materials/solid_color.tres")
 const PILLAR := preload("res://assets/models/environment/stone_pillar_tall.tscn")
-const ISLAND := preload("res://assets/models/environment/distant_island_0.res")
 var completed := 0
 var total := 0
 var prepared := false
@@ -60,8 +61,9 @@ func _start() -> void:
 	if ScreenTransition.change_scene("res://scenes/menus/main_menu.tscn", &"", &"ui.loading.menu", true):
 		display.hide()
 
-## Instanced GridMap roads (solid_color + pillar_fade), a stone pillar, a distant
-## island and quads carrying the cloud / road-flow / placement / hologram shaders.
+## Instanced GridMap roads (solid_color + pillar_fade), a stone pillar (pillar_fade,
+## which distant islands share too) and quads carrying the cloud / road-flow /
+## placement / hologram shaders.
 ## Everything faces the camera for two frames, then is freed; the resources stay
 ## retained so the shaders are not released and relinked later.
 func _warm_world() -> void:
@@ -69,6 +71,9 @@ func _warm_world() -> void:
 	stage.name = "WorldWarmup"
 	stage.position = Vector3(0, 1, 0)
 	stage.rotation_degrees = Vector3(35, 25, 0)
+	# The boot camera keeps its width (see boot.tscn), so a narrow window
+	# (devtools docked) cannot cull the stage's left/right ends and skip
+	# their programs.
 	var tiles := GridMap.new()
 	tiles.mesh_library = TILE_LIBRARY
 	tiles.cell_size = Vector3.ONE
@@ -81,15 +86,41 @@ func _warm_world() -> void:
 	pillar.position = Vector3(0, -1, 0)
 	pillar.scale = Vector3.ONE*0.4
 	stage.add_child(pillar)
-	var island := MeshInstance3D.new()
-	island.mesh = ISLAND
-	island.position = Vector3(2, 0, 0)
-	island.scale = Vector3.ONE*0.4
-	# Match the game: distant islands, clouds and overlay effects never cast
-	# shadows, so warming their shadow-pass programs would only add work.
-	island.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	stage.add_child(island)
-	var retained: Array[Resource] = [TILE_LIBRARY, ISLAND]
+	# Point-lit variants: the mortar blast (and night torches) add an OmniLight,
+	# which needs its own solid_color programs, plain and instanced. Without
+	# this they compiled on the first mortar hit (Web freeze in wave 1).
+	# Lit: a plain mesh, a box and a MultiMesh in the enemy format. The unlit
+	# versions come from the GridMap and the enemy warmup (light freed first).
+	var lit := MeshInstance3D.new()
+	lit.mesh = $CommonGeometry.mesh
+	lit.material_override = SOLID_COLOR
+	lit.position = Vector3(1.8, 0.3, 0.5)
+	lit.scale = Vector3.ONE*0.4
+	stage.add_child(lit)
+	var box := MeshInstance3D.new()
+	box.mesh = BoxMesh.new()
+	box.material_override = SOLID_COLOR
+	box.position = Vector3(2.2, 0.3, 0.5)
+	box.scale = Vector3.ONE*0.3
+	stage.add_child(box)
+	var crowd := MultiMeshInstance3D.new()
+	crowd.multimesh = MultiMesh.new()
+	crowd.multimesh.transform_format = MultiMesh.TRANSFORM_3D
+	crowd.multimesh.use_colors = true
+	crowd.multimesh.use_custom_data = true
+	crowd.multimesh.mesh = $CommonGeometry.mesh
+	crowd.multimesh.instance_count = 1
+	crowd.multimesh.set_instance_transform(0, Transform3D(Basis.IDENTITY*0.4, Vector3(1.4, 0.3, 0.5)))
+	crowd.material_override = SOLID_COLOR
+	stage.add_child(crowd)
+	var point := OmniLight3D.new()
+	point.light_color = Color(1.0, 0.68, 0.32)
+	# Small range away from the GridMap: the roads must stay unlit so the
+	# plain instanced version compiles too.
+	point.omni_range = 1.2
+	point.position = Vector3(1.8, 0.8, 0.8)
+	stage.add_child(point)
+	var retained: Array[Resource] = [TILE_LIBRARY, crowd.multimesh, box.mesh]
 	var materials: Array[Material] = []
 	for path: String in OVERLAY_SCENES:
 		var source := (load(path) as PackedScene).instantiate()
@@ -100,6 +131,8 @@ func _warm_world() -> void:
 	var hologram := ShaderMaterial.new()
 	hologram.shader = HOLOGRAM
 	materials.append(hologram)
+	# Unit inspection's range overlay (first selected tower would compile it).
+	materials.append(TOWER_RANGE)
 	var quad := QuadMesh.new()
 	quad.size = Vector2(0.8, 0.8)
 	for i in materials.size():
@@ -108,6 +141,8 @@ func _warm_world() -> void:
 		view.material_override = materials[i]
 		view.position = Vector3(-3+i*1.0, 2, 0.5)
 		view.rotation_degrees = Vector3(-35, 0, 0)
+		# Match the game: clouds and overlay effects never cast shadows, so
+		# warming their shadow-pass programs would only add work.
 		view.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		stage.add_child(view)
 		retained.append(materials[i])
@@ -119,7 +154,9 @@ func _warm_world() -> void:
 		await _present()
 		await get_tree().process_frame
 		await _present()
-	stage.queue_free()
+	# Free now, not at frame end: the light must not reach the enemy warmup.
+	remove_child(stage)
+	stage.free()
 
 func _present() -> void:
 	if DisplayServer.get_name() == "headless": await get_tree().process_frame

@@ -1,7 +1,7 @@
 [gd_resource type="Resource" script_class="TowerDefinition" format=3 uid="uid://wi7jm2k8d4eq"]
 
 [ext_resource type="Resource" path="res://assets/data/towers/attacks/broadside.tres" id="1_xpn7g"]
-[ext_resource type="Resource" path="res://assets/data/towers/ranges/broadside.tres" id="2_av4gk"]
+[ext_resource type="Resource" uid="uid://by3mtd5856uo4" path="res://assets/data/towers/ranges/broadside.tres" id="2_av4gk"]
 [ext_resource type="Resource" path="res://assets/data/towers/growth/standard.tres" id="3_xpn7g"]
 [ext_resource type="PackedScene" path="res://assets/models/towers/broadside.tscn" id="4_ggahg"]
 [ext_resource type="Script" uid="uid://doqrighfmg4d4" path="res://scripts/towers/tower_definition.gd" id="5_l6yb8"]
@@ -37,7 +37,8 @@ icon = SubResource("CompressedTexture2D_x372t")
 accent_color = Color(0.7882353, 0.63529414, 0.92941177, 1)
 footprint = Array[Vector2i]([Vector2i(0, 0)])
 attack_area = ExtResource("2_av4gk")
-default_damage = 8.0
+default_damage = 5.0
+attack_interval = 0.5
 attack = ExtResource("1_xpn7g")
 preset_group = "base"
 tile_preset_candidates = Array[ExtResource("6_odhbd")]([SubResource("Resource_1ljdw"), SubResource("Resource_nf4w8"), SubResource("Resource_ilwns"), SubResource("Resource_3g8r7")])

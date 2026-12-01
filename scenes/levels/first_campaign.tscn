@@ -1,0 +1,5 @@
+[gd_scene format=3]
+[ext_resource type="PackedScene" path="res://scenes/level.tscn" id="level"]
+[ext_resource type="Resource" path="res://assets/data/levels/tutorial.tres" id="data"]
+[node name="CloudAlarm" instance=ExtResource("level")]
+level = ExtResource("data")

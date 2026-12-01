@@ -160,6 +160,7 @@ func fire_beam() -> bool:
 	return true
 
 func _process(delta: float) -> void:
+	delta *= CombatClock.speed(self)
 	if session == null: return
 	_hint.visible = beam_ready()
 	if _hint.visible:

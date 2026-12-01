@@ -5,6 +5,7 @@ var title := ""
 var detail := ""
 var tint := Color("648c88")
 var _hover := 0.0
+var flip_angle := 0.0
 var _last_usec := 0
 
 func _ready() -> void:
@@ -58,6 +59,16 @@ func _process(_delta: float) -> void:
 func _draw() -> void:
 	var center := size*0.5 + Vector2.UP*_hover*3
 	var radius := (30.0+_hover*2.0)*(0.95 if is_pressed() else 1.0)
+	if flip_angle != 0.0:
+		var width := maxf(0.012,absf(cos(flip_angle)))
+		var half_edge := 3.6*sin(flip_angle)
+		var edge := Vector2(half_edge,0)
+		draw_set_transform(center-edge,0,Vector2(width,1))
+		draw_circle(Vector2.ZERO,radius,Color("80532d"))
+		draw_set_transform(Vector2.ZERO,0,Vector2.ONE)
+		draw_rect(Rect2(center-Vector2(absf(half_edge),radius),Vector2(2*absf(half_edge),2*radius)),Color("aa7842"))
+		draw_set_transform(center+edge,0,Vector2(width,1))
+		center = Vector2.ZERO
 	draw_circle(center+Vector2(0,4),radius,Color(0.08,0.1,0.11,0.22))
 	draw_circle(center,radius,Color("ac7942"))
 	draw_circle(center-Vector2(0,1.5),radius-2,Color("e7c88a").lightened(_hover*0.12))

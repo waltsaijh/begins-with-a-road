@@ -77,7 +77,7 @@ func verify() -> void:
 		check(member.health == member.max_health - (1.0 if member == mice[0] else 0.0),"Mouse HP is independent")
 	var base_travel := 0.0
 	for speed in [1,2,4]:
-		check(Engine.time_scale == speed,"Unexpected HUD speed")
+		check(Engine.time_scale == 1 and CombatClock.speed(hud) == speed,"Unexpected HUD speed")
 		# The frame that dispatches a HUD press already has its previous delta.
 		await frames(2)
 		var start: float = sample.travelled_distance

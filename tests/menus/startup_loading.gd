@@ -94,7 +94,7 @@ func verify() -> void:
 	check(menu_loading_frames > 0, "Labeled startup handoff was not observed")
 	check(not transition.loading.visible, "Startup label leaked into the interactive menu")
 	check(total == selected.size()+2 and finished == total, "Startup work count did not complete")
-	check(service._retained_resources.has(load("res://assets/models/mesh_library.tres")) and service._retained_resources.has(load("res://assets/models/environment/distant_island_0.res")) and service._retained_resources.size() > 5, "World palette and level-only world materials were not retained")
+	check(service._retained_resources.has(load("res://assets/models/mesh_library.tres")) and service._retained_resources.has(load("res://assets/models/environment/stone_pillar_tall.res")) and service._retained_resources.size() > 5, "World palette and level-only world materials were not retained")
 	check(randi() == expected, "Startup preparation consumed gameplay RNG")
 	check(same_viewport, "Startup drew into a separate viewport")
 	if DisplayServer.get_name() != "headless":

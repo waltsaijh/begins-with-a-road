@@ -46,17 +46,12 @@ func _ready() -> void:
 	_update_visibility()
 	_invalidate()
 
-func _mesh_node(title: String, transparent: bool) -> MeshInstance3D:
+func _mesh_node(title: String, _transparent: bool) -> MeshInstance3D:
 	var instance := MeshInstance3D.new()
 	instance.name = title
 	instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	var material := StandardMaterial3D.new()
-	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	material.vertex_color_use_as_albedo = true
-	material.cull_mode = BaseMaterial3D.CULL_DISABLED
-	if transparent:
-		material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	instance.material_override = material
+	# Debug overlay: the shared transparent set either way (alpha 1 when opaque).
+	instance.material_override = SolidMaterials.transparent()
 	add_child(instance)
 	return instance
 

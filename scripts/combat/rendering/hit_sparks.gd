@@ -21,7 +21,8 @@ const STYLES := {
 	"blast": [[10, Color("ffb02e"), 2.6, 0.06, 0.32, 0.0], [8, Color("4a403a"), 2.0, 0.08, 0.6, 0.0]],
 }
 const ALL_AROUND := ["blast", "zap", "dust"]
-static var current: Node3D
+static var _scopes: Dictionary = {}
+var _scope_id := 0
 var _position := PackedVector3Array()
 var _velocity := PackedVector3Array()
 var _color := PackedColorArray()
@@ -32,7 +33,11 @@ var _lift := PackedFloat32Array()
 var _rng := RandomNumberGenerator.new()
 
 func _ready() -> void:
-	current = self
+	var scope: Node = get_parent()
+	while scope.get_parent() != null and not (scope.has_node("TowerMap") and scope.has_node("EnemyWave")):
+		scope = scope.get_parent()
+	_scope_id = scope.get_instance_id()
+	_scopes[_scope_id] = weakref(self)
 	top_level = true
 	global_transform = Transform3D.IDENTITY
 	cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -44,22 +49,27 @@ func _ready() -> void:
 	multimesh.mesh = box
 	multimesh.instance_count = LIMIT
 	multimesh.visible_instance_count = 0
-	var glow := StandardMaterial3D.new()
-	glow.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	glow.vertex_color_use_as_albedo = true
-	glow.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	# Brief and small: drawn over the struck body so big enemies never hide them.
-	glow.no_depth_test = true
+	# Shared transparent flag set (SolidMaterials); depth-tested like every
+	# other effect, so a chip inside a big body is hidden by it.
+	var glow := SolidMaterials.transparent()
 	glow.render_priority = 1
 	material_override = glow
 	set_process(false)
 
 func _exit_tree() -> void:
-	if current == self: current = null
+	if _scopes.has(_scope_id) and _scopes[_scope_id].get_ref() == self: _scopes.erase(_scope_id)
 
 ## Static entry for AttackPayload: emits on the live instance, if any.
-static func hit(at: Vector3, from: Vector3, kind: String) -> void:
-	if is_instance_valid(current) and STYLES.has(kind): current.emit(at, from, kind)
+static func hit(at: Vector3, from: Vector3, kind: String, context: Node) -> void:
+	if not STYLES.has(kind): return
+	# Nested demonstrations and codex worlds must not steal the game's renderer.
+	while is_instance_valid(context):
+		var reference: WeakRef = _scopes.get(context.get_instance_id())
+		if reference != null:
+			var renderer: Node = reference.get_ref()
+			if is_instance_valid(renderer) and renderer.is_inside_tree(): renderer.emit(at,from,kind)
+			return
+		context = context.get_parent()
 
 static func kind_for(tower: Node3D) -> String:
 	if not tower is DefenseTower or tower.definition == null: return ""
@@ -95,6 +105,7 @@ func clear() -> void:
 	set_process(false)
 
 func _process(delta: float) -> void:
+	delta *= CombatClock.speed(self)
 	var step := maxf(0.0, delta)
 	var i := 0
 	while i < _position.size():

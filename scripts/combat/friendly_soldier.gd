@@ -17,7 +17,6 @@ var phase := 0.0
 var model: Node3D
 var landing_height := 0.0
 var limbs: Array[Node3D] = []
-var health_fill: MeshInstance3D
 var skin: MeshInstance3D
 ## Optional cloth hung from the shoulders: trails back while walking, flicks on a lunge.
 var cape: Node3D
@@ -33,6 +32,11 @@ var slot_index := 0
 var temporary := false
 var shield := 0.0
 var shield_seconds := 0.0
+static func post_offset(slot: int, facing: int) -> Vector2:
+	if slot >= 2: return Vector2(BuildCard.rotate_cell(Vector2i.DOWN,facing))*0.18
+	var right := Vector2(BuildCard.rotate_cell(Vector2i.RIGHT,facing))
+	return right*(0.125 if slot == 1 else -0.125)
+
 func initialize(owner_tower: DefenseTower, slot: int, owner_manager: Node, rally_cell := Vector2i.ZERO) -> void:
 	slot_index = slot
 	tower = owner_tower
@@ -44,11 +48,8 @@ func initialize(owner_tower: DefenseTower, slot: int, owner_manager: Node, rally
 	if not temporary: tower.stats_changed.connect(_refresh_stats)
 	home = rally_cell if temporary else tower.garrison_cell()
 	var facing := 0 if temporary else tower.rotation_steps
-	var side := Vector2(BuildCard.rotate_cell(Vector2i(1,0),facing))*(6.0/48.0 if slot == 1 else (-6.0/48.0 if slot == 0 else 0.0))
+	var side := post_offset(slot,facing)
 	home_position = manager.world(home)+manager.map.global_basis*Vector3(side.x*manager.map.cell_size.x,0,side.y*manager.map.cell_size.z)
-	if slot >= 2:
-		var back := Vector2(BuildCard.rotate_cell(Vector2i(0,1),tower.rotation_steps))*0.18
-		home_position += manager.map.global_basis*Vector3(back.x*manager.map.cell_size.x,0,back.y*manager.map.cell_size.z)
 	global_position = home_position
 	rotation.y = -facing*PI/2
 	# Rest facing: away from the barracks, looking out over the road it guards.
@@ -65,23 +66,9 @@ func initialize(owner_tower: DefenseTower, slot: int, owner_manager: Node, rally
 	if skin != null:
 		_normal = skin.material_override
 		_hit = SolidMaterials.opaque(Color("f7e8c6"))
-	var bar := MeshInstance3D.new()
-	bar.mesh = QuadMesh.new()
-	bar.mesh.size = Vector2(0.35,0.035)
-	bar.position.y = float(model.get_meta("bar_height", 0.8))
-	var mat := StandardMaterial3D.new()
-	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	mat.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
-	mat.albedo_color = Color("173039")
-	bar.material_override = mat
-	add_child(bar)
-	# Billboarding drops node scale and turns node offsets with the soldier, so
-	# the fill is sized and shifted inside its own mesh (camera-facing space).
-	health_fill = MeshInstance3D.new()
-	health_fill.mesh = QuadMesh.new()
-	health_fill.material_override = mat.duplicate()
-	health_fill.material_override.albedo_color = Color("64dfc2")
-	bar.add_child(health_fill)
+	# The health bar is drawn by the enemy status overlay (same 2D bar as enemies).
+	_bar_height = float(model.get_meta("bar_height", 0.8))
+	add_to_group(&"friendly_status")
 	_fill_ratio = -1.0
 	_refresh_bar()
 func release() -> void:
@@ -236,20 +223,22 @@ static func _thrust_pose(t: float) -> Vector3:
 	var r := ease((t-0.5)/0.5, 2.0)
 	return Vector3(lerpf(-1.15, 0.0, r), shield, lerpf(-0.14, 0.0, r))
 
-const BAR_WIDTH := 0.35
-const BAR_HEIGHT := 0.035
 var _fill_ratio := -1.0
+var _bar_height := 0.8
 
-## Left-anchored fill; rebuilt only when the ratio changes.
+func health_ratio() -> float:
+	return clampf(health/settings.health, 0.0, 1.0) if settings != null and settings.health > 0.0 else 0.0
+
+## World point the overlay projects; the bar sits just above it on screen.
+func bar_anchor() -> Vector3:
+	return to_global(Vector3(0.0, _bar_height, 0.0))
+
+## Wakes the shared status overlay when the health ratio changes.
 func _refresh_bar() -> void:
-	if not is_instance_valid(health_fill) or settings == null: return
-	var ratio := clampf(health/settings.health, 0.0, 1.0)
+	if settings == null: return
+	var ratio := health_ratio()
 	if is_equal_approx(ratio, _fill_ratio): return
 	_fill_ratio = ratio
-	var quad: QuadMesh = health_fill.mesh
-	health_fill.visible = ratio > 0.0
-	quad.size = Vector2(maxf(0.001, BAR_WIDTH*ratio), BAR_HEIGHT)
-	# Slightly toward the camera so the fill never z-fights its background.
-	quad.center_offset = Vector3(-(BAR_WIDTH-BAR_WIDTH*ratio)*0.5, 0.0, 0.004)
+	if is_inside_tree(): get_tree().call_group(&"enemy_status_overlay", &"wake")
 
 func _exit_tree() -> void: release()

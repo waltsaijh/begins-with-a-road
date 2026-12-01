@@ -25,6 +25,7 @@ func _queue_refresh() -> void:
 
 func refresh() -> void:
 	_queued = false
+	if not is_inside_tree() or is_queued_for_deletion() or not is_instance_valid(map) or not map.is_inside_tree(): return
 	if controller.computing or not controller.graph.get("valid", false):
 		return
 	var roads: Array[Vector3i] = []

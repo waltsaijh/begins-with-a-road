@@ -1,4 +1,36 @@
+## 2026-11-30 六塔展示模型與特性
+
+## 2026-11-30 main ? Sandbox ??
+
+?????? 43f2e4d ?? origin/main 4ca120b????? tutorial.tres ?? Sandbox ???????????? main ???????????????HUD ????????? main ???headless ?? exit 0???62/62???97???15? result_actions ???????? exit 0??????????????? PASS?????????????? GPU?Web??? .godot/sync-main-2026-11-30?????????????? sandbox ?????? stash ??? main ??????
+
+正式塔牌配方取代空配方，避免多格塔回退成舊單格模型，起終點換正式營帳／城堡。迫擊砲三輪士兵→獵犬→飛行獸，弩箭雙朝向、舷砲雙側道路、兵營空中穿越；教學與圖鑑共用，中英說明同步。最新 headless 展示 240 項、分支與小視窗排版 138 項通過，1306 個翻譯值一致。原失敗、警告與命令見 docs/tutorial_campaign.md 最後章節；未跑新的 GPU，未提交／推送。
+
 # Routing Sandbox — Phase 5 交接
+
+## 2026-11-30 教學展示與凍結調查修訂
+
+本輪基於 8d0b649，未 commit／push。六塔展示改成沿窄路移動的敵軍，交叉火力四路都進入射程；可點塔／敵人看正式詳情，觀看前與中途可跳過，旋轉交給原鏡頭。基地／入口介紹改鏡頭帶看，聚光燈只標實際操作目標，對話依情境改位置／寬度並避讓目標。移除第二波前常駐的重看按鈕，在「進度 → 防禦塔」新增可隨時開啟的獨立攻擊展示；原戰場維持暫停，關閉恢復倍率與原鏡頭。
+
+修正了可重現的預熱網格殘留（舊版開關四次留下 1／2／3／4 個相機子節點）、離場後 deferred 導航／地塊更新、全域命中火花引用；另保護道路 shader 資料邊界、重用攻擊 Mesh。六塔循環、圖鑑立即關閉、正式單位檢視、法術、地塊、撤回與結算都有針對性回歸，本輪最終展示 213、完整教學 95、分支與版面 138、單位檢視 101、撤回 19、轉場 15 項通過，1300 個翻譯值一致；命令和原始失敗見 [tutorial_campaign.md](tutorial_campaign.md)。圖鑑舊測試五項 PNG 專用斷言與目前精銳／支援敵人的圖示規格不符，保持原失敗。
+
+玩家兩次凍結仍未定位為同一根因；原始日誌的 native stack 落在 NVIDIA OpenGL。唯一獲授權的 GPU 短測由 30 秒外部 watchdog 結束，約 26 秒記錄持續更新、第三輪敵軍、資源穩定，未新增原生崩潰；沒有完成標記，記為短測未重現／有界中止。沒有後續 GPU 重跑，側舷砲 GPU 與久留仍待驗證。F6 `tests/tutorial/render_probe.tscn` 可保留下一次 JSONL／圖片，手動短測規則與操作入口見 [tests/tutorial/README.md](../tests/tutorial/README.md)。
+
+## 2026-11-30 本地與遠端同步
+
+先以 76cd643 保存本地「雲海警報」六波第一關與既有 Frontier 空值移除，再合併 origin/experiment/routing-sandbox 65a007e（含 origin/main a61f32e）。保留新城堡、營帳、守衛、敵人呈現、主畫面與預熱更新，以及本地教學／採購／示範／撤回流程。AGENTS 衝突保留雙方紀錄；舊三波教學測試由新版六波流程取代；CSV 自動整合後重新匯入 translation，雙方 key 無遺失。
+
+本次 headless 匯入完成，完整流程94、分支137、轉場15、自然戰鬥29、撤回19、右鍵11項全部通過。自然六波通關剩12HP；翻譯逐值比對無差異。仍有部分退出 ObjectDB／Resource 清理警告；既有 Bridge Start2 道路缺陷保留，未跑 GPU／Web。日誌 .godot/sync-2026-11-30。依同步要求正常推送目前分支，不修改另外 main 工作樹或三份 stash。下方未提交註記為先前快照。
+
+## 2026-11-30 第一關：雲海警報
+
+基於 `experiment/routing-sandbox`／`fe4e254`，完成兩幕六波的劇情首關，本輪未 commit／push。使用者原有的 Frontier 30 行空值移除保持原樣。F6 開 `scenes/levels/first_campaign.tscn`，或 F5 從第一關正式選圖進入；每次可選完整／略過引導，正式試玩會保存通關進度。
+
+修正買交叉火力後刷新回退購買的根因：舊 rerolled 連線無條件回 BUY_NEW，購入後卻解除刷新規則。現在依成功交易與持牌前進，只有刷新教學接受刷新；UI、點放／拖放／快捷鍵與真實 API 共用政策。教學配方改成無價格的 TutorialCardRecipe，取正式塔價。波一後補足兩次採購＋一次刷新＋餘額（現 92），另給三塔；首波兩名護衛與射擊支援。加入六塔真實射程／攻擊的隔離演練、撤回及轉向重放、五塔免費升級、依選擇提示新法術、遺物→玩家選新入口→補防提醒、事件及普通通關／下一關。完整設計、檔案責任、經濟與驗證見 [tutorial_campaign.md](tutorial_campaign.md)。
+
+本次 4.7.2 有界單實例 headless：第一關流程 94、略過／五個 Lv.2 分支／輸入／雙語三尺寸 137、實際重玩／第一關至 Frontier／返回 15、自然戰鬥 29；另有原焦點幾何、商店、法術、拖放、目錄通過，撤回 19、右鍵 11、事件 295。自然戰鬥採正常收入再投資，六波後剩 8／20 HP，固定種子與部署保存在日誌。中英 translation 已重新匯入，1292 個語言值與 CSV 一致。未執行 GPU、Web 或長時間壓測，人工清單在 [tests/tutorial/README.md](../tests/tutorial/README.md)。
+
+保留兩類失敗：拖放四項動畫斷言是 fixed-fps 與實際時間混用，改用 max-fps 60、保持測試及產品不變即通過；舊 result_actions 的 Frontier→Bridge 被原始 Start2 非道路格擋住（37,0,0，tile 0），且舊測試將 Bridge 視為末關，與目前五關目錄不符。Bridge 場景／Level／TerrainLayout blob 與開始 HEAD 相同，本輪未改這份地圖及後半測試。完整第一關→Frontier 已獨立通過。日誌及命令在 `.godot/test-results/tutorial_campaign/`；原始失敗未覆寫。匯入 Safe save 與部分退出 ObjectDB／resource 警告仍記錄，無 GPU 驗收結論。
 
 ## 2026-11-30 main／sandbox 整合
 

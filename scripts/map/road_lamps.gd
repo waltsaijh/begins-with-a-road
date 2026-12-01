@@ -65,13 +65,11 @@ func _lamp(at: Vector3, _inward: Vector3) -> void:
 	dance.tween_property(lamp.get_child(4), "scale", Vector3(0.85, 1.25, 0.85), .2+randf()*.1)
 	dance.tween_property(lamp.get_child(4), "scale", Vector3(1.1, 0.85, 1.1), .24+randf()*.1)
 
+## Glowing or see-through parts use the shared transparent set (unshaded,
+## alpha-blended); solid parts the shared opaque set.
 static func _material(color: Color, glow := false, alpha := 1.0) -> StandardMaterial3D:
-	var m := StandardMaterial3D.new()
-	m.albedo_color = Color(color, alpha)
-	if glow: m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	if alpha < 1.0:
-		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-		m.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	if glow or alpha < 1.0: return SolidMaterials.transparent(Color(color, alpha))
+	var m := SolidMaterials.opaque(color)
 	m.roughness = 1.0
 	return m
 

@@ -3,9 +3,10 @@
 [ext_resource type="Script" path="res://scripts/towers/upgrade_feedback.gd" id="Feedback"]
 
 [sub_resource type="StandardMaterial3D" id="Spark"]
-shading_mode = 0
-vertex_color_use_as_albedo = true
 transparency = 1
+shading_mode = 0
+cull_mode = 2
+vertex_color_use_as_albedo = true
 
 [sub_resource type="PrismMesh" id="Fleck"]
 material = SubResource("Spark")
@@ -18,9 +19,10 @@ colors = PackedColorArray(1, 0.74, 0.32, 0, 1, 0.86, 0.54, 1, 1, 0.93, 0.72, 1, 
 [sub_resource type="StandardMaterial3D" id="Glow"]
 resource_local_to_scene = true
 transparency = 1
-blend_mode = 1
 shading_mode = 0
-albedo_color = Color(1, 0.78, 0.38, 0)
+cull_mode = 2
+vertex_color_use_as_albedo = true
+albedo_color = Color(1, 0.9, 0.6, 0)
 
 [node name="UpgradeFeedback" type="CPUParticles3D"]
 cast_shadow = 0

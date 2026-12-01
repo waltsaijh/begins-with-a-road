@@ -5,128 +5,678 @@
 [ext_resource type="Script" uid="uid://cahlwhgvymd6c" path="res://scripts/levels/definitions/wave_spawn_group.gd" id="3_xdshe"]
 [ext_resource type="Script" uid="uid://4q4c3cox24l5" path="res://scripts/levels/definitions/level_definition.gd" id="4_1wnvs"]
 [ext_resource type="Resource" path="res://assets/data/events/catalog.tres" id="5_v22cl"]
-[ext_resource type="PackedScene" path="res://scenes/maps/highroad.tscn" id="6_dcxvl"]
+[ext_resource type="PackedScene" uid="uid://bbls6l7xfsn2y" path="res://scenes/maps/highroad.tscn" id="6_dcxvl"]
 [ext_resource type="Resource" path="res://assets/data/rendering/time_of_day/noon.tres" id="7_5qudo"]
 
 [sub_resource type="Resource" id="Resource_4wuye"]
 script = ExtResource("3_xdshe")
-troop_path = "res://assets/data/troops/rat_collector.tres"
-start_tick = 1
-enemy_count = 1
+troop_path = "res://assets/data/troops/rats.tres"
+interval_ticks = 10
+
+[sub_resource type="Resource" id="Resource_xdshe"]
+script = ExtResource("2_ln8wr")
+groups = Array[ExtResource("3_xdshe")]([SubResource("Resource_4wuye")])
+move_speed = 1.25
+reward = 80
+
+[sub_resource type="Resource" id="Resource_1wnvs"]
+script = ExtResource("3_xdshe")
+troop_path = "res://assets/data/troops/quickfeet.tres"
+start_tick = 8
+enemy_count = 6
+interval_ticks = 4
 
 [sub_resource type="Resource" id="Resource_ln8wr"]
 script = ExtResource("3_xdshe")
-troop_path = "res://assets/data/troops/large_winged.tres"
-start_tick = 22
-enemy_count = 5
-interval_ticks = 2
+troop_path = "res://assets/data/troops/rook.tres"
+enemy_count = 1
+
+[sub_resource type="Resource" id="Resource_v22cl"]
+script = ExtResource("2_ln8wr")
+groups = Array[ExtResource("3_xdshe")]([SubResource("Resource_1wnvs"), SubResource("Resource_ln8wr")])
+move_speed = 1.25
+reward = 80
+
+[sub_resource type="Resource" id="Resource_5qudo"]
+script = ExtResource("3_xdshe")
+troop_path = "res://assets/data/troops/scout.tres"
+enemy_count = 2
+interval_ticks = 20
 
 [sub_resource type="Resource" id="Resource_gp5tt"]
-script = ExtResource("2_ln8wr")
-groups = Array[ExtResource("3_xdshe")]([SubResource("Resource_4wuye"), SubResource("Resource_ln8wr")])
-move_speed = 1.3
-reward = 60
-
-[sub_resource type="Resource" id="Resource_xdshe"]
 script = ExtResource("3_xdshe")
-troop_path = "res://assets/data/troops/soldier.tres"
+troop_path = "res://assets/data/troops/heavy.tres"
+start_tick = 8
+enemy_count = 4
+interval_ticks = 4
 
-[sub_resource type="Resource" id="Resource_1wnvs"]
+[sub_resource type="Resource" id="Resource_2umb5"]
 script = ExtResource("2_ln8wr")
-groups = Array[ExtResource("3_xdshe")]([SubResource("Resource_xdshe")])
+groups = Array[ExtResource("3_xdshe")]([SubResource("Resource_5qudo"), SubResource("Resource_gp5tt")])
+move_speed = 1.25
+reward = 80
+
+[sub_resource type="Resource" id="Resource_dcxvl"]
+script = ExtResource("1_4wuye")
+waves = Array[ExtResource("2_ln8wr")]([SubResource("Resource_xdshe"), SubResource("Resource_v22cl"), SubResource("Resource_2umb5")])
 
 [sub_resource type="Resource" id="Resource_mq52t"]
 script = ExtResource("3_xdshe")
 troop_path = "res://assets/data/troops/soldier.tres"
-enemy_count = 4
-interval_ticks = 8
+enemy_count = 6
+interval_ticks = 6
 
 [sub_resource type="Resource" id="Resource_eag6c"]
 script = ExtResource("3_xdshe")
-troop_path = "res://assets/data/troops/scout.tres"
+troop_path = "res://assets/data/troops/heavy.tres"
 start_tick = 10
-enemy_count = 3
-interval_ticks = 8
+enemy_count = 1
+interval_ticks = 16
 
 [sub_resource type="Resource" id="Resource_5dwyv"]
-script = ExtResource("2_ln8wr")
-groups = Array[ExtResource("3_xdshe")]([SubResource("Resource_mq52t"), SubResource("Resource_eag6c")])
-move_speed = 1.25
-reward = 60
+script = ExtResource("3_xdshe")
+troop_path = "res://assets/data/troops/bloodmage.tres"
+start_tick = 16
+enemy_count = 1
 
 [sub_resource type="Resource" id="Resource_n4qj7"]
-script = ExtResource("3_xdshe")
-troop_path = "res://assets/data/troops/rats.tres"
-interval_ticks = 6
+script = ExtResource("2_ln8wr")
+groups = Array[ExtResource("3_xdshe")]([SubResource("Resource_mq52t"), SubResource("Resource_eag6c"), SubResource("Resource_5dwyv")])
+move_speed = 1.3
+reward = 80
 
 [sub_resource type="Resource" id="Resource_wqwvc"]
 script = ExtResource("3_xdshe")
-troop_path = "res://assets/data/troops/rook.tres"
-start_tick = 15
-enemy_count = 2
-interval_ticks = 20
+troop_path = "res://assets/data/troops/rats.tres"
+enemy_count = 12
+interval_ticks = 8
 
 [sub_resource type="Resource" id="Resource_eymtp"]
-script = ExtResource("2_ln8wr")
-groups = Array[ExtResource("3_xdshe")]([SubResource("Resource_n4qj7"), SubResource("Resource_wqwvc")])
-move_speed = 1.25
-reward = 50
+script = ExtResource("3_xdshe")
+troop_path = "res://assets/data/troops/winged.tres"
+start_tick = 16
+enemy_count = 4
+interval_ticks = 6
 
 [sub_resource type="Resource" id="Resource_ecqfk"]
 script = ExtResource("3_xdshe")
-troop_path = "res://assets/data/troops/quickfeet.tres"
-enemy_count = 4
-interval_ticks = 10
+troop_path = "res://assets/data/troops/rook.tres"
+start_tick = 4
+enemy_count = 1
+interval_ticks = 20
 
 [sub_resource type="Resource" id="Resource_ltdo0"]
-script = ExtResource("3_xdshe")
-troop_path = "res://assets/data/troops/soldier.tres"
-start_tick = 6
-enemy_count = 6
-interval_ticks = 6
+script = ExtResource("2_ln8wr")
+groups = Array[ExtResource("3_xdshe")]([SubResource("Resource_wqwvc"), SubResource("Resource_eymtp"), SubResource("Resource_ecqfk")])
+move_speed = 1.3
+reward = 70
 
 [sub_resource type="Resource" id="Resource_k0tud"]
-script = ExtResource("2_ln8wr")
-groups = Array[ExtResource("3_xdshe")]([SubResource("Resource_ecqfk"), SubResource("Resource_ltdo0")])
-move_speed = 1.25
-reward = 50
+script = ExtResource("3_xdshe")
+troop_path = "res://assets/data/troops/heavy.tres"
+enemy_count = 4
+interval_ticks = 12
 
 [sub_resource type="Resource" id="Resource_ms2d8"]
 script = ExtResource("3_xdshe")
-troop_path = "res://assets/data/troops/heavy.tres"
-enemy_count = 2
-interval_ticks = 20
+troop_path = "res://assets/data/troops/quickfeet.tres"
+start_tick = 6
+enemy_count = 6
+interval_ticks = 4
 
 [sub_resource type="Resource" id="Resource_seure"]
 script = ExtResource("3_xdshe")
-troop_path = "res://assets/data/troops/soldier.tres"
-start_tick = 4
-enemy_count = 6
-interval_ticks = 6
+troop_path = "res://assets/data/troops/bloodmage.tres"
+start_tick = 10
+enemy_count = 2
+interval_ticks = 20
 
 [sub_resource type="Resource" id="Resource_w4e1k"]
 script = ExtResource("3_xdshe")
 troop_path = "res://assets/data/troops/bomber.tres"
-start_tick = 20
+start_tick = 24
 enemy_count = 1
 
 [sub_resource type="Resource" id="Resource_50d1p"]
 script = ExtResource("2_ln8wr")
-groups = Array[ExtResource("3_xdshe")]([SubResource("Resource_ms2d8"), SubResource("Resource_seure"), SubResource("Resource_w4e1k")])
-move_speed = 1.25
-reward = 40
+groups = Array[ExtResource("3_xdshe")]([SubResource("Resource_k0tud"), SubResource("Resource_ms2d8"), SubResource("Resource_seure"), SubResource("Resource_w4e1k")])
+move_speed = 1.3
+reward = 60
 
 [sub_resource type="Resource" id="Resource_jbsln"]
 script = ExtResource("1_4wuye")
+title = "ui.act.2"
 add_start_after_completion = false
-waves = Array[ExtResource("2_ln8wr")]([SubResource("Resource_gp5tt"), SubResource("Resource_1wnvs"), SubResource("Resource_5dwyv"), SubResource("Resource_eymtp"), SubResource("Resource_k0tud"), SubResource("Resource_50d1p")])
+waves = Array[ExtResource("2_ln8wr")]([SubResource("Resource_n4qj7"), SubResource("Resource_ltdo0"), SubResource("Resource_50d1p")])
+
+[sub_resource type="Resource" id="Resource_3wlw5"]
+script = ExtResource("3_xdshe")
+troop_path = "res://assets/data/troops/soldier.tres"
+enemy_count = 12
+batch_size = 2
+interval_ticks = 6
+
+[sub_resource type="Resource" id="Resource_ck8of"]
+script = ExtResource("3_xdshe")
+troop_path = "res://assets/data/troops/horn_player.tres"
+start_tick = 8
+enemy_count = 1
+
+[sub_resource type="Resource" id="Resource_wvxre"]
+script = ExtResource("3_xdshe")
+troop_path = "res://assets/data/troops/quickfeet.tres"
+start_tick = 12
+enemy_count = 6
+interval_ticks = 4
+
+[sub_resource type="Resource" id="Resource_6mwoo"]
+script = ExtResource("2_ln8wr")
+groups = Array[ExtResource("3_xdshe")]([SubResource("Resource_3wlw5"), SubResource("Resource_ck8of"), SubResource("Resource_wvxre")])
+move_speed = 1.35
+reward = 50
+
+[sub_resource type="Resource" id="Resource_ao0ja"]
+script = ExtResource("3_xdshe")
+troop_path = "res://assets/data/troops/rats.tres"
+enemy_count = 15
+interval_ticks = 8
+
+[sub_resource type="Resource" id="Resource_3l1ww"]
+script = ExtResource("3_xdshe")
+troop_path = "res://assets/data/troops/rat_collector.tres"
+start_tick = 4
+enemy_count = 1
+
+[sub_resource type="Resource" id="Resource_6y11i"]
+script = ExtResource("3_xdshe")
+troop_path = "res://assets/data/troops/rook.tres"
+start_tick = 10
+enemy_count = 4
+batch_size = 2
+interval_ticks = 16
+
+[sub_resource type="Resource" id="Resource_ksyl3"]
+script = ExtResource("3_xdshe")
+troop_path = "res://assets/data/troops/scout.tres"
+start_tick = 20
+enemy_count = 4
+interval_ticks = 6
+
+[sub_resource type="Resource" id="Resource_4pt4w"]
+script = ExtResource("2_ln8wr")
+groups = Array[ExtResource("3_xdshe")]([SubResource("Resource_ao0ja"), SubResource("Resource_3l1ww"), SubResource("Resource_6y11i"), SubResource("Resource_ksyl3")])
+move_speed = 1.35
+reward = 45
+
+[sub_resource type="Resource" id="Resource_ties2"]
+script = ExtResource("3_xdshe")
+troop_path = "res://assets/data/troops/heavy.tres"
+enemy_count = 6
+batch_size = 2
+interval_ticks = 14
+
+[sub_resource type="Resource" id="Resource_ok1k2"]
+script = ExtResource("3_xdshe")
+troop_path = "res://assets/data/troops/horn_player.tres"
+start_tick = 6
+enemy_count = 2
+interval_ticks = 24
+
+[sub_resource type="Resource" id="Resource_8c1lm"]
+script = ExtResource("3_xdshe")
+troop_path = "res://assets/data/troops/bloodmage.tres"
+start_tick = 10
+enemy_count = 2
+interval_ticks = 20
+
+[sub_resource type="Resource" id="Resource_0w56q"]
+script = ExtResource("3_xdshe")
+troop_path = "res://assets/data/troops/rat_collector.tres"
+start_tick = 16
+enemy_count = 1
+
+[sub_resource type="Resource" id="Resource_q3dy3"]
+script = ExtResource("3_xdshe")
+troop_path = "res://assets/data/troops/winged.tres"
+start_tick = 24
+enemy_count = 8
+interval_ticks = 5
+
+[sub_resource type="Resource" id="Resource_eu2gh"]
+script = ExtResource("2_ln8wr")
+groups = Array[ExtResource("3_xdshe")]([SubResource("Resource_ties2"), SubResource("Resource_ok1k2"), SubResource("Resource_8c1lm"), SubResource("Resource_0w56q"), SubResource("Resource_q3dy3")])
+move_speed = 1.35
+reward = 40
+
+[sub_resource type="Resource" id="Resource_ggpc1"]
+script = ExtResource("1_4wuye")
+title = "ui.act.3"
+waves = Array[ExtResource("2_ln8wr")]([SubResource("Resource_6mwoo"), SubResource("Resource_4pt4w"), SubResource("Resource_eu2gh")])
+
+[sub_resource type="Resource" id="Resource_0cbcc"]
+script = ExtResource("3_xdshe")
+troop_path = "res://assets/data/troops/rats.tres"
+start_tick = 4
+enemy_count = 25
+interval_ticks = 6
+
+[sub_resource type="Resource" id="Resource_22spo"]
+script = ExtResource("3_xdshe")
+troop_path = "res://assets/data/troops/elite_soldier.tres"
+enemy_count = 6
+batch_size = 2
+interval_ticks = 10
+
+[sub_resource type="Resource" id="Resource_fc3mn"]
+script = ExtResource("3_xdshe")
+troop_path = "res://assets/data/troops/horn_player.tres"
+start_tick = 6
+enemy_count = 2
+interval_ticks = 20
+
+[sub_resource type="Resource" id="Resource_c82ls"]
+script = ExtResource("3_xdshe")
+troop_path = "res://assets/data/troops/bomber.tres"
+start_tick = 16
+enemy_count = 2
+interval_ticks = 12
+
+[sub_resource type="Resource" id="Resource_tr6w2"]
+script = ExtResource("2_ln8wr")
+groups = Array[ExtResource("3_xdshe")]([SubResource("Resource_0cbcc"), SubResource("Resource_22spo"), SubResource("Resource_fc3mn"), SubResource("Resource_c82ls")])
+move_speed = 1.45
+reward = 35
+
+[sub_resource type="Resource" id="Resource_l33b6"]
+script = ExtResource("3_xdshe")
+troop_path = "res://assets/data/troops/rat_collector.tres"
+enemy_count = 1
+interval_ticks = 24
+
+[sub_resource type="Resource" id="Resource_i2t3g"]
+script = ExtResource("3_xdshe")
+troop_path = "res://assets/data/troops/bloodmage.tres"
+start_tick = 8
+enemy_count = 3
+interval_ticks = 12
+
+[sub_resource type="Resource" id="Resource_kntlx"]
+script = ExtResource("3_xdshe")
+troop_path = "res://assets/data/troops/elite_heavy.tres"
+start_tick = 12
+enemy_count = 2
+batch_size = 2
+
+[sub_resource type="Resource" id="Resource_hnblg"]
+script = ExtResource("3_xdshe")
+troop_path = "res://assets/data/troops/winged.tres"
+start_tick = 20
+enemy_count = 12
+batch_size = 3
+interval_ticks = 6
+
+[sub_resource type="Resource" id="Resource_0i38o"]
+script = ExtResource("2_ln8wr")
+groups = Array[ExtResource("3_xdshe")]([SubResource("Resource_l33b6"), SubResource("Resource_i2t3g"), SubResource("Resource_kntlx"), SubResource("Resource_hnblg")])
+move_speed = 1.45
+reward = 30
+
+[sub_resource type="Resource" id="Resource_wetc0"]
+script = ExtResource("3_xdshe")
+troop_path = "res://assets/data/troops/horn_player.tres"
+enemy_count = 2
+interval_ticks = 24
+
+[sub_resource type="Resource" id="Resource_obyey"]
+script = ExtResource("3_xdshe")
+troop_path = "res://assets/data/troops/heavy.tres"
+start_tick = 4
+enemy_count = 8
+batch_size = 2
+interval_ticks = 10
+
+[sub_resource type="Resource" id="Resource_vbaph"]
+script = ExtResource("3_xdshe")
+troop_path = "res://assets/data/troops/rat_collector.tres"
+start_tick = 8
+enemy_count = 1
+interval_ticks = 24
+
+[sub_resource type="Resource" id="Resource_2e6n7"]
+script = ExtResource("3_xdshe")
+troop_path = "res://assets/data/troops/scout.tres"
+start_tick = 16
+enemy_count = 8
+interval_ticks = 3
+
+[sub_resource type="Resource" id="Resource_jjftu"]
+script = ExtResource("3_xdshe")
+troop_path = "res://assets/data/troops/large_winged.tres"
+start_tick = 28
+enemy_count = 2
+interval_ticks = 8
+
+[sub_resource type="Resource" id="Resource_tib8c"]
+script = ExtResource("2_ln8wr")
+groups = Array[ExtResource("3_xdshe")]([SubResource("Resource_wetc0"), SubResource("Resource_obyey"), SubResource("Resource_vbaph"), SubResource("Resource_2e6n7"), SubResource("Resource_jjftu")])
+move_speed = 1.45
+reward = 30
+
+[sub_resource type="Resource" id="Resource_kv7ig"]
+script = ExtResource("1_4wuye")
+title = "ui.act.4"
+add_start_after_completion = false
+waves = Array[ExtResource("2_ln8wr")]([SubResource("Resource_tr6w2"), SubResource("Resource_0i38o"), SubResource("Resource_tib8c")])
+
+[sub_resource type="Resource" id="Resource_cfkhs"]
+script = ExtResource("3_xdshe")
+troop_path = "res://assets/data/troops/rats.tres"
+enemy_count = 30
+interval_ticks = 4
+
+[sub_resource type="Resource" id="Resource_jrnfs"]
+script = ExtResource("3_xdshe")
+troop_path = "res://assets/data/troops/elite_soldier.tres"
+batch_size = 2
+interval_ticks = 6
+
+[sub_resource type="Resource" id="Resource_lkskt"]
+script = ExtResource("3_xdshe")
+troop_path = "res://assets/data/troops/heavy.tres"
+start_tick = 6
+enemy_count = 6
+batch_size = 2
+interval_ticks = 10
+
+[sub_resource type="Resource" id="Resource_ygw28"]
+script = ExtResource("3_xdshe")
+troop_path = "res://assets/data/troops/horn_player.tres"
+start_tick = 10
+enemy_count = 2
+interval_ticks = 20
+
+[sub_resource type="Resource" id="Resource_nwg2l"]
+script = ExtResource("3_xdshe")
+troop_path = "res://assets/data/troops/bloodmage.tres"
+start_tick = 12
+enemy_count = 3
+interval_ticks = 12
+
+[sub_resource type="Resource" id="Resource_ryw66"]
+script = ExtResource("2_ln8wr")
+groups = Array[ExtResource("3_xdshe")]([SubResource("Resource_cfkhs"), SubResource("Resource_jrnfs"), SubResource("Resource_lkskt"), SubResource("Resource_ygw28"), SubResource("Resource_nwg2l")])
+move_speed = 1.5
+reward = 20
+
+[sub_resource type="Resource" id="Resource_wthj4"]
+script = ExtResource("3_xdshe")
+troop_path = "res://assets/data/troops/quickfeet.tres"
+enemy_count = 12
+batch_size = 3
+interval_ticks = 6
+
+[sub_resource type="Resource" id="Resource_e00h3"]
+script = ExtResource("3_xdshe")
+troop_path = "res://assets/data/troops/rat_collector.tres"
+start_tick = 4
+enemy_count = 1
+interval_ticks = 30
+
+[sub_resource type="Resource" id="Resource_i4kje"]
+script = ExtResource("3_xdshe")
+troop_path = "res://assets/data/troops/large_winged.tres"
+start_tick = 8
+enemy_count = 6
+batch_size = 2
+interval_ticks = 10
+
+[sub_resource type="Resource" id="Resource_gdb8q"]
+script = ExtResource("3_xdshe")
+troop_path = "res://assets/data/troops/bomber.tres"
+start_tick = 12
+enemy_count = 4
+interval_ticks = 10
+
+[sub_resource type="Resource" id="Resource_ikvji"]
+script = ExtResource("3_xdshe")
+troop_path = "res://assets/data/troops/winged.tres"
+start_tick = 16
+enemy_count = 16
+batch_size = 2
+interval_ticks = 4
+
+[sub_resource type="Resource" id="Resource_pynkk"]
+script = ExtResource("2_ln8wr")
+groups = Array[ExtResource("3_xdshe")]([SubResource("Resource_wthj4"), SubResource("Resource_e00h3"), SubResource("Resource_i4kje"), SubResource("Resource_gdb8q"), SubResource("Resource_ikvji")])
+move_speed = 1.5
+reward = 20
+
+[sub_resource type="Resource" id="Resource_w886m"]
+script = ExtResource("3_xdshe")
+troop_path = "res://assets/data/troops/elite_heavy.tres"
+enemy_count = 4
+batch_size = 2
+interval_ticks = 16
+
+[sub_resource type="Resource" id="Resource_dnlsi"]
+script = ExtResource("3_xdshe")
+troop_path = "res://assets/data/troops/rook.tres"
+start_tick = 4
+enemy_count = 8
+batch_size = 2
+interval_ticks = 10
+
+[sub_resource type="Resource" id="Resource_qdupc"]
+script = ExtResource("3_xdshe")
+troop_path = "res://assets/data/troops/horn_player.tres"
+start_tick = 8
+enemy_count = 3
+interval_ticks = 16
+
+[sub_resource type="Resource" id="Resource_y6yyd"]
+script = ExtResource("3_xdshe")
+troop_path = "res://assets/data/troops/bloodmage.tres"
+start_tick = 10
+enemy_count = 4
+interval_ticks = 10
+
+[sub_resource type="Resource" id="Resource_p8w8w"]
+script = ExtResource("3_xdshe")
+troop_path = "res://assets/data/troops/rat_collector.tres"
+start_tick = 12
+enemy_count = 1
+interval_ticks = 24
+
+[sub_resource type="Resource" id="Resource_8j247"]
+script = ExtResource("3_xdshe")
+troop_path = "res://assets/data/troops/scout.tres"
+start_tick = 24
+interval_ticks = 3
+
+[sub_resource type="Resource" id="Resource_rnbgo"]
+script = ExtResource("2_ln8wr")
+groups = Array[ExtResource("3_xdshe")]([SubResource("Resource_w886m"), SubResource("Resource_dnlsi"), SubResource("Resource_qdupc"), SubResource("Resource_y6yyd"), SubResource("Resource_p8w8w"), SubResource("Resource_8j247")])
+move_speed = 1.5
+reward = 15
+
+[sub_resource type="Resource" id="Resource_ix77p"]
+script = ExtResource("1_4wuye")
+title = "ui.act.5"
+add_start_after_completion = false
+waves = Array[ExtResource("2_ln8wr")]([SubResource("Resource_ryw66"), SubResource("Resource_pynkk"), SubResource("Resource_rnbgo")])
+
+[sub_resource type="Resource" id="Resource_e3x7m"]
+script = ExtResource("3_xdshe")
+troop_path = "res://assets/data/troops/rats.tres"
+enemy_count = 42
+interval_ticks = 4
+
+[sub_resource type="Resource" id="Resource_jcx7o"]
+script = ExtResource("3_xdshe")
+troop_path = "res://assets/data/troops/elite_soldier.tres"
+enemy_count = 12
+batch_size = 3
+interval_ticks = 8
+
+[sub_resource type="Resource" id="Resource_30hly"]
+script = ExtResource("3_xdshe")
+troop_path = "res://assets/data/troops/heavy.tres"
+start_tick = 4
+enemy_count = 8
+batch_size = 2
+interval_ticks = 8
+
+[sub_resource type="Resource" id="Resource_mofs7"]
+script = ExtResource("3_xdshe")
+troop_path = "res://assets/data/troops/horn_player.tres"
+start_tick = 8
+enemy_count = 3
+interval_ticks = 16
+
+[sub_resource type="Resource" id="Resource_r0avu"]
+script = ExtResource("3_xdshe")
+troop_path = "res://assets/data/troops/bloodmage.tres"
+start_tick = 12
+enemy_count = 4
+interval_ticks = 10
+
+[sub_resource type="Resource" id="Resource_vmoca"]
+script = ExtResource("2_ln8wr")
+groups = Array[ExtResource("3_xdshe")]([SubResource("Resource_e3x7m"), SubResource("Resource_jcx7o"), SubResource("Resource_30hly"), SubResource("Resource_mofs7"), SubResource("Resource_r0avu")])
+move_speed = 1.55
+
+[sub_resource type="Resource" id="Resource_fif5l"]
+script = ExtResource("3_xdshe")
+troop_path = "res://assets/data/troops/large_winged.tres"
+enemy_count = 8
+batch_size = 2
+interval_ticks = 8
+
+[sub_resource type="Resource" id="Resource_f0lp3"]
+script = ExtResource("3_xdshe")
+troop_path = "res://assets/data/troops/rat_collector.tres"
+start_tick = 4
+enemy_count = 2
+interval_ticks = 20
+
+[sub_resource type="Resource" id="Resource_nb8oo"]
+script = ExtResource("3_xdshe")
+troop_path = "res://assets/data/troops/scout.tres"
+start_tick = 8
+interval_ticks = 3
+
+[sub_resource type="Resource" id="Resource_f6eeh"]
+script = ExtResource("3_xdshe")
+troop_path = "res://assets/data/troops/winged.tres"
+start_tick = 12
+enemy_count = 22
+batch_size = 2
+interval_ticks = 4
+
+[sub_resource type="Resource" id="Resource_seikd"]
+script = ExtResource("3_xdshe")
+troop_path = "res://assets/data/troops/bomber.tres"
+start_tick = 16
+enemy_count = 6
+batch_size = 2
+interval_ticks = 10
+
+[sub_resource type="Resource" id="Resource_oyewt"]
+script = ExtResource("3_xdshe")
+troop_path = "res://assets/data/troops/quickfeet.tres"
+start_tick = 20
+enemy_count = 15
+batch_size = 3
+interval_ticks = 5
+
+[sub_resource type="Resource" id="Resource_qbqd7"]
+script = ExtResource("2_ln8wr")
+groups = Array[ExtResource("3_xdshe")]([SubResource("Resource_fif5l"), SubResource("Resource_f0lp3"), SubResource("Resource_nb8oo"), SubResource("Resource_f6eeh"), SubResource("Resource_seikd"), SubResource("Resource_oyewt")])
+move_speed = 1.55
+
+[sub_resource type="Resource" id="Resource_u8qa4"]
+script = ExtResource("3_xdshe")
+troop_path = "res://assets/data/troops/elite_heavy.tres"
+enemy_count = 4
+batch_size = 2
+interval_ticks = 14
+
+[sub_resource type="Resource" id="Resource_6ud4e"]
+script = ExtResource("3_xdshe")
+troop_path = "res://assets/data/troops/rook.tres"
+start_tick = 8
+enemy_count = 8
+batch_size = 2
+interval_ticks = 12
+
+[sub_resource type="Resource" id="Resource_80wr1"]
+script = ExtResource("3_xdshe")
+troop_path = "res://assets/data/troops/bloodmage.tres"
+start_tick = 12
+enemy_count = 5
+interval_ticks = 10
+
+[sub_resource type="Resource" id="Resource_jny34"]
+script = ExtResource("3_xdshe")
+troop_path = "res://assets/data/troops/horn_player.tres"
+start_tick = 16
+enemy_count = 4
+interval_ticks = 14
+
+[sub_resource type="Resource" id="Resource_auyem"]
+script = ExtResource("3_xdshe")
+troop_path = "res://assets/data/troops/rat_collector.tres"
+start_tick = 20
+enemy_count = 1
+interval_ticks = 30
+
+[sub_resource type="Resource" id="Resource_qjxpr"]
+script = ExtResource("3_xdshe")
+troop_path = "res://assets/data/troops/ravager.tres"
+start_tick = 56
+enemy_count = 1
+
+[sub_resource type="Resource" id="Resource_73pj3"]
+script = ExtResource("3_xdshe")
+troop_path = "res://assets/data/troops/heavy.tres"
+start_tick = 64
+batch_size = 2
+interval_ticks = 10
+
+[sub_resource type="Resource" id="Resource_4ugx8"]
+script = ExtResource("3_xdshe")
+troop_path = "res://assets/data/troops/elite_soldier.tres"
+start_tick = 72
+enemy_count = 6
+batch_size = 2
+interval_ticks = 8
+
+[sub_resource type="Resource" id="Resource_shpl7"]
+script = ExtResource("3_xdshe")
+troop_path = "res://assets/data/troops/large_winged.tres"
+start_tick = 80
+enemy_count = 4
+batch_size = 2
+interval_ticks = 8
+
+[sub_resource type="Resource" id="Resource_gmger"]
+script = ExtResource("2_ln8wr")
+groups = Array[ExtResource("3_xdshe")]([SubResource("Resource_u8qa4"), SubResource("Resource_6ud4e"), SubResource("Resource_80wr1"), SubResource("Resource_jny34"), SubResource("Resource_auyem"), SubResource("Resource_qjxpr"), SubResource("Resource_73pj3"), SubResource("Resource_4ugx8"), SubResource("Resource_shpl7")])
+move_speed = 1.55
+reward = 0
+
+[sub_resource type="Resource" id="Resource_717pp"]
+script = ExtResource("1_4wuye")
+title = "ui.act.6"
+add_start_after_completion = false
+waves = Array[ExtResource("2_ln8wr")]([SubResource("Resource_vmoca"), SubResource("Resource_qbqd7"), SubResource("Resource_gmger")])
 
 [resource]
 script = ExtResource("4_1wnvs")
 level_id = "highroad"
 required_to_complete_levels = PackedStringArray("tutorial", "frontier")
 terrain = ExtResource("6_dcxvl")
-acts = Array[ExtResource("1_4wuye")]([SubResource("Resource_jbsln")])
+acts = Array[ExtResource("1_4wuye")]([SubResource("Resource_dcxvl"), SubResource("Resource_jbsln"), SubResource("Resource_ggpc1"), SubResource("Resource_kv7ig"), SubResource("Resource_ix77p"), SubResource("Resource_717pp")])
 base_health = 20
 starting_gold = 9
 opening_shop = true

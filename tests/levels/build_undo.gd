@@ -74,6 +74,16 @@ func verify() -> void:
 	check(not history.available(), "Empty history")
 	var original: Dictionary = history.capture().ground
 	var coins: int = shop.coins
+	var reinforcement := Cards.card("corner")
+	cards.add_card(reinforcement)
+	cards.select_card(cards.cards.find(reinforcement))
+	check(cards.place_selected(cell) == tower and tower.level == 2,"Upgrade an existing tower as the only action this round")
+	await frames()
+	check(history.button.visible and history.available(),"A standalone upgrade exposes Undo")
+	history.undo()
+	check(tower.level == 1 and cards.cards.has(reinforcement) and history.capture().ground == original,"Undo keeps the tower in place and returns the exact upgrade card")
+	cards.cards.erase(reinforcement)
+	cards.hand.set_cards(cards.cards)
 	cards.select_card(0)
 	var placed: Node3D = cards.place_selected(Vector3i(9,0,4))
 	check(placed != null, "Place card")

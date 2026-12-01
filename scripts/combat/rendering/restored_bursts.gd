@@ -71,8 +71,7 @@ func mortar_impact(at: Vector3, radius := 1.0, with_core := true) -> void:
 	light.light_energy = 0.0
 	light.position = Vector3.UP*0.35*size
 	blast.add_child(light)
-	var sparks: Node3D = preload("res://scripts/combat/rendering/hit_sparks.gd").current
-	if is_instance_valid(sparks): sparks.emit(at+Vector3.UP*0.12*size, at, "blast")
+	preload("res://scripts/combat/rendering/hit_sparks.gd").hit(at+Vector3.UP*0.12*size, at, "blast", self)
 	bursts.append({"root":root,"particles":particles,"ring":ring,"core":core,"age":0.0,"life":BLAST_LIFE,"kind":"mortar_impact",
 		"blast":blast,"size":size,"flash":flash,"fire":fire,"fire_rest":fire_rest,"smoke":smoke,"smoke_rest":smoke_rest,"scorch":scorch,"light":light})
 
@@ -147,6 +146,7 @@ func _advance_blast(burst: Dictionary) -> void:
 	burst.light.visible = l < 1.0
 
 func _process(delta: float) -> void:
+	delta *= CombatClock.speed(self)
 	for i in range(bursts.size()-1,-1,-1):
 		var burst: Dictionary = bursts[i]; burst.age += delta
 		var t: float = burst.age/burst.life

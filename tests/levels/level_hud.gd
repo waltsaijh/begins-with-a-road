@@ -119,10 +119,10 @@ func verify() -> void:
 		check(buttons[i].get_global_rect().end.x < buttons[i+1].get_global_rect().position.x and is_equal_approx(buttons[i].get_global_rect().get_center().y, buttons[i+1].get_global_rect().get_center().y), "Header actions do not form one horizontal row")
 	for speed in [2, 4, 1]:
 		await click(hud.speed_button)
-		check(Engine.time_scale == speed and hud.speed_button.text.is_empty() and hud.speed_button.icon == hud.SPEED_ICONS[hud.speed_index], "Speed button did not cycle 1x/2x/4x icons")
+		check(Engine.time_scale == 1 and CombatClock.speed(hud) == speed and hud.speed_button.text.is_empty() and hud.speed_button.icon == hud.SPEED_ICONS[hud.speed_index], "Speed button did not cycle 1x/2x/4x icons")
 	for speed in [2,4,1]:
 		shortcut(KEY_TAB)
-		check(Engine.time_scale == speed,"Tab did not cycle 1x/2x/4x")
+		check(Engine.time_scale == 1 and CombatClock.speed(hud) == speed,"Tab did not cycle 1x/2x/4x")
 	shortcut(KEY_TAB,true)
 	check(Engine.time_scale == 1,"Held Tab repeated the speed change")
 	shortcut(KEY_ESCAPE)
@@ -197,6 +197,13 @@ func verify() -> void:
 	scene._process(2.0)
 	await frames()
 	check(wave.active and not wave.living_enemies().is_empty(), "Wave did not start after resuming the transition")
+	var runner: Node3D = wave.living_enemies()[0]
+	for multiplier in [1.0,2.0,4.0]:
+		var before: float = runner.travelled_distance
+		runner._process(0.02)
+		check(is_equal_approx(runner.travelled_distance-before,runner.move_speed*0.02*multiplier),"Enemy movement follows the selected battle clock")
+		check(Engine.time_scale == 1,"World and interface animations keep the normal frame delta")
+		hud.cycle_speed()
 	await click(hud.pause_button)
 	await finish_pause(hud)
 	var spawned: int = wave.spawned

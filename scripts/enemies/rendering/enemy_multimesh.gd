@@ -205,6 +205,8 @@ func remove_enemy(enemy: Node3D) -> void:
 	if units.is_empty():
 		set_process(false)
 		status_overlay.set_process(false)
+		# One redraw: the overlay resumes itself if injured barracks soldiers remain.
+		status_overlay.request_update()
 		_countdown = 0.0
 
 func _normal(enemy: Node3D) -> Vector2:
@@ -217,6 +219,7 @@ func _normal(enemy: Node3D) -> Vector2:
 	return Vector2(-forward.y, forward.x)
 
 func _process(delta: float) -> void:
+	delta *= CombatClock.speed(self)
 	# Turning state must be current before taking the separation snapshot.
 	var fade := maxf(0.0, delta)
 	for i in units.size():

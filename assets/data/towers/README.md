@@ -5,7 +5,7 @@ TowerDefinition → 每塔 TilePresetCandidate → 獨立 TilePreset → BuildCa
 
 ## 已移植的五塔
 
-以下「原」數字保留移植來源。Phase 5 現行價格／傷害已重調：Sentry 9／12、Ballista 8／30、Broadside 8／16、Crossfire 10／8、Mortar 9／24、Barracks 8／每友軍6；間隔、幾何與成長不變。來源表不是現行平衡表，完整證據見 [Phase 5](../../../docs/balance/phase5_final.md)。
+以下「原」數字保留移植來源。Phase 5 現行價格／傷害已重調：Sentry 9／12、Ballista 8／50（間隔 1.8 秒、前方 5 格，2026-11-30 調整）、Broadside 8／5（間隔 0.5 秒，2026-11-30 調整）、Crossfire 10／8、Mortar 9／24、Barracks 8／每友軍6；間隔、幾何與成長不變。來源表不是現行平衡表，完整證據見 [Phase 5](../../../docs/balance/phase5_final.md)。
 
 來源為 `D:/games/card-tower-defense/scripts/card_data.gd`、`scripts/tower.gd`、`scripts/soldier.gd` 與 `scripts/soldier_manager.gd`。這些是來源註記，遊戲執行不讀取外部專案。
 

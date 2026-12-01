@@ -43,7 +43,7 @@ func pitch_up(delay := 0.35) -> void:
 	motion.tween_interval(delay)
 	motion.tween_callback(func():
 		model.visible = true
-		HitSparks.hit(global_position+Vector3.UP*0.05, global_position, "dust"))
+		HitSparks.hit(global_position+Vector3.UP*0.05, global_position, "dust", self))
 	motion.tween_method(func(t: float):
 		var rise := 1.0+sin(clampf((t-0.4)/0.6, 0.0, 1.0)*PI*2.0)*(1.0-t)*0.3   # poles up, then a bounce
 		model.scale = Vector3(lerpf(0.6, 1.0, ease(t, 0.3)), maxf(0.02, smoothstep(0.0, 0.65, t)*rise), lerpf(0.6, 1.0, ease(t, 0.3)))
@@ -56,12 +56,9 @@ func _light() -> void:
 	if not is_inside_tree(): return
 	if _flame == null:
 		_flame = SphereMesh.new(); _flame.radius = .045; _flame.height = .1; _flame.radial_segments = 6; _flame.rings = 3
-		var fire := StandardMaterial3D.new(); fire.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-		fire.albedo_color = Color(1.0, 0.66, 0.25); _flame.material = fire
+		_flame.material = SolidMaterials.transparent(Color(1.0, 0.66, 0.25))
 		_halo = SphereMesh.new(); _halo.radius = .12; _halo.height = .24; _halo.radial_segments = 8; _halo.rings = 4
-		var glow := StandardMaterial3D.new(); glow.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-		glow.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA; glow.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
-		glow.albedo_color = Color(1.0, 0.5, 0.15, 0.3); _halo.material = glow
+		_halo.material = SolidMaterials.transparent(Color(1.0, 0.5, 0.15, 0.3))
 	for node in find_children("*", "Node3D", true, false):
 		if not String(node.name).ends_with("Lamp"): continue
 		for mesh in [_flame, _halo]:
