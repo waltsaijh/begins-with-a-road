@@ -205,6 +205,7 @@ func _launch_map(definition: MenuMapDefinition, _run_options: Dictionary) -> voi
 		push_error("Map selection is missing a playable level")
 		return
 	_starting = true
+	LevelLaunch.difficulty = str(_run_options.get("difficulty", "standard"))
 	LevelLaunch.select(definition.level)
 	if not ScreenTransition.change_scene(definition.level_scene, &"prepare_for_play"):
 		LevelLaunch.clear()

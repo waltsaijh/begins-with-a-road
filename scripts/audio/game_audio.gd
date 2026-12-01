@@ -149,6 +149,15 @@ func _ready() -> void:
 	_last_usec = Time.get_ticks_usec()
 	play_default()
 
+## Web plays these as samples, and registering one decodes the whole file
+## on the main thread the first time it plays (battle BGM froze wave 1 for
+## ~600 ms). Boot calls this behind the logos instead.
+func prepare_samples() -> void:
+	if not OS.has_feature("web"): return
+	for stream: AudioStream in [BATTLE, BUGLE, VICTORY, DEFAULT]:
+		if not AudioServer.is_stream_registered_as_sample(stream):
+			AudioServer.register_stream_as_sample(stream)
+
 func play_default() -> void:
 	_victory_pending = false
 	_victory_target = 0.0

@@ -46,6 +46,7 @@ var _balance_seed := -1
 
 func _enter_tree() -> void:
 	level = LevelLaunch.take(level)
+	get_node("EnemyWave").difficulty = LevelLaunch.difficulty
 	var trace_path := ""
 	var trace_detailed := true
 	for argument in OS.get_cmdline_user_args():

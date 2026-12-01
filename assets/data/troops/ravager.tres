@@ -12,6 +12,7 @@ interval = 8.0
 windup = 1.2
 duration = 3.0
 targets = 2
+until_wave_end = true
 beam_origin = Vector3(0.04, 2.33, 1.06)
 lightning = true
 
@@ -22,7 +23,7 @@ base_damage = 20
 ability_text = "蓄力 1.2 秒後，癱瘓 3 格內最多兩座塔 3 秒；施放或取消後冷卻 8 秒。沿開波時固定的道路前進，可被減速與攔截。狩獵無法處決；抵達終點即失敗。"
 ability_text_en = "Charges for 1.2s, then disables up to two towers within 3 tiles for 3s; 8s cooldown after casting or cancellation. Follows its fixed road; slow and interception apply. Immune to Hunting execution. Reaching the goal ends the run."
 body_size = "large"
-tags = Array[StringName]([&"ground", &"armored", &"boss"])
+tags = Array[StringName]([&"ground", &"armored", &"boss", &"crusher"])
 troop_name = "ravager"
 name_key = "troop.ravager.name"
 icon = ExtResource("3")

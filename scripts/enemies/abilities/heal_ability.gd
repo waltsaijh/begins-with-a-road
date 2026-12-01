@@ -4,6 +4,8 @@ extends EnemyAbility
 ## Periodically heals living, injured allies in range (itself included), never
 ## above maximum health.
 @export_range(0.0, 1000.0, 1.0, "or_greater") var amount := 18.0
+## Health this heal may add above an ally's maximum (hard mode).
+@export_range(0.0, 1000.0, 1.0, "or_greater") var overheal := 0.0
 @export_range(0.1, 20.0, 0.1, "or_greater") var interval := 3.0
 @export_range(0.0, 10.0, 0.1, "or_greater") var radius := 2.5
 var clock := 0.0
@@ -23,7 +25,7 @@ func update(host: Node, delta: float) -> void:
 	clock = interval
 	var restored := 0.0
 	for ally in host.enemies_near(enemy.global_position, radius):
-		restored += ally.heal(amount)
+		restored += ally.heal(amount, overheal)
 	if restored > 0:
 		cast_remaining = cast_seconds
 		host.heals += 1

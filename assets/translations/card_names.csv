@@ -47,7 +47,7 @@ ui.run.starting_hand,Starting hand,起始手牌
 ui.run.random,Random,隨機
 ui.run.fixed,Fixed,固定
 ui.run.extra_events,Extra events,額外事件
-ui.run.prototype_hint,Preview options · No gameplay effects yet,暫定選項 · 目前尚未影響戰局
+ui.run.prototype_hint,Challenge strengthens enemies · Other options are previews,挑戰難度會強化敵人 · 其他選項仍為暫定
 ui.pause.restart,Restart,重新開始
 ui.pause.settings,Settings,設定
 ui.settings.back,Back,返回
@@ -517,13 +517,13 @@ enemy.route.boss,Lands in a clearing beside a heavily defended road and follows 
 enemy.story.ravager,A siege beast whose arrival at the goal breaks the defense.,向終點緩慢逼近的攻城巨獸，足以撕開整條防線。
 enemy.story.generic,An enemy advancing along the road.,沿道路接近防線的敵軍。
 enemy.intelligence.bloodmage,Heals allies within 2.5 tiles for 18 every 3 seconds,每 3 秒治療 2.5 格內友軍 18 生命。
-enemy.intelligence.bomber,"Every 6 seconds targets a tower within 3 tiles, winds up for 1 second, then disables it for 2.5 seconds. source death removes its effect.",每 6 秒選附近 3 格內一塔，前搖 1 秒後癱瘓 2.5 秒。死亡即解除。
+enemy.intelligence.bomber,"Every 3 seconds targets a tower within 3 tiles, winds up for 2 seconds, then disables it for 10 seconds. Its death removes the effect.",每 3 秒選附近 3 格內一塔，前搖 2 秒後癱瘓 10 秒。死亡即解除。
 enemy.intelligence.heavy,Shielded heavy infantry. Prefers heavily defended routes.,帶護盾的重裝步兵，偏好火力密集的路線。
 enemy.intelligence.quickfeet,Small and fast. Prefers lightly defended routes.,體型小、腳程快，偏好防守薄弱的路線。
 enemy.intelligence.rats,Low health. Cohorts of five share a route; each rat takes damage separately.,低生命，每群 5 隻共用路線，個別承受傷害。
-enemy.intelligence.ravager,"Charges for 1.2s, then disables up to two towers within 3 tiles for 3s; 8s cooldown after casting or cancellation. Follows its fixed road; slow and interception apply. Immune to Hunting execution. Reaching the goal ends the run.","蓄力 1.2 秒後，癱瘓 3 格內最多兩座塔 3 秒；施放或取消後冷卻 8 秒。
-可被減速與攔截。無法被處決；抵達終點即失敗。"
-enemy.intelligence.rook,"Follows the roads most allies take. Draws eligible single-target fire within 3.5 tiles; priority, distance, then spawn order break ties.",跟著多數友軍走的道路。吸引3.5 格內的單體火力。
+enemy.intelligence.ravager,"Charges for 1.2s, then disables up to two towers within 3 tiles until the wave ends, even after it dies; 8s cooldown after casting or cancellation. Instantly crushes barracks soldiers that try to block it. Follows its fixed road and can be slowed. Immune to Hunting execution. Reaching the goal ends the run.","蓄力 1.2 秒後，癱瘓 3 格內最多兩座塔直到波次結束，即使牠死亡也不會解除；施放或取消後冷卻 8 秒。
+上前攔截的兵營士兵會被立即踩死。可被減速，無法被處決；抵達終點即失敗。"
+enemy.intelligence.rook,"Follows the roads most allies take. Draws eligible single-target fire within 3.5 tiles until its shield breaks; priority, distance, then spawn order break ties.",跟著多數友軍走的道路。護盾破裂前吸引3.5 格內的單體火力。
 enemy.intelligence.scout,Uses the newest surviving complete routes. Routes established in the same wave can share traffic.,只走最新一批仍有效的完整道路
 enemy.intelligence.soldier,"Standard infantry, spread evenly across the routes.",標準步兵，平均分散在各條路線。
 enemy.intelligence.winged,Flies above roads; cannot be intercepted. Mortars need Air Strike to target or damage it. Other shooting towers can attack it.,沿道路上方飛行，無法被兵營攔截。不受地面攻擊影響
@@ -573,7 +573,7 @@ text.wave_timeline.11,"%s · Wave %d (%d / %d)
 %s · %d 名敵軍 · 完成獎勵 %d 金幣"
 text.heal_ability.1,"Every %s s, restores %s HP to allies within %s tiles, including itself, without exceeding their maximum HP.",每 %s 秒為 %s 格內的友軍（包括自己）恢復 %s 生命，不超過生命上限。
 text.sabotage_ability.1,"After a %s s windup, disables up to %d nearby towers within %s tiles for %s s. Cooldown after casting or cancellation: %s s. Its disables end when it dies or leaves.",蓄力 %s 秒後，使 %s 格內最多 %d 座附近防禦塔癱瘓 %s 秒；施放或取消後冷卻 %s 秒。來源死亡或離場便解除癱瘓。
-text.taunt_ability.1,Draws eligible single-target attacks from towers within %s tiles. Does not redirect attacks that hit the whole area.,吸引 %s 格內防禦塔可命中的單體攻擊，不會轉移整片範圍攻擊。
+text.taunt_ability.1,Draws eligible single-target attacks from towers within %s tiles. Does not redirect attacks that hit the whole area. Stops drawing fire once its shield breaks.,吸引 %s 格內防禦塔可命中的單體攻擊，不會轉移整片範圍攻擊。護盾破裂後不再吸引火力。
 text.trail_ability.1,Leaves a road trail that speeds up other ground enemies by %s%% while on it and for %s s after leaving. It does not boost itself; the trail disappears at wave end.,沿路留下痕跡，使其他地面敵軍移速提高 %s%%，離開後再持續 %s 秒。不強化自己，痕跡在波次結束時消失。
 text.enemy_codex_text.1,Shield %d,護盾 %d
 text.enemy_codex_text.2,Incoming damage reduced by %s%%.,受到的傷害降低 %s%%。
@@ -619,7 +619,7 @@ After wave %d · choose a direction and entrance position.","新增出生點
 ui.menu.title,BEGINS WITH A ROAD,BEGINS WITH A ROAD
 ui.run.construction.relaxed,This feature is still under construction (｡A｡),該功能該還在施工(｡A｡)
 ui.run.construction.standard,This feature is still under construction (ﾉ>ω<)ﾉ,該功能該還在施工(ﾉ>ω<)ﾉ
-ui.run.construction.challenge,This feature is still under construction (〒︿〒),該功能該還在施工(〒︿〒)
+ui.run.construction.challenge,Challenge: every enemy fights harder (〒︿〒),挑戰：敵人全面強化(〒︿〒)
 ui.maps.construction.prefix,This level is ,關卡還
 ui.maps.construction.word,unfinished,未完成
 ui.maps.construction.suffix, because I bombed my midterms ( ºΔº ), 因為我期中考炸了( ºΔº )
@@ -870,9 +870,9 @@ ui.intelligence.next,Next new enemy,下一個新敵人
 "enemy.intelligence.elite_heavy","High health and shield. Slow, and favors heavy defenses.","高生命與護盾，行進緩慢，偏好火力密集的道路。"
 "enemy.intelligence.large_winged","A larger, tougher flying beast. Cannot be intercepted by soldiers.","更大型、耐打的飛行敵人，無法被士兵攔截。"
 "enemy.intelligence.horn_player","Stops to blow its horn, briefly speeding up nearby allies. This is a pulse, not an aura.","停步吹奏號角，短暫加速周圍同伴；是單次號令，並非持續光環。"
-"enemy.intelligence.rat_collector","Stops to open its cage and release rats one by one. Summoned rats award no kill gold.","停步開啟鐵籠，讓老鼠逐隻跳出。召喚鼠不提供擊殺金幣。"
+enemy.intelligence.rat_collector,"Stops to open its cage and release rats one by one, and releases 5 more when it dies. Summoned rats award no kill gold.",停步開啟鐵籠，讓老鼠逐隻跳出；死亡時再放出 5 隻。召喚鼠不提供擊殺金幣。
 "enemy.ability.horn","Every {interval}s, stops for {windup}s to blow the horn. Other enemies within {radius} tiles gain +{bonus}% movement speed for {duration}s. Does not stack with other haste; only enemies present at the pulse are affected.","每 {interval} 秒停步吹奏 {windup} 秒，使 {radius} 格內其他敵人移速增加 {bonus}%，持續 {duration} 秒。只影響號令響起時範圍內的敵人，加速不疊加。"
-"enemy.ability.summon_rats","Every {interval}s, stops to open the cage and release {count} rats one by one. Up to {max_alive} living summons per collector and 30 total. Rats follow the remaining road and award no kill gold. Killing the keeper stops further releases; existing rats remain.","每 {interval} 秒停步開籠，依序召喚 {count} 隻鼠。每名收藏家最多同時存活 {max_alive} 隻，全場召喚鼠最多 30 隻。老鼠沿剩餘道路前進，不提供擊殺金幣；擊殺收藏家可阻止後續釋放，已出籠的鼠仍會前進。"
+enemy.ability.summon_rats,"Every {interval}s, stops to open the cage and release {count} rats one by one. Up to {max_alive} living summons per collector and 30 total. Rats follow the remaining road and award no kill gold. When the collector dies, {death_burst} more rats always burst out.",每 {interval} 秒停步開籠，依序召喚 {count} 隻鼠。每名收藏家最多同時存活 {max_alive} 隻，全場召喚鼠最多 30 隻。老鼠沿剩餘道路前進，不提供擊殺金幣；收藏家死亡時必定再放出 {death_burst} 隻。
 "campaign.adjutant","ADJUTANT · CITY DEFENSE","副官 · 城市防務"
 "campaign.full","Start tutorial","開始教學"
 "campaign.skip","Skip tutorial","跳過教學"
@@ -996,6 +996,10 @@ Every camp needs a route to the city. Join roads and block unguarded branches to
 "campaign.demo.mortar_phase_0","1 / 3 · Packed soldiers: watch the blast hit the group.","1 / 3・密集士兵：觀察一次爆炸波及多名敵人。"
 "campaign.demo.mortar_phase_1","2 / 3 · Fast hounds: compare their speed with the shell's flight.","2 / 3・快速獵犬：比較跑動速度與砲彈落地時間。"
 "campaign.demo.mortar_phase_2","3 / 3 · Flying beasts: the Mortar cannot attack aerial targets.","3 / 3・飛行獸：迫擊砲無法攻擊空中目標。"
+text.sabotage_ability.2,"After a %s s windup, disables up to %d nearby towers within %s tiles until the wave ends, even after it dies. Cooldown after casting or cancellation: %s s.",蓄力 %s 秒後，使 %s 格內最多 %d 座附近防禦塔癱瘓到波次結束，即使牠死亡也不會解除；施放或取消後冷卻 %s 秒。
+text.enemy_codex_text.unblockable,Barracks soldiers cannot block it.,兵營士兵無法攔截。
+text.enemy_codex_text.crusher,Instantly crushes barracks soldiers that try to block it.,上前攔截的兵營士兵會被立即踩死。
+enemy.ability.guard_aura,"While its shield holds, every {interval}s it grants other enemies within {radius} tiles {reduction}% damage reduction for {duration}s.",護盾仍在時，每 {interval} 秒讓 {radius} 格內其他敵人獲得 {reduction}% 減傷，持續 {duration} 秒。
 "campaign.tower.sentry.tip","Adjutant’s tip: A few sentries will see us through the early waves. Bring heavier weapons once armored enemies arrive.","副官的提醒：前期交給哨塔很划算。等披著厚甲的傢伙來了，可得替它找些火力更強的搭檔。"
 "campaign.tower.mortar.tip","Adjutant’s tip: Cover a junction or a Barracks post, where targets bunch up. Bring another tower for flyers.","副官的提醒：把砲口對準道路交會處，或請兵營攔住敵人。至於天上飛的，就得交給別座塔了。"
 "campaign.tower.ballista.tip","Adjutant’s tip: Its three-tile body can also block a route. Leave an approach straight down its firing line.","副官的提醒：弩砲本體占了三格。善用它擋住岔路，讓敵人沿著箭頭的方向走過來。"

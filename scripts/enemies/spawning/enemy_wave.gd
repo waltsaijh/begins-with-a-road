@@ -236,7 +236,11 @@ func _process(delta: float) -> void:
 		_countdown = maxf(0.0, spawn_interval)
 	_update_button()
 
+## "challenge" applies HardMode to every spawn (waves, summons, death bursts).
+var difficulty := "standard"
+
 func _spawn_entry(data: Dictionary) -> Node3D:
+	if difficulty == "challenge": data = HardMode.adjust(data)
 	var enemy := EnemyScene.instantiate()
 	enemy.troop = data.get("profile", _wave_troop)
 	enemy.max_health = data.get("health", _wave_health)
@@ -281,6 +285,11 @@ func can_summon(caster: Node3D, per_caster_limit: int) -> bool:
 ## No delayed callbacks survive death/abort, and ordinary wave accounting owns it.
 func spawn_summoned(caster: Node3D, profile: Troop, per_caster_limit: int) -> Node3D:
 	if profile == null or profile.troop_name != "rats" or not can_summon(caster, per_caster_limit): return null
+	return _summon_from(caster, profile)
+
+## One rat on the caster's remaining trip; no limit checks (death bursts use it directly).
+func _summon_from(caster: Node3D, profile: Troop) -> Node3D:
+	if not active or profile == null or not is_instance_valid(caster) or caster._next >= caster.waypoints.size(): return null
 	var points := PackedVector3Array([caster.global_position])
 	points.append_array(caster.waypoints.slice(caster._next))
 	var selected: Dictionary = caster.route.duplicate()
@@ -348,6 +357,9 @@ func _on_arrived(enemy: Node3D) -> void:
 
 func _on_enemy_died(enemy: Node3D) -> void:
 	killed += 1
+	for ability in enemy.abilities:
+		if ability is SummonRatsAbility and ability.death_burst > 0:
+			for i in ability.death_burst: _summon_from(enemy, ability.summoned_troop)
 	if BalanceTrace.enabled: BalanceTrace.event("death",str(enemy.enemy_id),{"troop":enemy.troop.troop_name})
 	enemy_killed.emit(enemy)
 	_release_enemy(enemy, false)

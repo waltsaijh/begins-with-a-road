@@ -108,8 +108,11 @@ func remove_card(index: int) -> void:
 	_layout(true)
 
 func set_collapsed(value: bool) -> void:
-	if value != collapsed: folded = false
 	if value: cancel_drag()
+	# Input-state refreshes call this repeatedly; an unchanged value would only
+	# restart the layout tween and re-apply the selection to every card.
+	if value == collapsed: return
+	folded = false
 	collapsed = value
 	_hovered = -1
 	show_selection(_selected, _turns)

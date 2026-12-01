@@ -88,7 +88,7 @@ reward = 80
 [sub_resource type="Resource" id="Resource_wqwvc"]
 script = ExtResource("3_xdshe")
 troop_path = "res://assets/data/troops/rats.tres"
-enemy_count = 12
+enemy_count = 13
 interval_ticks = 8
 
 [sub_resource type="Resource" id="Resource_eymtp"]
@@ -152,7 +152,7 @@ waves = Array[ExtResource("2_ln8wr")]([SubResource("Resource_n4qj7"), SubResourc
 [sub_resource type="Resource" id="Resource_3wlw5"]
 script = ExtResource("3_xdshe")
 troop_path = "res://assets/data/troops/soldier.tres"
-enemy_count = 12
+enemy_count = 13
 batch_size = 2
 interval_ticks = 6
 
@@ -166,7 +166,7 @@ enemy_count = 1
 script = ExtResource("3_xdshe")
 troop_path = "res://assets/data/troops/quickfeet.tres"
 start_tick = 12
-enemy_count = 6
+enemy_count = 7
 interval_ticks = 4
 
 [sub_resource type="Resource" id="Resource_6mwoo"]
@@ -178,7 +178,7 @@ reward = 50
 [sub_resource type="Resource" id="Resource_ao0ja"]
 script = ExtResource("3_xdshe")
 troop_path = "res://assets/data/troops/rats.tres"
-enemy_count = 15
+enemy_count = 17
 interval_ticks = 8
 
 [sub_resource type="Resource" id="Resource_3l1ww"]
@@ -211,7 +211,7 @@ reward = 45
 [sub_resource type="Resource" id="Resource_ties2"]
 script = ExtResource("3_xdshe")
 troop_path = "res://assets/data/troops/heavy.tres"
-enemy_count = 6
+enemy_count = 7
 batch_size = 2
 interval_ticks = 14
 
@@ -257,7 +257,7 @@ waves = Array[ExtResource("2_ln8wr")]([SubResource("Resource_6mwoo"), SubResourc
 script = ExtResource("3_xdshe")
 troop_path = "res://assets/data/troops/rats.tres"
 start_tick = 4
-enemy_count = 25
+enemy_count = 30
 interval_ticks = 6
 
 [sub_resource type="Resource" id="Resource_22spo"]
@@ -331,7 +331,7 @@ interval_ticks = 24
 script = ExtResource("3_xdshe")
 troop_path = "res://assets/data/troops/heavy.tres"
 start_tick = 4
-enemy_count = 8
+enemy_count = 9
 batch_size = 2
 interval_ticks = 10
 
@@ -371,7 +371,7 @@ waves = Array[ExtResource("2_ln8wr")]([SubResource("Resource_tr6w2"), SubResourc
 [sub_resource type="Resource" id="Resource_cfkhs"]
 script = ExtResource("3_xdshe")
 troop_path = "res://assets/data/troops/rats.tres"
-enemy_count = 30
+enemy_count = 37
 interval_ticks = 4
 
 [sub_resource type="Resource" id="Resource_jrnfs"]
@@ -384,7 +384,7 @@ interval_ticks = 6
 script = ExtResource("3_xdshe")
 troop_path = "res://assets/data/troops/heavy.tres"
 start_tick = 6
-enemy_count = 6
+enemy_count = 7
 batch_size = 2
 interval_ticks = 10
 
@@ -411,7 +411,7 @@ reward = 20
 [sub_resource type="Resource" id="Resource_wthj4"]
 script = ExtResource("3_xdshe")
 troop_path = "res://assets/data/troops/quickfeet.tres"
-enemy_count = 12
+enemy_count = 15
 batch_size = 3
 interval_ticks = 6
 
@@ -508,7 +508,7 @@ waves = Array[ExtResource("2_ln8wr")]([SubResource("Resource_ryw66"), SubResourc
 [sub_resource type="Resource" id="Resource_e3x7m"]
 script = ExtResource("3_xdshe")
 troop_path = "res://assets/data/troops/rats.tres"
-enemy_count = 42
+enemy_count = 55
 interval_ticks = 4
 
 [sub_resource type="Resource" id="Resource_jcx7o"]
@@ -522,7 +522,6 @@ interval_ticks = 8
 script = ExtResource("3_xdshe")
 troop_path = "res://assets/data/troops/heavy.tres"
 start_tick = 4
-enemy_count = 8
 batch_size = 2
 interval_ticks = 8
 
@@ -585,7 +584,7 @@ interval_ticks = 10
 script = ExtResource("3_xdshe")
 troop_path = "res://assets/data/troops/quickfeet.tres"
 start_tick = 20
-enemy_count = 15
+enemy_count = 20
 batch_size = 3
 interval_ticks = 5
 
@@ -640,6 +639,7 @@ enemy_count = 1
 script = ExtResource("3_xdshe")
 troop_path = "res://assets/data/troops/heavy.tres"
 start_tick = 64
+enemy_count = 13
 batch_size = 2
 interval_ticks = 10
 
