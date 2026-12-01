@@ -19,6 +19,10 @@ var preparation := false
 var selected_origin := -1
 var _dirty := true
 var _paused := false
+## Frames to wait before the next rebuild. Entering preparation at wave end
+## already runs the shop deal and hand refresh in that frame; the forecast
+## (schedule, flow counts, flow mesh) waits a frame so the costs do not stack.
+var _settle := 0
 @onready var session: Node = get_parent()
 @onready var wave: Node = $"../EnemyWave"
 @onready var controller: Node = $"../PortalMap"
@@ -91,6 +95,7 @@ func _clear_filters() -> void:
 func set_preparation(value: bool) -> void:
 	if value and not preparation:
 		for action: Button in hud.start_callouts: action.set_departures({}, "")
+	if value and not preparation: _settle = 1
 	preparation = value
 	_clear_filters()
 	if value:
@@ -114,8 +119,11 @@ func _process(_delta: float) -> void:
 	if paused != _paused:
 		_paused = paused
 		_clear_filters()
-	if preparation and not paused and _dirty and not controller.computing:
+	var built := false
+	if _settle > 0: _settle -= 1
+	elif preparation and not paused and _dirty and not controller.computing:
 		_dirty = false
+		built = true
 		_sync_callouts()
 		var definition: WaveDefinition = wave.definition
 		var schedule := WaveSpawnSchedule.build(definition, controller, wave._next_enemy_id, false, wave.additional_start_indices) if definition != null else {}
@@ -138,8 +146,9 @@ func _process(_delta: float) -> void:
 			panels[i].display(departures)
 			hud.start_callouts[i].set_departures(departures,session.level.entrance_role_key(departures))
 		rebuild_count += 1
-		_render_filter()
-	if preparation and not paused and not _dirty and _candidate_dirty:
+	# The rebuild above marks the candidate dirty; its single render runs the
+	# next frame instead of drawing the flow mesh twice in the rebuild frame.
+	if preparation and not paused and not _dirty and _candidate_dirty and not built:
 		_candidate_dirty = false
 		forecast = baseline
 		_candidate_unavailable = false
