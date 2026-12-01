@@ -5,7 +5,6 @@
 [ext_resource type="PackedScene" path="res://assets/models/enemies/art_g/rook.tscn" id="2"]
 [ext_resource type="Script" uid="uid://cqiial8p7uqi7" path="res://scripts/enemies/abilities/taunt_ability.gd" id="2_fisrx"]
 [ext_resource type="Texture2D" uid="uid://daxjgsuhfcbqh" path="res://assets/sprites/enemies/rook.png" id="3"]
-[ext_resource type="PackedScene" path="res://assets/models/enemies/art_g/rook_detail.tscn" id="detail"]
 
 [sub_resource type="Resource" id="Resource_rjhn0"]
 script = ExtResource("2_fisrx")
@@ -31,4 +30,4 @@ tile_cost_reduce = 1
 path_base_cost = 0.0
 road_traffic_weight = -1.0
 model = ExtResource("2")
-detail_model = ExtResource("detail")
+detail_model_path = "res://assets/models/enemies/art_g/rook_detail.tscn"

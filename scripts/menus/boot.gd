@@ -133,6 +133,7 @@ func _warm_world() -> void:
 	materials.append(hologram)
 	# Unit inspection's range overlay (first selected tower would compile it).
 	materials.append(TOWER_RANGE)
+	materials.append(preload("res://scripts/cards/presentation/spell_aim.gd").targeting_material())
 	var quad := QuadMesh.new()
 	quad.size = Vector2(0.8, 0.8)
 	for i in materials.size():

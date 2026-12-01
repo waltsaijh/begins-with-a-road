@@ -35,7 +35,7 @@ func verify() -> void:
 				var cells: PackedVector2Array = unit.route.cells
 				var reaches_tower := false
 				for cell in cells:
-					if Vector2(cell).distance_to(TowerBodyGeometry.origin(demo.definition,demo.tower.body_cells())) <= demo.tower.attack_radius: reaches_tower = true
+					if Vector2i(cell)-demo.tower.grid_cell in demo.tower.attack_offsets(): reaches_tower = true
 				approaches[cells[0]] = reaches_tower)
 		if not check(await until(func(): return demo.wave.alive > 0 or demo.failed,900),"Demo starts: "+demo.definition.name_key): continue
 		if not check(not demo.failed,"Valid narrow-road construction: "+demo.definition.name_key): continue
@@ -49,7 +49,8 @@ func verify() -> void:
 			for z in range(-8,5):
 				if Vector2i(0,z) in demo.range_view.cells: aligned += 1
 				if Vector2i(3,z) in demo.extra_range.cells: crossing += 1
-			check(absi(demo.tower.rotation_steps-demo.extra_tower.rotation_steps)%2 == 1 and aligned == 4 and crossing == 1,"Perpendicular ballistas cover four longitudinal cells versus one crossing")
+			var full_range: int = demo.definition.attack_area.offsets.size()
+			check(absi(demo.tower.rotation_steps-demo.extra_tower.rotation_steps)%2 == 1 and aligned == full_range and aligned > crossing and crossing == 1,"Aligned ballista covers its full firing line while the perpendicular one covers a single crossing")
 		var enemy: Node3D = demo.wave.living_enemies()[0]
 		var position := enemy.global_position
 		await frames(15)
@@ -150,7 +151,7 @@ func camera_and_dialogue(camera: Camera3D) -> void:
 	check(pane.position.y == 96 and pane.size.x == 460,"Story dialogue changes placement and width")
 	director.overlay.set_context(&"demo")
 	director.overlay._fit()
-	check(pane.custom_minimum_size.x == 345 and pane.size.x < 460,"Action panel can shrink after a wider story panel")
+	check(pane.size.x <= pane.custom_minimum_size.x and pane.size.x < 460,"Action panel can shrink after a wider story panel")
 	director.overlay.avoid_target(PackedVector2Array([Vector2(0,80),Vector2(500,80),Vector2(500,800),Vector2(0,800)]))
 	check(not pane.get_global_rect().intersects(Rect2(0,80,500,720)),"Dialogue immediately clears a clickable target")
 
@@ -229,6 +230,7 @@ func warmup_lifetime(camera: Camera3D) -> void:
 		viewport.add_child(renderer)
 		await frames(2)
 		check(camera.get_child_count() == before+1,"Renderer owns exactly one warmup resident")
+		check(not renderer._resident.visible,"A prepared route shader stops submitting its warmup mesh")
 		check(renderer._resident.material_override != renderer.material_override and not renderer._resident.material_override.get_shader_parameter("data_ready"),"Warmup never samples mutable route data")
 		renderer.queue_free()
 		await frames(3)

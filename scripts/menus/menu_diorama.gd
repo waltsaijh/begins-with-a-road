@@ -45,14 +45,17 @@ var _presets: Array[TimeOfDayPreset] = []
 var _cycle_clock := 0.0
 var _lamps: Array[Node3D] = []
 var _sky_owned := false
+var _held_sky := -1
 var _text_defaults := {}
 
 var map: GridMap
 var path: Array[Vector2i] = []
 var _tiles := {}            # cell -> MeshInstance3D
+var _settled_meshes: Dictionary[MeshInstance3D, Mesh] = {}
 var _delays := {}           # cell -> seconds
 var _age := -0.2
 var _opening_done := false
+var _last_tile_landing := 0.0
 var _rising: Array[Node3D] = []
 var _marchers: Array[Dictionary] = []
 var _march_clock := 0.0
@@ -123,6 +126,10 @@ func _build_tiles() -> void:
 		if mesh == null: continue
 		var tile := MeshInstance3D.new()
 		tile.mesh = mesh
+		if play_opening:
+			_settled_meshes[tile] = mesh
+			var enclosed := surface.item(map, cell, map.get_cell_item(cell), true)
+			tile.mesh = surface.library.get_item_mesh(enclosed)
 		tile.position = _world(Vector2i(cell.x, cell.z))
 		add_child(tile)
 		_tiles[Vector2i(cell.x, cell.z)] = tile
@@ -177,6 +184,7 @@ func _compute_delays() -> void:
 		if not distance.has(cell): distance[cell] = absi(cell.x-goal.x)+absi(cell.y-goal.y)
 		farthest = maxi(farthest, int(distance[cell]))
 	var step_seconds := minf(0.08, 1.7/farthest)
+	_last_tile_landing = farthest*step_seconds+TILE_SECONDS
 	for cell: Vector2i in _tiles: _delays[cell] = float(distance[cell])*step_seconds
 
 ## Things standing on a tile rise with it (and drop in a beat after it lands).
@@ -201,13 +209,12 @@ func _pose_opening() -> void:
 		node.visible = t > 0.0
 		# Towers and guards drop in from above; markers rise with their tile.
 		node.position = rest+(Vector3.UP*0.9*pow(1.0-t, 2.0) if lag > 0.0 else Vector3.DOWN*RISE_DEPTH*pow(1.0-t, 3.0))
-	if not _opening_done and _age > _opening_length():
+	if not _opening_done and _age > _last_tile_landing:
+		# A settled tile can still expose a side while its neighbour is moving.
+		for tile: MeshInstance3D in _settled_meshes:
+			tile.mesh = _settled_meshes[tile]
+		_settled_meshes.clear()
 		_opening_done = true
-
-func _opening_length() -> float:
-	var longest := 0.0
-	for cell: Vector2i in _delays: longest = maxf(longest, float(_delays[cell]))
-	return longest+TILE_SECONDS
 
 func _notification(what: int) -> void:
 	# Hand the sky back the moment the island is hidden (map selection sets its own).
@@ -217,7 +224,7 @@ func _process(delta: float) -> void:
 	if not is_visible_in_tree(): return
 	if cycle_time: _advance_sky(delta)
 	_age += delta
-	if _age < _opening_length()+1.0 or not _opening_done: _pose_opening()
+	if _age < _last_tile_landing+1.0 or not _opening_done: _pose_opening()
 	if _opening_done and show_march: _march(delta)
 
 # ------------------------------------------------------------------ march
@@ -305,6 +312,9 @@ func _advance_sky(delta: float) -> void:
 		if _cycle_clock < at+hold+BLEND_SECONDS:
 			index = i; blend = smoothstep(0.0, 1.0, (_cycle_clock-at-hold)/BLEND_SECONDS); break
 		at += hold+BLEND_SECONDS
+	# Reapply on return from map selection, and on every actual blend step.
+	if _sky_owned and blend == 0.0 and index == _held_sky: return
+	_held_sky = index if blend == 0.0 else -1
 	var a := _presets[index]
 	var b := _presets[(index+1) % _presets.size()]
 	var night := _weight("night", index, blend)

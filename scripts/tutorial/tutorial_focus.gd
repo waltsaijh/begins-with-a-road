@@ -41,6 +41,11 @@ func _process(_delta: float) -> void:
 
 func target_quad(padding := 0.0) -> PackedVector2Array:
 	if not is_instance_valid(target): return PackedVector2Array()
+	if target.has_method("option_bounds"):
+		var bounds: Rect2 = target.option_bounds(get_global_transform_with_canvas().affine_inverse())
+		if not bounds.has_area(): return PackedVector2Array()
+		bounds = bounds.grow(padding)
+		return PackedVector2Array([bounds.position,Vector2(bounds.end.x,bounds.position.y),bounds.end,Vector2(bounds.position.x,bounds.end.y)])
 	if target is Node3D:
 		var camera := get_viewport().get_camera_3d()
 		if camera == null or camera.is_position_behind(target.global_position): return PackedVector2Array()

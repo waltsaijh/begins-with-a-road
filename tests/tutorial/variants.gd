@@ -153,6 +153,15 @@ func verify() -> void:
 		if id == "station": check(cards.towers.combat.barracks.units.size() == 2,"Reinforcement lesson really summons soldiers")
 	# Leaving a review while its navigation or attack is pending also owns cleanup.
 	await new_run()
+	session.current_wave = 1
+	director.grant_supplies()
+	director._set_stage(&"build")
+	await until(func(): return not cards.controller.computing)
+	var unbuilt: int = cards.cards.filter(func(c): return c.tower != null).size()
+	session._on_start_requested()
+	check(await until(func(): return wave.active) and director.stage == &"free","Starting wave two leaves the construction lesson immediately")
+	check(unbuilt > 0 and cards.cards.filter(func(c): return c.tower != null).size() == unbuilt,"Unplayed tower cards survive an early wave start")
+	await new_run()
 	director.guided = false
 	director._set_stage(&"free")
 	session.current_wave = 1

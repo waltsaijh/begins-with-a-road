@@ -400,14 +400,17 @@ func _continue_after_expansion() -> void:
 		_update_start_callout()
 		_wave._update_button()
 		timeline.set_special_active(true,current_wave-1)
-		if special_events.begin(): return
-		# No executable options in a custom catalog: do not leave the session locked.
-		choosing_event = false
-		timeline.set_special_active(false)
+		if tutorial != null and tutorial.introduce_event(): return
+		present_special_event()
+		return
 	_wave.start_allowed = true
 	get_node("CardPlacement").set_entry_selection(false)
 	_prepare_wave()
 	_wave._update_button()
+
+func present_special_event() -> void:
+	if not choosing_event or finished: return
+	if not special_events.begin(): _on_event_resolved()
 
 func _on_event_resolved() -> void:
 	if not choosing_event: return

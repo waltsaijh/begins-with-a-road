@@ -33,6 +33,8 @@ func verify() -> void:
 	combat.visuals.set_process(false)
 	var emitter: Node3D = wave.visuals.death_effects
 	emitter.automatic = false
+	await frames(2)
+	check(not emitter._pool.is_empty() and not emitter._pool[0].visible, "Idle death burst stayed visible after warmup")
 	check(wave.start_wave(), "Burst fixture wave did not start")
 	wave._process(0.0)
 	var units: Array[Node3D] = wave.living_enemies()
@@ -48,6 +50,8 @@ func verify() -> void:
 	units[0].take_damage(100000)
 	check(wave.killed == 1 and wave.visuals.units.size() == 2 and emitter.active.size() == 1, "Death did not emit exactly one burst and release its renderer slot")
 	var first: Node3D = emitter.active[0]
+	emitter._finish_warmup(first)
+	check(first.visible and first.playing, "A warmup completion hid a real death burst")
 	check(first.global_position.is_equal_approx(expected), "Death burst ignored visual avoidance offset")
 	check(first.global_basis.is_equal_approx(map.global_basis*Basis.from_scale(map.cell_size)), "Death burst did not follow the map plane and scale")
 	check(first.radius < 0.8*0.5 and first.duration == 0.3 and not first.get_node("Core").visible, "Death burst no longer uses compact prototype geometry")

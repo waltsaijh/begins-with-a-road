@@ -45,6 +45,8 @@ func _warm_shader() -> void:
 	camera.add_child(_resident)
 	_resident.position = Vector3.FORWARD*(camera.near+1.0)
 	_resident.scale = Vector3.ONE*0.00001
+	if DisplayServer.get_name() == "headless": _resident.hide()
+	else: RenderingServer.frame_post_draw.connect(_resident.hide, CONNECT_ONE_SHOT)
 
 func _exit_tree() -> void:
 	if is_instance_valid(_resident):

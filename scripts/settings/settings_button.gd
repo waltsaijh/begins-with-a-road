@@ -7,6 +7,7 @@ extends Button
 ## Hover turns the text black. The main menu and map selection turn this off so
 ## their text keeps one colour (and its day/night tint) under the cursor.
 var hover_darkens := true
+var underline_on_hover := false
 var underline := 0.0
 var _last_usec := 0
 
@@ -44,6 +45,7 @@ func _process(_delta: float) -> void:
 	_last_usec = now
 	# A toggle's underline represents its value, even while it retains focus.
 	var active := not disabled and (button_pressed if toggle_mode else has_focus())
+	if underline_on_hover and is_hovered() and not disabled: active = true
 	var next := move_toward(underline, 1.0 if active else 0.0, seconds / maxf(0.01, focus_seconds))
 	if not is_equal_approx(next, underline):
 		underline = next

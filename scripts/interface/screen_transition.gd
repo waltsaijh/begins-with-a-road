@@ -20,6 +20,7 @@ func _ready() -> void:
 	if OS.has_feature("web"):
 		await RenderingServer.frame_post_draw
 		JavaScriptBridge.eval("window.roadStartupPresented?.()")
+		add_child(preload("res://scripts/interface/web_frame_capture.gd").new())
 
 func run(action: Callable) -> bool:
 	return _begin(action, false)
@@ -107,6 +108,8 @@ func _run(action: Callable, scene_change: bool, preparation_method: StringName, 
 	logos.hide()
 	loading.hide()
 	active = false
+	if intro and error == OK and OS.has_feature("web"):
+		JavaScriptBridge.eval("performance.mark('road-menu-ready')")
 	finished.emit(error)
 	if error != OK: push_error("Screen transition failed: "+error_string(error))
 

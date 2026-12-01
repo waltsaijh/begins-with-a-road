@@ -54,6 +54,7 @@ reward = 45
 
 [sub_resource type="Resource" id="G3_0"]
 script = ExtResource("group")
+fixed_start = true
 troop_path = "res://assets/data/troops/winged.tres"
 enemy_count = 4
 interval_ticks = 5
@@ -73,6 +74,7 @@ reward = 45
 
 [sub_resource type="Resource" id="G4_0"]
 script = ExtResource("group")
+fixed_start = true
 troop_path = "res://assets/data/troops/heavy.tres"
 enemy_count = 1
 interval_ticks = 12
@@ -92,6 +94,7 @@ reward = 50
 
 [sub_resource type="Resource" id="G5_0"]
 script = ExtResource("group")
+fixed_start = true
 troop_path = "res://assets/data/troops/heavy.tres"
 enemy_count = 2
 interval_ticks = 10
@@ -99,6 +102,7 @@ start_tick = 0
 
 [sub_resource type="Resource" id="G5_1"]
 script = ExtResource("group")
+fixed_start = true
 troop_path = "res://assets/data/troops/winged.tres"
 enemy_count = 4
 interval_ticks = 4

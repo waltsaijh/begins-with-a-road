@@ -81,6 +81,7 @@ func verify() -> void:
 		if key != "barracks": check(visual.shot_sound != null,"Original synthesized shot missing: "+key)
 		visual.queue_free()
 	verify_restored_attacks()
+	verify_mortar_spawn_lane()
 	await verify_card_placement()
 	await verify_barracks()
 	var output := {"failures":failures,"stage":"B4","rendered":DisplayServer.get_name() != "headless"}
@@ -107,8 +108,12 @@ func verify_restored_attacks() -> void:
 			first.position = Vector3(-1.5,0,0.5)
 			second.position = Vector3(2.5,0,0.5)
 		if key == "crossfire":
-			first.position = Vector3(0.5,0,0)
-			second.position = Vector3(1.5,0,0)
+			var body: Array[Vector2i] = [Vector2i.ZERO,Vector2i.RIGHT,Vector2i.DOWN,Vector2i.ONE]
+			var covered := definition.effective_attack_cells(Vector2i.ZERO,0,1.0,false,-1.0,body)
+			check(covered.size() == 12 and Vector2i(2,2) in covered and Vector2i(1,1) not in covered and Vector2i(3,1) not in covered,"Multi-cell Crossfire covers one outer ring, including corners and excluding its footprint")
+			first.position = map.map_to_local(Vector3i(1,0,1))
+			second.position = map.map_to_local(Vector3i(1,0,0))
+			outside.position = map.map_to_local(Vector3i(2,0,0))
 		var shots: int = combat.shots_fired
 		var bursts: int = combat.visuals.restored_bursts.bursts.size()
 		combat._process(0.01)
@@ -130,6 +135,29 @@ func verify_restored_attacks() -> void:
 		check(first.health == before,"Visual flight or cooldown inflicted extra damage: "+key)
 		towers.towers.clear()
 		tower.queue_free()
+
+func verify_mortar_spawn_lane() -> void:
+	var tower := DefenseTower.new()
+	tower.definition = preload("res://assets/data/towers/mortar.tres")
+	add_child(tower)
+	var spawn := tower.muzzle_position() + Vector3.RIGHT*3.0
+	spawn.y = 0
+	var lane := PackedVector3Array([spawn, spawn+Vector3.FORWARD*8.0])
+	var soldier := enemy(20,spawn)
+	var runner := enemy(21,spawn)
+	soldier.move_speed = EnemyConstants.MOVE_SPEED
+	runner.move_speed = EnemyConstants.MOVE_SPEED * preload("res://assets/data/troops/quickfeet.tres").speed_multiplier
+	soldier.follow(20,{},lane)
+	runner.follow(21,{},lane)
+	combat.fire_mortar(tower,soldier,tower.definition.attack)
+	for frame in 60:
+		soldier._process(1.0/60.0)
+		runner._process(1.0/60.0)
+		combat._process(1.0/60.0)
+		if combat.projectiles.is_empty(): break
+	check(soldier.health == 100-tower.definition.default_damage,"Spawn-lane mortar hits a moving standard soldier at range")
+	check(runner.health == 100,"Fast runner can escape the fixed mortar impact on a straight road")
+	tower.queue_free()
 
 func verify_card_placement() -> void:
 	var cells: Array[Vector2i] = []

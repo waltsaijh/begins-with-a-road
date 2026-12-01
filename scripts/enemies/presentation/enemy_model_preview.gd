@@ -11,7 +11,7 @@ func display(profile: Troop) -> void:
 	if profile == null or profile.model == null:
 		display_node(null)
 		return
-	var source: PackedScene = profile.detail_model if profile.detail_model != null else profile.model
+	var source := profile.preview_scene()
 	var instance: Node3D = source.instantiate()
 	instance.scale = profile.model_scale
 	instance.position = profile.model_offset

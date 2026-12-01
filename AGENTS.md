@@ -1,5 +1,9 @@
 # Agent 工作共識
 
+- 2026-11-30 Web 整合。本地 checkpoint `d978de4` 合入 `origin/main` 的 `86e5ba3`，保留兩邊的效能優化與遠端塔數值。弩箭教學依正式射程驗證縱向五格與橫向一格。法術瞄準指示獨立預熱，穿過城堡仍可見。最終 ZIP、Chrome 軟體 WebGL、headless 回歸及原始紀錄位置見[整合量測](reports/web_chrome_itch_2026-11-30.md)。
+
+- 2026-11-30 Chrome／itch.io 試玩版。Web 匯出去除 45 個建模來源 GLB 與 9 個舊 Slice A 引用資源，圖鑑高精度模型按需載入。流線／爆炸預熱在繪製一幀後收起，滿血無狀態敵人略過 HUD 投影。燈火改用局部亂數，開場 RNG 回歸通過。Shift+F8 可在遊戲 iframe 擷取幀時間，發行 ZIP 由 `tools/web/package_itch.py` 製作。Intel UHD 的硬體短測在引擎初始化沒有心跳時停止，後續只用軟體 WebGL 驗證。數據、最小復驗及發行限制見 [檢視報告](reports/web_chrome_itch_2026-11-30.md)。
+
 - 2026-12-01 Highroad 六幕波表：使用者要求參考 frontier 與 highroad ACT 1，把 highroad 改為循序漸進的 6 ACT（每幕 3 波），最後一幕比 frontier 最後一幕難一些；horn_player 與 rat_collector 須在 ACT 3、4 出現，ACT 2 之後加入並排出現的敵人。保留使用者的 ACT 1 兵種與速度 2.5；使用者後來自行把 ACT 1 每波獎勵改為 80 金。ACT 2～6 移速原為 2.6→3.0（後改為比照 frontier，見本條後段）；獎勵 80/70/60、50/45/40、35/30/30、20/20/15、10/10/0（現行塔價 30～50 金，舊的 8～10 金數字已過時）。並排以 WaveSpawnGroup.batch_size 2～3（同一刻出生）表示，從 ACT 3 起使用。ACT 3 號角手與鐵籠收藏家首登場，ACT 4 兩者再出現並加入精銳士兵／精銳重裝／大型飛翼獸，ACT 6 第 3 波含攻城巨獸。新入口：ACT 1（原設定）與 ACT 3 結束後。產生腳本 tests/_tmp/build_highroad.gd（存檔後用 tests/_tmp/restore_uids.py 還原檔頭 UID）。驗證用本機自動玩家 tests/_tmp/play_run.tscn（由 tests/balance/full_run.gd 複製，加入新入口選擇、特殊事件、基地升級與法術施放）；同時修正 tests/balance/policy.gd 遇到法術牌時 card.tower 為 null 的錯誤。防線 999 下 generalist 每 ACT 漏怪合計：highroad 5／12／15／22／39／56，frontier 最後一幕 33（highroad 最後一幕約 1.7 倍）。ACT 1 改 80 金後，為緩和 ACT 1 結束新入口出現後的衝擊，ACT 2 第 1 波降為 soldier 6／heavy 1／bloodmage 1，第 2 波降為 rats 12／winged 4／rook 1。正常防線 20、種子 11／23／37：highroad 第 7／6／7 波失守，frontier 第 9／9／7 波；兩關的漏怪都集中在新入口出現後，主要是自動玩家不會為新路重新佈防。自動玩家弱於人類，結果只作相對比較；未做人類試玩。本輪未 commit／push。使用者之後要求 highroad 移速比照 frontier，六幕改為 1.25／1.3／1.35／1.45／1.5／1.55（含使用者的 ACT 1）。對照實驗（同一張新地圖、防線 999）：快速 2.5～3.0 總漏怪 174，慢速 299；慢速時鐵籠收藏家停留較久、召喚更多老鼠（同波出生數多 10～17），故把 ACT 4～6 中 2～3 隻收藏家的波次各減 1（ACT 3、4 每幕仍有號角手與收藏家），但重跑後總漏怪 328、各幕 0／16／59／66／93／94，沒有改善，自動玩家漏怪主要來自沒有為新入口佈防，單次結果雜訊大。慢速＋減收藏家版防線 20、種子 11／23／37 為第 7／6／7 波失守。使用者另在編輯器改了 scenes/maps/highroad.tscn（起點移到 x −2.5、道路格增減），以上慢速結果都是新地圖。之後依使用者要求把 ACT 5、6 每組敵人約減 30%（保留最後一波攻城巨獸）。防線 999、兩個種子：highroad 各幕漏怪 0／16／55／83／92／88 與 0／22／54／56／35／63，frontier（種子 23）0／6／6／28／37；最後一幕約為 frontier 的 1.7～2.4 倍，但種子間差異很大，且 ACT 3、4 已明顯高於 frontier 同期。使用者看過結果後要求退回這次 ACT 5、6 的 30% 削減、保留原數量；目前 ACT 5、6 為削減前版本（含收藏家減量），減量版的漏怪數字已不適用。
 
 - 2026-12-01 本次 Git 授權：使用者確認推送清單後說「推吧」，授權提交 Highroad 六幕波表與地圖、兵營士兵改用敵人血條（刪除 face_camera.gd）、tests/balance/policy.gd 與 tests/synergy/visuals.gd 修正及文件，快轉推送到 origin/main。法術資源、tutorial.tres、兩份 translation、relic_card.gd.uid、.claude/、tests/_tmp/ 不納入。下方「本輪未 commit／push」為授權前快照。
@@ -441,7 +445,7 @@
 - 搬移腳本保留 `.gd.uid`，搬移場景保留 UID；同步修正場景、資源、外掛、測試、工具及文件引用，不能只靠舊 UID 兜底。
 - 工具搬移要檢查根目錄推導、C++ include 與動態報告路徑；測試／工具變更要檢查匯出排除設定。
 - `native/godot-cpp/` 是固定版本依賴，不當成遊戲內容修改。建置輸出為 `bin/road_graph.candidates.*`，擴充不可熱重載，更新後重啟 Godot。版本與命令見 [native/README.md](native/README.md)。
-- Web 使用對應版本、支援 GDExtension 的匯出樣板與 wasm；維持單執行緒及 Extensions Support。服務與部署需符合現有 COOP／COEP 設定。
+- Web 使用對應版本、支援 GDExtension 的匯出樣板與 wasm，維持單執行緒及 Extensions Support。本機隔離伺服器沿用 COOP／COEP。單執行緒 itch.io 發行包另外在無隔離標頭的跨站 iframe 驗證。
 - 依變更執行相關回歸；純資料／排程可 headless，滑鼠、像素與動畫檢查需實際渲染，波次編輯器需實際 editor。命令見 [tests/README.md](tests/README.md)。
 - 功能回歸依系統分類保留；一次性壓測、重複純預覽與歷史原始輸出已清除。測試 JSON／截圖使用 `tests/fixtures/test_artifacts.gd` 寫入 `.godot/test-results/<功能>/`，log 與其他暫存也放 `.godot/`；不重新累積到 `reports/`。需要長期保存的結論才整理成精簡摘要。不可將歷史通過結果當成本次執行，未跑的檢查需明說。
 - 只修改文件時檢查文件分工、連結與描述一致性，不必為此重跑整套遊戲測試。新決策同步寫入本文件，並更新受影響的詳細說明。

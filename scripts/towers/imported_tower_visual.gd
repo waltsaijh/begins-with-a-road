@@ -184,9 +184,11 @@ func _add_light(parent: Node3D, at: Vector3, color: Color, energy: float, reach:
 	light.shadow_enabled = false
 	parent.add_child(light)
 	light.global_position = at
+	var timing := RandomNumberGenerator.new()
+	timing.seed = hash(at)
 	var flicker := light.create_tween().set_loops().set_speed_scale(0.4)
-	flicker.tween_property(light, "light_energy", energy*.84, .23+randf()*.1).set_trans(Tween.TRANS_SINE)
-	flicker.tween_property(light, "light_energy", energy*1.09, .31+randf()*.1).set_trans(Tween.TRANS_SINE)
+	flicker.tween_property(light, "light_energy", energy*.84, .23+timing.randf()*.1).set_trans(Tween.TRANS_SINE)
+	flicker.tween_property(light, "light_energy", energy*1.09, .31+timing.randf()*.1).set_trans(Tween.TRANS_SINE)
 
 func _glow(mesh: Mesh, title: String) -> MeshInstance3D:
 	var part := MeshInstance3D.new(); part.name = title; part.mesh = mesh

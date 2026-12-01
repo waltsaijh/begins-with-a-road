@@ -644,11 +644,11 @@ Web 匯出引用 `assets/web/shell.html`，白底只顯示內嵌 Godot／團隊 
 
 ### 材質組合與 shader 合併（2026-11-30）
 
-所有程式與場景建立的 StandardMaterial3D 都只能是 `SolidMaterials.opaque()` 或 `.transparent()` 的旗標組合，場景只改顏色與數值。各類特效的作法：
+場景與戰鬥特效共用 `SolidMaterials.opaque()` 或 `.transparent()` 的旗標組合，以顏色和數值區分外觀。施法瞄準指示另外需要穿透遮擋，下方說明它的預熱方式。
 
 - 原本的「無光照不透明」發光件（塔燈火焰、信標、道路火把火焰、端點火焰、敵人夜間火把、爆破手引信火花）改用 transparent（alpha 1），外觀不變。
 - 原本的加法混色光暈（塔燈、道路火把、端點、敵人火把、升級閃光）改為一般 alpha 混色、同樣的 alpha 值。暗背景下亮度接近，但不再疊加變亮，看起來像半透明的色盤。
-- 原本 no_depth_test 的特效（命中碎片、爆破手爆炸火球／衝擊環／火花、法術瞄準圈）改為一般深度測試，保留 render_priority 排序。被大型模型擋住的部分不再穿透顯示。
+- 命中碎片與爆破手的火球、衝擊環和火花使用一般深度測試，依 render_priority 排序。法術瞄準圈、中心點和目標標記共用專用的透明材質，透過 `no_depth_test` 讓玩家在城堡後方及道路外也能看清落點。開場使用同一個材質建立函式預熱。
 - transparent 組合帶 vertex_color_use_as_albedo，疊在塔模型上的 overlay（升級閃光、放置失敗紅色）會乘上模型頂點色；albedo 超過 1 會被夾住，無法像加法那樣提亮，所以升級閃光改為暖白 (1, 0.9, 0.6)，紅色在暗部會較深。
 - 兵營士兵血條原本用 billboard 旗標，後改為 `face_camera.gd` 每幀轉向相機；2026-12-01 起改由敵人狀態層（`enemy_status_overlay.gd`）以同一個 2D 批次繪製，與敵人血條同框線、同顏色、同透明度，滿血時同樣隱藏。士兵加入 `friendly_status` 群組並提供 `health_ratio()`／`bar_anchor()`，受傷時呼叫狀態層的 `wake()`；狀態層在沒有敵人但仍有受傷士兵時持續更新，兩者都沒有才停止。`face_camera.gd` 已刪除。
 - 原本沒有任何旗標的一般材質（特殊地塊寶石／碎石、敵人火把木柄、Boss 落地碎石、道路火把燈柱）改用 opaque。F1 頂點標記與入口除錯覆蓋層改用 transparent。

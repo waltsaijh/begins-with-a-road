@@ -20,6 +20,12 @@ func _warm_shaders() -> void:
 	_pool.append(burst)
 	burst.global_transform = camera.global_transform*Transform3D(Basis().scaled(Vector3.ONE*0.00001),Vector3.FORWARD*(camera.near+1.0))
 	burst.show()
+	if DisplayServer.get_name() == "headless": burst.hide()
+	else: RenderingServer.frame_post_draw.connect(_finish_warmup.bind(burst), CONNECT_ONE_SHOT)
+
+func _finish_warmup(burst: Node3D) -> void:
+	# An attack can claim the pooled instance before this frame is presented.
+	if is_instance_valid(burst) and not burst.playing: burst.hide()
 
 func _create_burst() -> Node3D:
 	var burst := effect_scene.instantiate() as Node3D
