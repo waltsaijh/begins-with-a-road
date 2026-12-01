@@ -10,7 +10,7 @@ name_key = "relic.gold.name"
 description_key = "relic.gold.description"
 icon = ExtResource("1_g6fae")
 parameters = {
-"amount": 20
+"amount": 150
 }
 repeatable = true
 max_stacks = 5

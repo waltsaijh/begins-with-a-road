@@ -89,6 +89,8 @@ func _clear_filters() -> void:
 	selected_origin = -1
 
 func set_preparation(value: bool) -> void:
+	if value and not preparation:
+		for action: Button in hud.start_callouts: action.set_departures({}, "")
 	preparation = value
 	_clear_filters()
 	if value:
@@ -132,7 +134,9 @@ func _process(_delta: float) -> void:
 		var counts := forecast.counts_by_origin if not schedule.is_empty() else WaveSpawnSchedule.counts_by_origin(definition,wave.additional_start_indices)
 		var panels := _panels()
 		for i in panels.size():
-			panels[i].display(counts.get(i,{}))
+			var departures: Dictionary = counts.get(i,{})
+			panels[i].display(departures)
+			hud.start_callouts[i].set_departures(departures,session.level.entrance_role_key(departures))
 		rebuild_count += 1
 		_render_filter()
 	if preparation and not paused and not _dirty and _candidate_dirty:
@@ -214,6 +218,6 @@ func _render_filter() -> void:
 
 func _refresh_visibility() -> void:
 	var available: bool = preparation and not hud.pause_requested and not get_tree().paused
-	for action: Button in hud.start_callouts: action.set_intel_available(available)
+	for action: Button in hud.start_callouts: action.set_intel_available(available and action.has_departures)
 	arrows.visible = available and not debug_overlay.show_routes and not debug_overlay.show_parameters
 	delta_overlay.visible = arrows.visible and (not candidate.is_empty() or not _schedule_error.is_empty())

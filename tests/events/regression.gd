@@ -101,7 +101,7 @@ func run() -> void:
 				var value := event.text(suffix)
 				check(not value.begins_with("event.") and not "{" in value,"Bilingual formatted text: "+str(event.id)+suffix)
 	TranslationServer.set_locale("zh_TW")
-	check(SpecialEventManager.due(5,15) and SpecialEventManager.due(10,15) and not SpecialEventManager.due(15,15) and SpecialEventManager.due(20,25),"Every fifth non-final wave")
+	check(LevelDefinition.default_event_due(5,15) and LevelDefinition.default_event_due(10,15) and not LevelDefinition.default_event_due(15,15) and LevelDefinition.default_event_due(20,25),"Every fifth non-final wave")
 	check(host.timeline.special_indices() == PackedInt32Array([4,9]),"Timeline has two special icons")
 	var a := build(Vector3i(5,0,3))
 	var b := build(Vector3i(9,0,3))

@@ -44,7 +44,7 @@ func _fade_preview(node: Node) -> void:
 		node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	for child in node.get_children(): _fade_preview(child)
 
-func begin() -> bool:
+func begin(intro_key := "") -> bool:
 	if active or get_tree().paused: return false
 	var generated := Planner.generate(controller,search_depth,frontier_band,blocked_goal_sides)
 	if generated.is_empty(): generated = Planner.generate(controller,search_depth+8,frontier_band,blocked_goal_sides)
@@ -68,6 +68,8 @@ func begin() -> bool:
 	_set_cells($World/Candidates,cells)
 	_clear_hover()
 	$World.show()
+	$Interface/Story.text = intro_key
+	$Interface/Story.visible = not intro_key.is_empty()
 	$Interface.show()
 	set_process(true)
 	set_process_input(true)

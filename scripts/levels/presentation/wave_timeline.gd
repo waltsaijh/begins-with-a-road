@@ -48,11 +48,12 @@ func events() -> Array[Dictionary]:
 	if level == null: return result
 	var rewards := reward_indices()
 	var expansions := expansion_indices()
+	var specials := special_indices()
 	for i in level.wave_count():
 		result.append({"kind":"wave", "wave":i})
 		if i in rewards: result.append({"kind":"relic", "wave":i})
 		if i in expansions: result.append({"kind":"entrance", "wave":i})
-		if i in special_indices(): result.append({"kind":"special", "wave":i})
+		if i in specials: result.append({"kind":"special", "wave":i})
 	return result
 
 func event_index(kind: String, index: int) -> int:
@@ -156,7 +157,7 @@ func reward_indices() -> PackedInt32Array:
 	var result := PackedInt32Array()
 	if level == null: return result
 	for i in level.wave_count():
-		if is_act_end(i) and (i+1 < level.wave_count() or level.reward_final_act): result.append(i)
+		if level.awards_relic_after(i+1): result.append(i)
 	return result
 
 func expansion_indices() -> PackedInt32Array:
@@ -338,7 +339,8 @@ func _refresh_labels() -> void:
 func special_indices() -> PackedInt32Array:
 	var result := PackedInt32Array()
 	if level != null:
-		for completed in range(5,level.wave_count(),5): result.append(completed-1)
+		for completed in range(1,level.wave_count()):
+			if level.has_event_after(completed): result.append(completed-1)
 	return result
 
 func set_special_active(value: bool, completed_index := -1) -> void:

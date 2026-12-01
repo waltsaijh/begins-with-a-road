@@ -116,6 +116,12 @@ theme_override_constants/v_separation = 20
 alignment = 1
 last_wrap_alignment = 1
 
+[node name="Reroll" type="Button" parent="Root/Center/Scroll/Panel/Margin/Column"]
+unique_name_in_owner = true
+visible = false
+size_flags_horizontal = 4
+text = "event.ui.reroll"
+
 [node name="TargetHint" type="Label" parent="Root"]
 layout_mode = 1
 anchor_left = 0.5

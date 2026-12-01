@@ -166,6 +166,24 @@ func update_enemy(at: Vector3, map: GridMap) -> void:
 ## Match targets_along_segment's capsule in map-cell coordinates, including
 ## the rounded ends. Merge overlapping guns so their shared area is not darker.
 func _guns(result: ImmediateMesh, map: GridMap, segments: Array, preview := false) -> void:
+	for polygon in _gun_contours(segments):
+		_draw_gun_contour(result,map,polygon,preview)
+
+## Opposing rounded muzzle caps can meet inside the hull and form holes.
+## Union the lanes of each broadside independently so only its perimeter is stroked.
+func _gun_contours(segments: Array) -> Array[PackedVector2Array]:
+	var contours: Array[PackedVector2Array] = []
+	var banks: Array = [[], []]
+	if segments.is_empty(): return contours
+	var first_direction: Vector3 = segments[0][1]-segments[0][0]
+	for segment in segments:
+		var direction: Vector3 = segment[1]-segment[0]
+		banks[0 if direction.dot(first_direction) >= 0 else 1].append(segment)
+	for bank in banks:
+		contours.append_array(_merge_gun_bank(bank))
+	return contours
+
+func _merge_gun_bank(segments: Array) -> Array[PackedVector2Array]:
 	var polygons: Array[PackedVector2Array] = []
 	for segment in segments:
 		var a := Vector2(segment[0].x,segment[0].z)
@@ -183,22 +201,24 @@ func _guns(result: ImmediateMesh, map: GridMap, segments: Array, preview := fals
 				index = 0
 			else: index += 1
 		polygons.append(polygon)
-	for polygon in polygons:
-		var points: Array[Vector3] = []
-		for p in polygon: points.append(Vector3(p.x*map.cell_size.x,center.y,p.y*map.cell_size.z))
-		var triangles := Geometry2D.triangulate_polygon(polygon)
-		for i in range(0,triangles.size(),3):
-			_polygon(result,[points[triangles[i]],points[triangles[i+1]],points[triangles[i+2]]],fill_ink)
-		if preview:
-			var outline := PackedVector2Array()
-			for p in points: outline.append(Vector2(p.x,p.z))
-			_highlight_roads(result,map,outline)
-		for i in points.size():
-			var a := points[i]
-			var b := points[(i+1)%points.size()]
-			var inward := (b-a).cross(Vector3.UP).normalized()
-			if Geometry2D.is_polygon_clockwise(polygon): inward = -inward
-			_strip(result,a,b,a+inward*Appearance.STROKE_BAND,b+inward*Appearance.STROKE_BAND,edge_ink)
+	return polygons
+
+func _draw_gun_contour(result: ImmediateMesh, map: GridMap, polygon: PackedVector2Array, preview: bool) -> void:
+	var points: Array[Vector3] = []
+	for p in polygon: points.append(Vector3(p.x*map.cell_size.x,center.y,p.y*map.cell_size.z))
+	var triangles := Geometry2D.triangulate_polygon(polygon)
+	for i in range(0,triangles.size(),3):
+		_polygon(result,[points[triangles[i]],points[triangles[i+1]],points[triangles[i+2]]],fill_ink)
+	if preview:
+		var outline := PackedVector2Array()
+		for p in points: outline.append(Vector2(p.x,p.z))
+		_highlight_roads(result,map,outline)
+	for i in points.size():
+		var a := points[i]
+		var b := points[(i+1)%points.size()]
+		var inward := (b-a).cross(Vector3.UP).normalized()
+		if Geometry2D.is_polygon_clockwise(polygon): inward = -inward
+		_strip(result,a,b,a+inward*Appearance.STROKE_BAND,b+inward*Appearance.STROKE_BAND,edge_ink)
 
 func _is_preview_road(map: GridMap, at: Vector2i) -> bool:
 	if _preview_blocked.has(at) or (_preview_towers != null and _preview_towers.occupied.has(at)): return false

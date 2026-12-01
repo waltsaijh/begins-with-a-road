@@ -32,6 +32,7 @@ var _closing := false
 
 func setup(owner_manager: SpecialEventManager) -> void:
 	manager = owner_manager
+	%Reroll.pressed.connect(manager.reroll)
 	center.resized.connect(_layout)
 	panel.minimum_size_changed.connect(_layout)
 	manager.shop.balance_changed.connect(func(_coins: int): _refresh_availability())
@@ -52,6 +53,7 @@ func present() -> void:
 	scroll.scroll_vertical = 0
 	# The rule set still offers A and B. Card creation and layout accept any count.
 	_set_card_count(OFFER_SUFFIXES.size())
+	%Reroll.visible = manager.session.level.allow_event_reroll
 	for button in buttons:
 		button.unlock()
 	_refresh_text()
@@ -129,6 +131,12 @@ func _refresh_availability() -> void:
 		card.focus_neighbor_bottom = card.focus_neighbor_right
 		card.focus_previous = card.focus_neighbor_left
 		card.focus_next = card.focus_neighbor_right
+		if %Reroll.visible:
+			card.focus_neighbor_bottom = card.get_path_to(%Reroll)
+			card.focus_next = card.focus_neighbor_bottom
+	if %Reroll.visible and not offered.is_empty():
+		%Reroll.focus_neighbor_top = %Reroll.get_path_to(offered[0])
+		%Reroll.focus_next = %Reroll.focus_neighbor_top
 	if previous_focus in buttons and previous_focus not in offered and root.visible:
 		_focus_first_offer()
 

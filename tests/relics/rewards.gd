@@ -74,7 +74,7 @@ func run() -> void:
 	var shop: Node = scene.get_node("CardPlacement/Shop")
 	var coins: int = shop.coins
 	relics.acquire(relics.catalog.find(&"gold"))
-	check(shop.coins == coins+20, "Immediate gold")
+	check(shop.coins == coins+150, "Supply Cache immediately pays 150 gold")
 	var price: int = shop.reroll_price
 	relics.acquire(relics.catalog.find(&"reroll_discount"))
 	check(shop.reroll_price == price and shop.loyalty_period == 3 and shop.current_reroll_price() == price, "Loyalty starts a three-paid-reroll cycle without reducing the base price")

@@ -252,7 +252,7 @@ func _position_callout() -> void:
 		action.call("update_pointer_hover")
 
 func _position_one_callout(action: Button, marker: Node3D, camera: Camera3D, viewport: Viewport) -> void:
-	if _callout_reveal <= 0.001 or not is_instance_valid(marker) or camera == null:
+	if not action.has_departures or _callout_reveal <= 0.001 or not is_instance_valid(marker) or camera == null:
 		action.hide()
 		return
 	var anchor := marker.global_position+Vector3.UP*start_anchor_height
