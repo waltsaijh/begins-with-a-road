@@ -35,7 +35,7 @@ func verify() -> void:
 				var cells: PackedVector2Array = unit.route.cells
 				var reaches_tower := false
 				for cell in cells:
-					if Vector2(cell).distance_to(TowerBodyGeometry.origin(demo.definition,demo.tower.body_cells())) <= demo.tower.attack_radius: reaches_tower = true
+					if Vector2i(cell)-demo.tower.grid_cell in demo.tower.attack_offsets(): reaches_tower = true
 				approaches[cells[0]] = reaches_tower)
 		if not check(await until(func(): return demo.wave.alive > 0 or demo.failed,900),"Demo starts: "+demo.definition.name_key): continue
 		if not check(not demo.failed,"Valid narrow-road construction: "+demo.definition.name_key): continue
@@ -151,7 +151,7 @@ func camera_and_dialogue(camera: Camera3D) -> void:
 	check(pane.position.y == 96 and pane.size.x == 460,"Story dialogue changes placement and width")
 	director.overlay.set_context(&"demo")
 	director.overlay._fit()
-	check(pane.custom_minimum_size.x == 345 and pane.size.x < 460,"Action panel can shrink after a wider story panel")
+	check(pane.size.x <= pane.custom_minimum_size.x and pane.size.x < 460,"Action panel can shrink after a wider story panel")
 	director.overlay.avoid_target(PackedVector2Array([Vector2(0,80),Vector2(500,80),Vector2(500,800),Vector2(0,800)]))
 	check(not pane.get_global_rect().intersects(Rect2(0,80,500,720)),"Dialogue immediately clears a clickable target")
 

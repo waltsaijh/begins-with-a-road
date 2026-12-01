@@ -5,6 +5,7 @@ signal level_requested
 signal close_requested
 const Coin = preload("res://scripts/cards/presentation/base_upgrade_coin.gd")
 var coins: Array[Button] = []
+
 var _goal: WeakRef
 var _opened_usec := 0
 var _ids: Array[String] = []
@@ -26,6 +27,14 @@ var _layout_scale := 1.0
 var _side := 1
 var focused := false
 var compact_entry: Button
+
+func option_bounds(canvas_to_focus: Transform2D) -> Rect2:
+	var bounds := Rect2()
+	for coin in coins:
+		if not coin.is_visible_in_tree(): continue
+		var rect := canvas_to_focus * coin.get_global_transform_with_canvas() * Rect2(Vector2.ZERO,coin.size)
+		bounds = rect if not bounds.has_area() else bounds.merge(rect)
+	return bounds
 
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE

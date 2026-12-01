@@ -51,6 +51,7 @@ var _text_defaults := {}
 var map: GridMap
 var path: Array[Vector2i] = []
 var _tiles := {}            # cell -> MeshInstance3D
+var _settled_meshes: Dictionary[MeshInstance3D, Mesh] = {}
 var _delays := {}           # cell -> seconds
 var _age := -0.2
 var _opening_done := false
@@ -125,6 +126,10 @@ func _build_tiles() -> void:
 		if mesh == null: continue
 		var tile := MeshInstance3D.new()
 		tile.mesh = mesh
+		if play_opening:
+			_settled_meshes[tile] = mesh
+			var enclosed := surface.item(map, cell, map.get_cell_item(cell), true)
+			tile.mesh = surface.library.get_item_mesh(enclosed)
 		tile.position = _world(Vector2i(cell.x, cell.z))
 		add_child(tile)
 		_tiles[Vector2i(cell.x, cell.z)] = tile
@@ -205,6 +210,10 @@ func _pose_opening() -> void:
 		# Towers and guards drop in from above; markers rise with their tile.
 		node.position = rest+(Vector3.UP*0.9*pow(1.0-t, 2.0) if lag > 0.0 else Vector3.DOWN*RISE_DEPTH*pow(1.0-t, 3.0))
 	if not _opening_done and _age > _last_tile_landing:
+		# A settled tile can still expose a side while its neighbour is moving.
+		for tile: MeshInstance3D in _settled_meshes:
+			tile.mesh = _settled_meshes[tile]
+		_settled_meshes.clear()
 		_opening_done = true
 
 func _notification(what: int) -> void:

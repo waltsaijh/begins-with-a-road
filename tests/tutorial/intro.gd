@@ -97,8 +97,16 @@ func verify() -> void:
 	check(not wave.start_wave() and not shop.can_open(),"Mode choice guards real start and shop APIs")
 	check(director.definition.first_purchase.make_card().price == director.definition.first_purchase.tower.card_price,"First purchase uses official price")
 	check(director.definition.second_purchase.make_card().price == director.definition.second_purchase.tower.card_price,"Second purchase uses official price")
+	var space := InputEventKey.new()
+	space.keycode = KEY_SPACE
+	space.pressed = true
+	viewport.push_input(space,true)
+	await frames()
+	check(director.stage == &"mode","Space leaves the opening choice to the player")
 	await action(&"full")
-	await action(&"continue")
+	viewport.push_input(space,true)
+	await frames()
+	check(director.stage == &"road","Space advances exactly one spoken page")
 	await action(&"continue")
 	await action(&"continue")
 	check(director.stage == &"camera","Opening explains base, entrance and integrity before camera practice")
@@ -113,6 +121,7 @@ func verify() -> void:
 	check(director.stage == &"start","Actual camera changes complete practice")
 	check(wave.start_wave(),"First real wave can start")
 	if not check(await until(func(): return director.stage == &"shot_aim"),"First cohort triggers held aiming lesson"): finish(); return
+	check(wave.living_enemies().any(func(rat): return rat.travelled_distance >= 3.0),"The first rats travel three tiles before the shooting prompt")
 	check(cards.towers.combat.barracks.units.size() == 2,"Opening has two real temporary guards")
 	check(director.overlay.actions.get_child_count() == 0 and not director.overlay.blocker.visible,"First shot accepts hand input without Continue")
 	var shot_index: int = cards.cards.find_custom(func(c): return c.spell != null)
@@ -127,8 +136,10 @@ func verify() -> void:
 	var enemy: Node3D = wave.living_enemies()[0]
 	var at: Vector3i = cards.placement.map.local_to_map(cards.placement.map.to_local(enemy.global_position))
 	at.y = 0
-	check(cards.place_selected(at) != null and director.stage in [&"combat",&"arrival"],"Actual hit advances aiming and releases combat")
-	if not check(await until(func(): return director.stage == &"arrival",2400),"First wave can finish using shot and guards"): finish(); return
+	check(cards.place_selected(at) != null and director.stage in [&"combat",&"shot_report"],"Actual hit advances aiming and releases combat")
+	if not check(await until(func(): return director.stage == &"shot_report",2400),"First wave can finish using shot and guards"): finish(); return
+	await action(&"continue")
+	check(director.stage == &"arrival","Spell replenishment is explained before the construction crew offers its showcase")
 	check(wave.killed == 5 and session.total_leaks == 0,"Opening shot/guards defeat all five rats")
 	await frames()
 	check(cards.towers.combat.barracks.units.is_empty(),"First-wave guards leave after the wave")
@@ -148,7 +159,7 @@ func verify() -> void:
 		if i == 2:
 			check(director.overlay.actions.get_node_or_null("rotate") == null,"Demo uses normal camera orbit instead of a tower-rotation button")
 			var arena_id: int = director.demonstration.arena.get_instance_id()
-			await action(&"replay")
+			check(not director.overlay.actions.has_node("replay"),"Looping display needs no replay button")
 			check(director.demonstration.arena.get_instance_id() == arena_id,"Replay reuses the arena and its render resources")
 		await action(&"continue")
 		check(old_demo.get_ref() == null,"Previous demonstration is freed before continuing")
@@ -188,14 +199,14 @@ func verify() -> void:
 	shop.view.finish_animation()
 	check(not shop.reroll(),"Repeated reroll is blocked before purchase")
 	check(shop.buy(0),"Crossfire can be bought with the reserved funds")
-	var second: BuildCard = director._second_card
+	var second: BuildCard = director._owned(director.definition.second_purchase.tower)
 	var spent: int = shop.coins
 	shop.open_shop()
 	check(not shop.reroll() and shop.coins == spent,"Regression: buy Crossfire and reroll before placement cannot spend money")
 	shop.rerolled.emit()
 	shop.purchased.emit(second)
 	await frames()
-	check(director.stage == &"place_second" and cards.cards.has(second),"Repeated offer/purchase notifications cannot return to buying")
+	check(director.stage == &"build" and cards.cards.has(second),"Repeated offer/purchase notifications cannot return to buying")
 	if not check(await place_valid(second) != null and director.stage == &"build","Owned Crossfire can finish placement"): finish(); return
 	for card: BuildCard in cards.cards.duplicate():
 		if card.tower != null and card != director._reserve_sentry:
@@ -208,7 +219,7 @@ func verify() -> void:
 	var fifth: BuildCard = cards.build_history.entries.back().card
 	cards.build_history.undo()
 	await frames()
-	check(director.stage == &"build" and not director.can_start_wave() and cards.milestone_counts.is_empty(),"Undoing tower five reopens construction without earning the milestone")
+	check(director.stage == &"build" and director.can_start_wave() and cards.milestone_counts.is_empty(),"Wave two is available while construction cards remain in hand")
 	if not check(await place_valid(fifth) != null and director.can_start_wave(),"Replacing the fifth tower restores the wave prompt"): finish(); return
 	await complete_campaign()
 	finish()
@@ -238,7 +249,15 @@ func complete_campaign() -> void:
 			await open_shop()
 			var arc: Control = shop.view.get_node("BaseUpgrades")
 			check(arc.visible and arc.towers_filled == 5 and arc.tower_goal == 5,"Base displays the filled five-tower progress")
-			check(shop.begin_base_upgrade() and shop.upgrade_base("wizard") and cards.base_level == 2 and director.stage == &"free","Upgrade returns control immediately")
+			check(shop.begin_base_upgrade(),"Level-up coin opens spell choices")
+			await frames()
+			var quad: PackedVector2Array = director.focus.target_quad(3)
+			check(arc.coins.size() > 1 and quad.size() == 4,"One spotlight covers the available spell choices")
+			for coin in arc.coins:
+				var transform: Transform2D = director.focus.get_global_transform_with_canvas().affine_inverse()*coin.get_global_transform_with_canvas()
+				for corner in [Vector2.ZERO,Vector2(coin.size.x,0),coin.size,Vector2(0,coin.size.y)]:
+					check(Geometry2D.is_point_in_polygon(transform*corner,quad),"Every option stays inside the spotlight")
+			check(shop.upgrade_base("wizard") and cards.base_level == 2 and director.stage == &"free","Upgrade returns control immediately")
 		if number == 2:
 			check(session.choosing_relic and director.stage == &"relic_brief","First ACT introduces relic before new entrance")
 			check(not session.relic_choice.choosing and not session.relic_choice.modal.visible and session.relic_choice.offers.is_empty(),"Relic choices wait until the briefing is dismissed")
@@ -252,10 +271,18 @@ func complete_campaign() -> void:
 			var at: Vector2i = session.expansion.choices[0].paths.keys()[0]
 			check(session.expansion.commit(Vector3i(at.x,0,at.y)),"New entrance requires player's actual valid commit")
 			check(await until(func(): return director.stage == &"entry_done",1200),"Committed road completion prompts reinforcement")
+			for upcoming in session.level.acts[1].waves:
+				var soldiers_allowed := false
+				for group in upcoming.groups:
+					if 1 in WaveSpawnSchedule.origins_for(group,PackedInt32Array([1])):
+						check(group.troop.troop_name == "soldier","Only soldiers use the second camp")
+						soldiers_allowed = soldiers_allowed or group.troop.troop_name == "soldier"
+				check(soldiers_allowed,"Second camp receives a soldier group each wave")
 			await action(&"continue")
 			check(director.stage == &"free","Reinforcement reminder releases preparation")
 		if number == 4:
 			check(session.choosing_event and director.stage == &"event_brief","First special event follows wave five")
+			check(session.special_events.active == null,"Event options are generated only after the briefing")
 			check(not session.special_events.choose(0),"Special event API honors introduction lock")
 			await action(&"continue")
 			for option in 2:

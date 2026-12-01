@@ -39,12 +39,9 @@ func setup(definition: TowerDefinition) -> void:
 	dialogue = preload("res://scenes/tutorial/tutorial_overlay.tscn").instantiate()
 	viewport.add_child(dialogue)
 	dialogue.set_context(&"demo")
-	dialogue.present(definition.localized_name(),tr("campaign.tower."+definition.name_key.get_slice(".",1))+"\n\n"+tr("campaign.demo.controls"),[
-		{"id":&"return","label":"campaign.demo.return"},
-		{"id":&"replay","label":"campaign.demo.replay"}],false)
+	dialogue.present(definition.localized_name(),demo.description(definition),[{"id":&"return","label":"campaign.demo.return"}],false)
 	dialogue.action_requested.connect(func(id: StringName,_revision: int):
-		if id == &"return": close()
-		elif id == &"replay": demo.replay())
+		if id == &"return": close())
 
 func _process(_delta: float) -> void:
 	if not _open or not is_instance_valid(dialogue): return

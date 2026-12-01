@@ -168,6 +168,22 @@ func _battle(index: int) -> WaveDefinition:
 		battle.groups.append(flight)
 	return battle
 
+static func description(data: TowerDefinition) -> String:
+	var key := "campaign.tower."+data.name_key.get_slice(".",1)
+	var lines := PackedStringArray([TranslationServer.translate(key).format({"range":str(data.attack_radius).trim_suffix(".0")})])
+	var stats := {"price":data.card_price}
+	var stat_key := "campaign.tower.stats"
+	if data.deployment != null:
+		stat_key = "campaign.barracks.stats"
+		stats["respawn"] = str(data.deployment.respawn_seconds).trim_suffix(".0")
+	else:
+		stats["damage"] = str(data.default_damage*data.attack.damage_multiplier).trim_suffix(".0")
+		stats["interval"] = str(data.attack_interval).trim_suffix(".0")
+	lines.append(TranslationServer.translate(stat_key).format(stats))
+	lines.append(TranslationServer.translate(key+".tip"))
+	lines.append(TranslationServer.translate("campaign.demo.controls"))
+	return "\n\n".join(lines)
+
 func status_text() -> String:
 	if definition.name_key == "tower.mortar.name":
 		return tr("campaign.demo.mortar_phase_%d" % (maxi(0,cycles-1)%3))
@@ -209,17 +225,6 @@ func _process(delta: float) -> void:
 				_phase = 1
 	if is_instance_valid(tower): range_view.update_tower(tower,map)
 	if is_instance_valid(extra_tower): extra_range.update_tower(extra_tower,map)
-
-func replay() -> void:
-	if not is_instance_valid(arena): return
-	inspection.cancel_selection(false)
-	wave.abort_wave()
-	arena.get_node("TowerMap").combat.projectiles.clear()
-	_phase = 1 if is_instance_valid(tower) else 0
-	_age = 0
-	cycles = 0
-	_gap = 0
-	failed = false
 
 func close() -> void:
 	set_process(false)

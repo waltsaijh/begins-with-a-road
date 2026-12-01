@@ -17,6 +17,19 @@ func check(value: bool, message: String) -> void:
 		push_error(message)
 
 func verify() -> void:
+	var menu := preload("res://scripts/menus/menu_diorama.gd").new()
+	menu.show_decor = false
+	menu.cycle_time = false
+	add_child(menu)
+	menu._age = menu.TILE_SECONDS+0.01
+	menu._pose_opening()
+	var castle_tile: MeshInstance3D = menu._tiles[menu.path[-1]]
+	var settled_mesh: Mesh = menu._settled_meshes[castle_tile]
+	check(castle_tile.visible and is_zero_approx(castle_tile.position.y) and Enclosure.sealed(castle_tile.mesh),"First menu tile stays sealed while its neighbours move")
+	menu._age = menu._last_tile_landing+0.01
+	menu._pose_opening()
+	check(castle_tile.mesh == settled_mesh and menu._settled_meshes.is_empty(),"Menu restores settled geometry after all tiles land")
+	menu.free()
 	for road in [Vector2i(-1,0),Vector2i(5,0),Vector2i(15,15),Vector2i(3,0)]:
 		for neighbors in [0,1,5,10,15]:
 			check(Enclosure.sealed(Surface._mesh(road,neighbors,true,[],0,true)),"Animated foundation has outward-facing top, four sides and bottom: "+str([road,neighbors]))

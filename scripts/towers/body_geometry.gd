@@ -42,7 +42,13 @@ static func origin(definition: TowerDefinition, body: Array[Vector2i]) -> Vector
 static func base_cells(definition: TowerDefinition, body: Array[Vector2i], radius: float) -> Array[Vector2i]:
 	var result: Array[Vector2i] = []
 	var rect := bounds(body)
-	if definition.name_key == "tower.broadside.name":
+	if definition.name_key == "tower.crossfire.name" and definition.attack_area != null:
+		var perimeter := {}
+		for cell in body:
+			for offset in definition.attack_area.offsets:
+				if cell+offset not in body: perimeter[cell+offset] = true
+		result.assign(perimeter.keys())
+	elif definition.name_key == "tower.broadside.name":
 		for y in range(rect.position.y,rect.end.y):
 			for step in range(1,4):
 				result.append(Vector2i(rect.position.x-step,y))

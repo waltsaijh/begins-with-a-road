@@ -19,13 +19,13 @@ var camera_actions := [false,false,false]
 var _camera_start := {}
 var _first_card: BuildCard
 var _reserve_sentry: BuildCard
-var _second_card: BuildCard
 var _first_turn := 0
 var _seen := {}
 var _held_modes := {}
 var _action_frame := -1
 var demonstration: Node3D
 var demo_index := 0
+var _text_step := ""
 var _camera_motion: Tween
 var _overview := {}
 
@@ -71,6 +71,9 @@ func _process(_delta: float) -> void:
 	overlay.visible = active and not stage in [&"relic_wait",&"event_wait"] and not (stage == &"free" and (session.current_wave > 0 or wave.active or session.choosing_relic or session.choosing_start or session.choosing_event))
 	focus_layer.visible = active and Steps.TARGETS.has(stage)
 	if not active: return
+	if stage in [&"buy_first",&"buy_second",&"reroll",&"upgrade"]:
+		var step := _shop_text_step()
+		if step != _text_step: _update_text()
 	focus.follow(_focus_target())
 	overlay.avoid_target(focus.target_quad(16))
 	if stage == &"camera" and (_camera_motion == null or not _camera_motion.is_running()):
@@ -81,7 +84,7 @@ func _process(_delta: float) -> void:
 		progress.show()
 		progress.text = tr("tutorial.camera_progress").format({"pan":"✓" if camera_actions[0] else "○","zoom":"✓" if camera_actions[1] else "○","orbit":"✓" if camera_actions[2] else "○"})
 		if not camera_actions.has(false): _set_stage(&"start")
-	elif stage == &"watch" and wave.spawned >= wave.total and wave.alive > 0:
+	elif stage == &"watch" and wave.spawned >= wave.total and wave.living_enemies().any(func(rat): return rat.travelled_distance >= 3.0 or is_instance_valid(rat.engaged_by)):
 		_set_stage(&"shot_aim")
 	elif stage == &"demo" and is_instance_valid(demonstration):
 		overlay.set_action_enabled(&"continue",demonstration.observed)
@@ -97,7 +100,8 @@ func _process(_delta: float) -> void:
 		_set_stage(&"free")
 	elif stage == &"free" and guided:
 		if session.choosing_start and not _seen.has(&"entry"): _set_stage(&"entry_brief")
-		elif session.choosing_event and not _seen.has(&"event"): _set_stage(&"event_brief")
+		elif session.current_wave >= 2 and not wave.active and not session.choosing_relic and not session.choosing_event and not session.choosing_start and cards.base_level == 1 and cards.milestone_counts.has(1):
+			_set_stage(&"upgrade_brief")
 	elif stage == &"relic_wait" and not session.choosing_relic:
 		_seen[&"relic"] = true
 		_set_stage(&"free")
@@ -120,11 +124,13 @@ func _on_action(action: StringName, revision := -1) -> void:
 		if stage == &"relic_wait":
 			overlay.hide()
 			session.present_relic_reward()
+		elif stage == &"event_wait":
+			overlay.hide()
+			session.present_special_event()
 	elif stage == &"arrival" and action == &"skip_demo":
 		_set_stage(&"buy_first")
 	elif stage == &"demo":
-		if action == &"replay" and is_instance_valid(demonstration): demonstration.replay()
-		elif action == &"skip_demo":
+		if action == &"skip_demo":
 			_close_demo()
 			_set_stage(&"buy_first")
 		elif action == &"continue" and is_instance_valid(demonstration) and demonstration.observed:
@@ -135,7 +141,7 @@ func _on_action(action: StringName, revision := -1) -> void:
 				_set_stage(&"buy_first")
 
 func can_start_wave() -> bool:
-	return stage in [&"start",&"free"] and not is_instance_valid(demonstration)
+	return stage in [&"start",&"build",&"free"] and not is_instance_valid(demonstration)
 
 func can_inspect() -> bool:
 	return stage == &"free"
@@ -153,14 +159,13 @@ func allows_action(action: StringName, value: Variant = null) -> bool:
 		&"reroll": return stage == &"reroll"
 		&"undo": return stage in [&"undo",&"build",&"reroll"]
 		&"upgrade": return stage == &"upgrade"
-		&"rotate": return stage in [&"place_first",&"replace",&"place_second",&"build",&"redeploy"]
+		&"rotate": return stage in [&"place_first",&"replace",&"build",&"redeploy"]
 		&"select", &"place":
 			if not value is BuildCard: return false
 			if stage == &"shot_aim": return value.spell != null and value.spell.kind == &"shot"
 			if stage in [&"combat"]: return value.spell != null
 			if value.spell != null: return false
 			if stage in [&"place_first",&"replace"]: return value == _first_card
-			if stage == &"place_second": return value == _second_card
 			if stage in [&"tower_upgrade",&"redeploy"]: return value == _reserve_sentry
 			return stage == &"build"
 	return false
@@ -169,7 +174,7 @@ func placement_error(card: BuildCard, cell: Vector3i, turns: int) -> String:
 	if not allows_action(&"place",card): return tr("tutorial.follow_step")
 	if stage == &"replace" and posmod(turns,4) == _first_turn: return tr("campaign.rotate_required")
 	if stage == &"tower_upgrade" and cards.towers.upgrade_target(cell,card) == null: return tr("campaign.tower_upgrade.target")
-	if stage in [&"place_first",&"replace",&"place_second",&"build"] and cards.towers.upgrade_target(cell,card) != null:
+	if stage in [&"place_first",&"replace",&"build"] and cards.towers.upgrade_target(cell,card) != null:
 		return tr("campaign.new_tower_required")
 	return ""
 
@@ -194,10 +199,9 @@ func _on_purchased(card: BuildCard) -> void:
 		shop.close_shop()
 		_set_stage(&"place_first")
 	elif stage == &"buy_second" and card.tower == definition.second_purchase.tower:
-		_second_card = card
 		shop.deal_filter = Callable()
 		shop.close_shop()
-		_set_stage(&"place_second")
+		_set_stage(&"build")
 
 func _on_rerolled() -> void:
 	if stage == &"reroll": _set_stage(&"buy_second")
@@ -207,7 +211,6 @@ func _on_placed(card: BuildCard, _tower: Node3D, _cell: Vector3i, turns: int) ->
 		_first_turn = posmod(turns,4)
 		_set_stage(&"undo")
 	elif stage == &"replace" and card == _first_card: _set_stage(&"tower_upgrade")
-	elif stage == &"place_second" and card == _second_card: _set_stage(&"build")
 	elif stage in [&"tower_upgrade",&"redeploy"] and card == _reserve_sentry:
 		_set_stage(&"reroll")
 
@@ -229,6 +232,7 @@ func _on_spell_cast(spell: CommanderSpell, _cell: Vector3i, targets: int) -> voi
 	if stage == &"shot_aim" and spell.kind == &"shot" and targets > 0: _set_stage(&"combat")
 
 func _on_wave_started() -> void:
+	if session.current_wave == 1 and stage == &"build": _set_stage(&"free")
 	if session.current_wave == 0:
 		cards.towers.combat.barracks.summon(definition.guard_cell)
 		if guided: _set_stage(&"watch")
@@ -237,7 +241,7 @@ func _on_wave_started() -> void:
 func after_wave() -> bool:
 	if session.current_wave == 1:
 		grant_supplies()
-		if guided: _set_stage(&"arrival")
+		if guided: _set_stage(&"shot_report")
 		else:
 			shop.deal_filter = Callable()
 			_set_stage(&"free")
@@ -248,6 +252,11 @@ func after_wave() -> bool:
 func introduce_relic() -> bool:
 	if not guided or _seen.has(&"relic"): return false
 	_set_stage(&"relic_brief")
+	return true
+
+func introduce_event() -> bool:
+	if not guided or _seen.has(&"event"): return false
+	_set_stage(&"event_brief")
 	return true
 
 func grant_supplies() -> void:
@@ -328,7 +337,7 @@ func _focus_target() -> Node:
 		if target == &"upgrade":
 			var arc: Control = shop.view.get_node("BaseUpgrades")
 			if arc.compact_entry.visible: return arc.compact_entry
-			return arc.coins[0] if not arc.coins.is_empty() else session.get_node("Goal")
+			return arc if not arc.coins.is_empty() else session.get_node("Goal")
 		if target == &"reroll": return shop.view.slots[0].get_node("Face/Back")
 		var wanted := definition.first_purchase.tower if stage == &"buy_first" else definition.second_purchase.tower
 		for i in shop.offers.size():
@@ -338,14 +347,20 @@ func _focus_target() -> Node:
 		for i in cards.cards.size():
 			var card: BuildCard = cards.cards[i]
 			if target == &"spell" and card.spell != null and card.spell.kind == &"shot": return cards.hand.views[i]
-			if target == &"card" and card == (_second_card if stage == &"place_second" else _first_card): return cards.hand.views[i]
+			if target == &"card" and card == _first_card: return cards.hand.views[i]
 	return null
+
+func _shop_text_step() -> String:
+	if stage == &"upgrade" and cards.pending_upgrade_tier > 0: return "upgrade_choose"
+	if stage in [&"buy_first",&"buy_second",&"reroll",&"upgrade"] and not shop.view.opened: return str(stage)+"_open"
+	return str(stage)
 
 func _update_text() -> void:
 	if not is_instance_valid(overlay): return
 	var buttons: Array = []
 	var heading := tr("campaign."+str(stage)+".title")
-	var body := tr("campaign."+str(stage)+".body")
+	_text_step = _shop_text_step()
+	var body := tr("campaign."+_text_step+".body")
 	if stage == &"free" and session.current_wave == 0: body = tr("campaign.free.opening")
 	if stage == &"mode": buttons = [{"id":&"full","label":"campaign.full"},{"id":&"skip","label":"campaign.skip"}]
 	elif stage == &"arrival": buttons = [{"id":&"continue","label":"campaign.demo.watch"},{"id":&"skip_demo","label":"campaign.demo.skip"}]
@@ -353,12 +368,8 @@ func _update_text() -> void:
 	if stage == &"demo":
 		var tower: TowerDefinition = shop.catalog[demo_index]
 		heading = "%d / %d　%s" % [demo_index+1,shop.catalog.size(),tower.localized_name()]
-		body = tr("campaign.tower."+tower.name_key.get_slice(".",1))
-		var damage := tower.deployment.damage if tower.deployment != null else tower.default_damage*(tower.attack.damage_multiplier if tower.attack != null else 1.0)
-		var interval := tower.deployment.interval if tower.deployment != null else tower.attack_interval
-		body += "\n\n"+tr("campaign.tower.stats").format({"price":tower.card_price,"damage":str(damage).trim_suffix(".0"),"interval":str(interval)})
-		buttons = [{"id":&"continue","label":"campaign.continue","disabled":not is_instance_valid(demonstration) or not demonstration.observed},{"id":&"replay","label":"campaign.demo.replay"},{"id":&"skip_demo","label":"campaign.demo.skip_rest"}]
-		body += "\n\n"+tr("campaign.demo.controls")
+		body = Demo.description(tower)
+		buttons = [{"id":&"continue","label":"campaign.continue","disabled":not is_instance_valid(demonstration) or not demonstration.observed},{"id":&"skip_demo","label":"campaign.demo.skip_rest"}]
 	body = body.format({"shot_damage":cards.starting_spell.damage,"rat_health":int(preload("res://assets/data/troops/rats.tres").max_health),"gold":supply_gold,"budget":definition.required_budget(shop.current_reroll_price()),"first":definition.first_purchase.tower.localized_name(),"first_price":definition.first_purchase.tower.card_price,"second":definition.second_purchase.tower.localized_name(),"second_price":definition.second_purchase.tower.card_price,"reroll":shop.current_reroll_price()})
 	overlay.set_context(stage)
 	overlay.present(heading,body,buttons,Steps.SPOKEN.has(stage) or stage == &"mode")

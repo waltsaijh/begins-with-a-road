@@ -8,6 +8,8 @@
 [ext_resource type="Script" uid="uid://baqwkxvo8w1fd" path="res://scripts/cards/definitions/tile_preset_candidate.gd" id="5_kljqr"]
 [ext_resource type="PackedScene" path="res://assets/models/towers/art_slice_g/integrated/crossfire.tscn" id="art_slice_e"]
 
+[ext_resource type="Resource" path="res://assets/data/towers/ranges/crossfire.tres" id="range"]
+
 [sub_resource type="Resource" id="Resource_klffx"]
 script = ExtResource("5_kljqr")
 preset_path = "res://assets/data/tile_presets/crossfire_01.tres"
@@ -33,7 +35,8 @@ visual_model = ExtResource("art_slice_e")
 icon = ExtResource("2_dc2h6")
 accent_color = Color(0.9490196, 0.5529412, 0.59607846, 1)
 footprint = Array[Vector2i]([Vector2i(0, 0)])
-attack_radius = 2.0
+attack_radius = 1.0
+attack_area = ExtResource("range")
 default_damage = 4.0
 attack_interval = 0.4
 attack = ExtResource("1_7cxd6")
