@@ -224,7 +224,8 @@ func display(segments: Dictionary, all_segments: Dictionary, map: GridMap, anima
 
 func _display_wide(map: GridMap, animation: RoadFlowPhases) -> void:
 	var patches := {}
-	var padding := line_width*0.5+0.01
+	var directional: bool = material_override.get_shader_parameter("directional_arrows") == true
+	var padding := (0.19 if directional else line_width*0.5)+0.01
 	for piece: Dictionary in projected_pieces:
 		piece.clock = animation.register(piece.phases)
 		var lo: Vector2 = piece.a.min(piece.b)-Vector2.ONE*padding

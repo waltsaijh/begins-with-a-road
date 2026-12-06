@@ -154,8 +154,7 @@ func _execute(index: int,target: DefenseTower = null) -> bool:
 			"gold": shop.grant_gold(int(effect.amount),"special_event")
 			"spend": shop.spend_gold(int(effect.amount),"special_event")
 			"health":
-				session.base_health -= int(effect.amount)
-				session.run_status.refresh()
+				session.lose_base_health(int(effect.amount))
 			"upgrade", "downgrade":
 				var pool := eligible_towers(effect.type)
 				for i in mini(int(effect.get("count",1)),pool.size()):

@@ -471,9 +471,15 @@ func _on_enemy_leaked(enemy: Node3D) -> void:
 	total_leaks += 1
 	if is_instance_valid(base_relics): base_relics.on_enemy_leaked(enemy)
 	if level.base_health <= 0: return
-	base_health = maxi(0,base_health-enemy.base_damage)
-	run_status.refresh()
+	lose_base_health(enemy.base_damage)
 	if base_health == 0 or enemy.troop.has_tag(&"boss"): _end_run(false)
+
+func lose_base_health(amount: int) -> void:
+	var lost := clampi(amount,0,base_health)
+	if lost == 0: return
+	base_health -= lost
+	run_status.refresh()
+	run_status.show_base_damage(lost)
 
 func _end_run(won: bool) -> void:
 	if finished: return

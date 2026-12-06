@@ -9,9 +9,18 @@ var _leaving := false
 var _entry_motion: Tween
 var _presented := false
 var next_map: MenuMapDefinition
+const DAMAGE_DURATION := 0.75
+const DAMAGE_COLOR := Color(1.0,0.38,0.33)
+var _damage_age := DAMAGE_DURATION
+var _damage_total := 0
+var _damage_motion: Tween
+@onready var _damage_label: Label = $BaseDamage
+@onready var _integrity: Button = $Integrity
+var _goal: Node3D
 @onready var column: VBoxContainer = $ResultLayer/Result/Center/Panel/Margin/Column
 func setup(value: Node3D) -> void:
 	session = value
+	_goal = session.get_node("Goal")
 	$ResultLayer/Result.hide()
 	$Boss.hide()
 	$Integrity.visible = session.level.base_health > 0
@@ -28,6 +37,29 @@ func refresh() -> void:
 	var english := TranslationServer.get_locale().begins_with("en")
 	$Integrity.text = str(session.base_health)
 	$Integrity.tooltip_text = (GameText.text("text.run_status.1",{},english)) % [session.base_health,session.max_base_health()]
+
+func show_base_damage(amount: int) -> void:
+	if _damage_age > 0.20: _damage_total = 0
+	_damage_total += amount
+	_damage_label.text = "−%d" % _damage_total
+	_damage_label.reset_size()
+	if _damage_motion != null: _damage_motion.kill()
+	_update_damage(0.0)
+	_damage_motion = create_tween().set_ignore_time_scale(true)
+	_damage_motion.tween_method(_update_damage,0.0,DAMAGE_DURATION,DAMAGE_DURATION)
+
+func _update_damage(age: float) -> void:
+	_damage_age = age
+	_integrity.modulate = DAMAGE_COLOR.lerp(Color.WHITE,clampf(age/0.34,0.0,1.0))
+	if age >= DAMAGE_DURATION:
+		_damage_label.hide()
+		return
+	var camera := get_viewport().get_camera_3d()
+	var anchor := _goal.to_global(Vector3(0,2.1,0))
+	_damage_label.visible = camera != null and not camera.is_position_behind(anchor)
+	if not _damage_label.visible: return
+	_damage_label.position = camera.unproject_position(anchor)-_damage_label.size*0.5-Vector2(0,36.0*age/DAMAGE_DURATION)
+	_damage_label.modulate.a = 1.0-smoothstep(0.24,DAMAGE_DURATION,age)
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_TRANSLATION_CHANGED and is_node_ready() and session != null:

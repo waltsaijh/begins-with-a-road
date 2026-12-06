@@ -231,11 +231,51 @@ func verify() -> void:
 	scene.queue_free()
 	await frames(2)
 	await verify_early_merge()
+	await verify_gray_road_reuse()
 	await verify_generated_road_join()
 	await verify_generated_parallel()
 	print("ACT_SPAWN_EXPANSION_CHECK:"+JSON.stringify({"checks":checks,"failures":failures,"player_placement":true,"previous_region_only":true,"native_spawns":true}))
 	# Like enemy_status, Web reports JSON and lets the browser runner close it.
 	if not OS.has_feature("web"): get_tree().quit(0 if failures.is_empty() else 1)
+
+func verify_gray_road_reuse() -> void:
+	var cells: Array[Vector2i] = []
+	for x in 17: cells.append(Vector2i(x,0))
+	var host := PortalFixture.scene_for(cells,Vector2i.ZERO,Vector2i(16,0))
+	host.get_node("EnemyWave").auto_start = false
+	add_child(host)
+	var controller: Node = host.get_node("PortalMap")
+	var towers: Node3D = host.get_node("TowerMap")
+	while controller.computing: await frames(1)
+	var scout_road := preload("res://scripts/events/event_road_builder.gd")
+	var initial := scout_road.propose(towers)
+	check(not initial.is_empty(),"Event can plan a route before adding gray ground")
+	if not initial.is_empty():
+		var middle: int = initial.path.size()/2
+		var gray: Vector2i = initial.path[middle]
+		var ground: Array[Vector3i] = [Vector3i(gray.x,0,gray.y)]
+		controller.get_node("../TilePlacement").add_cells(ground)
+		while controller.computing: await frames(1)
+		var context := Search.capture(controller)
+		check(not context.roads.has(gray) and context.roads.has(Vector2i(8,0)),"Only tiles in complete routes count as legal roads")
+		var event := scout_road.propose(towers)
+		check(not event.is_empty() and gray in event.path,"Event route reuses gray ground on its way to the base")
+		var candidates := Planner.generate(controller,8,3)
+		var reuse := {}
+		for region in candidates:
+			for origin: Vector2i in region.paths:
+				if gray in region.paths[origin]:
+					reuse = region.proposals[origin]
+					break
+			if not reuse.is_empty(): break
+		check(not reuse.is_empty(),"Entrance planner can route through the same gray ground")
+		if not reuse.is_empty():
+			var origin: Vector2i = reuse.path[0]
+			check(Planner.valid(controller,origin,reuse.path),"Gray reuse passes final entrance validation")
+			check(Search.commit(controller,reuse,[origin]).ok,"Gray reuse commits a complete entrance route")
+			check(Snapshot.connects_terminals(Snapshot.capture(context.map),[context.goal,context.terminals[1],origin]),"The original and new entrances stay connected")
+	host.queue_free()
+	await frames(2)
 
 func verify_generated_road_join() -> void:
 	var cells: Array[Vector2i] = []

@@ -229,6 +229,12 @@ func run() -> void:
 	var held: int = towers.relics.held.size()
 	resolve(6,0)
 	check(host.base_health == health-5 and towers.relics.held.size() == held+1,"Blood pays real health and grants real relic")
+	var damage: Label = host.run_status.get_node("BaseDamage")
+	check(damage.text == "−5" and host.run_status.get_node("Integrity").modulate != Color.WHITE,"Event damage shows the actual loss and flashes integrity")
+	host.lose_base_health(2)
+	check(damage.text == "−7","Near-simultaneous hits share one damage label")
+	host.run_status._update_damage(0.75)
+	check(not damage.visible and host.run_status.get_node("Integrity").modulate == Color.WHITE,"Damage feedback clears and restores integrity tint")
 	host.base_health = 5
 	check(not manager.option_error(manager.catalog[5],0).is_empty(),"Altar cannot kill base")
 	host.base_health = health
