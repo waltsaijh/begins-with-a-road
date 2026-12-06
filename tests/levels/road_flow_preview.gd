@@ -84,6 +84,8 @@ func check_rendered_scope(preview: Node, profile: Troop, origin: int) -> void:
 	var reference: MeshInstance3D = load("res://scenes/navigation/road_flow_renderer.tscn").instantiate()
 	add_child(reference)
 	reference.line_width = preview.arrows.line_width
+	reference.material_override.set_shader_parameter("directional_arrows",true)
+	check(preview.arrows.material_override.get_shader_parameter("directional_arrows") == true,"Hovered route uses the continuous directional style")
 	reference.display(segments,preview.forecast.all,preview.controller.map,preview.forecast.animation(profile,origin))
 	check(reference.phase_data.get_image().get_data() == preview.arrows.phase_data.get_image().get_data(), "Hover clocks mix another entrance")
 	check(reference.flow_data.get_image().get_data() == preview.arrows.flow_data.get_image().get_data(), "Hover GPU data mixes another entrance's counts or directions")
@@ -195,6 +197,7 @@ func verify() -> void:
 	var controller: Node = scene.get_node("PortalMap")
 	var hud: CanvasLayer = scene.get_node("LevelHUD")
 	check(not panel.visible and hud.early_start.visible and preview.arrows.visible and preview.arrows.mesh != null, "Initial compact action or prediction missing")
+	check(preview.arrows.material_override.get_shader_parameter("directional_arrows") != true,"Unfocused routes retain the baseline style")
 	check(controller.start_nodes.size() == 2 and preview.forecast.by_origin.size() == 2, "Multi-entrance flow missing")
 	var vertex_count: int = (preview.arrows.mesh as ArrayMesh).surface_get_array_len(0)
 	check(preview.arrows.mesh.get_surface_count() == 1 and vertex_count == preview.arrows.rendered_cells.size()*6, "Flow is not a single batch of disjoint cell patches")
@@ -282,6 +285,7 @@ func verify() -> void:
 		await move_mouse(Vector2(8,200))
 		await move_mouse(hud.early_start.get_global_rect().get_center())
 		check(panel.visible and not second_panel.visible,"Only the hovered entrance expands")
+		check_rendered_scope(preview,null,0)
 		await move_mouse(item.body.get_global_rect().get_center())
 	else:
 		panel.set_interactive(true)
@@ -303,6 +307,7 @@ func verify() -> void:
 	else:
 		item.body.mouse_exited.emit()
 	check(panel.selected == null and preview.forecast.segments() == all_before, "Mouse exit did not restore all flow")
+	check(preview.arrows.material_override.get_shader_parameter("directional_arrows") != true,"Leaving the callout restores the ordinary preview")
 	check(preview.rebuild_count == builds, "Mouse exit regenerated schedule")
 	if rendered:
 		# GUI hover can temporarily be empty while the entrance stays expanded.

@@ -31,6 +31,14 @@ icon = ExtResource("integrity")
 alignment = 0
 theme_override_colors/font_color = Color(0.23, 0.29, 0.27, 1)
 theme_override_font_sizes/font_size = 16
+[node name="BaseDamage" type="Label" parent="."]
+visible = false
+mouse_filter = 2
+theme_override_fonts/font = ExtResource("medium")
+theme_override_font_sizes/font_size = 26
+theme_override_colors/font_color = Color(1, 0.32, 0.28, 1)
+theme_override_colors/font_outline_color = Color(0.23, 0.06, 0.05, 1)
+theme_override_constants/outline_size = 7
 [node name="Boss" type="Label" parent="."]
 anchors_preset = 10
 anchor_right = 1.0

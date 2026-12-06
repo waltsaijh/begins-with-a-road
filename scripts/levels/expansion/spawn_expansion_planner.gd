@@ -1,7 +1,6 @@
 extends RefCounted
 ## Enumerate legal frontiers, then route toward the base instead of the nearest road.
 const Search = preload("res://scripts/map/tile/road_construction_search.gd")
-const Snapshot = preload("res://scripts/navigation/road_graph_snapshot.gd")
 const DIRECTIONS = Search.STEPS
 const KEYS := ["north","east","south","west"]
 const MIN_GOAL_DISTANCE := 8
@@ -12,26 +11,14 @@ static func generate(controller: Node, depth: int, band: int, blocked_goal_sides
 	if controller.computing: return result
 	var context := Search.capture(controller,depth)
 	if context.is_empty(): return result
-	var snapshot := Snapshot.capture(context.map,controller.blocked_cells)
-	var ports := {}
-	for i in snapshot.ports.size(): ports[Vector2i(snapshot.cells[i*2],snapshot.cells[i*2+1])] = int(snapshot.ports[i])
 	var goal: Vector2i = context.goal
-	if not ports.has(goal): return result
-	var reachable := {goal:true}
-	var queue: Array[Vector2i] = [goal]
-	var head := 0
-	while head < queue.size():
-		var at := queue[head]
-		head += 1
-		for d in 4:
-			var next: Vector2i = at+DIRECTIONS[d]
-			if reachable.has(next) or not int(ports[at]) & (1<<d) or not int(ports.get(next,0)) & (1<<((d+2)%4)): continue
-			reachable[next] = true
-			queue.append(next)
+	if not context.roads.has(goal): return result
 	# Flooding only enumerates endpoints. It never supplies the final nearest-road path.
+	var queue: Array[Vector2i] = []
+	queue.assign(context.roads.keys())
 	var distances := {}
 	for at in queue: distances[at] = 0
-	head = 0
+	var head := 0
 	while head < queue.size():
 		var at := queue[head]
 		head += 1
@@ -39,7 +26,7 @@ static func generate(controller: Node, depth: int, band: int, blocked_goal_sides
 		for step in DIRECTIONS:
 			var next: Vector2i = at+step
 			if distances.has(next) or context.protected.has(next) or absi(next.x) >= 32767 or absi(next.y) >= 32767: continue
-			if context.map.get_cell_item(Vector3i(next.x,0,next.y)) != GridMap.INVALID_CELL_ITEM: continue
+			if context.map.get_cell_item(Vector3i(next.x,0,next.y)) == 0: continue
 			distances[next] = int(distances[at])+1
 			queue.append(next)
 	var independent := Search.tree(context)
@@ -47,6 +34,7 @@ static func generate(controller: Node, depth: int, band: int, blocked_goal_sides
 	var zones: Array[Dictionary] = [{},{},{},{}]
 	var proposals: Array[Dictionary] = [{},{},{},{}]
 	for cell: Vector2i in distances:
+		if context.map.get_cell_item(Vector3i(cell.x,0,cell.y)) != GridMap.INVALID_CELL_ITEM: continue
 		if not permitted_side(cell,goal,blocked_goal_sides): continue
 		if int(distances[cell]) < band or Search.distance(cell,goal) < MIN_GOAL_DISTANCE: continue
 		if context.terminals.slice(1).any(func(origin): return Search.distance(cell,origin) < MIN_START_DISTANCE): continue

@@ -21,12 +21,18 @@ static func capture(controller: Node, margin := 8, limit := 12000) -> Dictionary
 		protected.merge(towers.castle_cells())   # the castle's 3x3 around the goal
 	var low := terminals[0]
 	var high := low
+	var snapshot := Snapshot.capture(map,controller.blocked_cells)
+	var guard: RefCounted = ClassDB.instantiate("RoadEditGuard")
+	var membership: Dictionary = guard.prepare(snapshot.cells,snapshot.ports,PackedVector2Array(terminals))
+	var route_cells: PackedInt32Array = membership.get("route_cells",snapshot.cells)
 	var roads := {}
+	for i in range(0,route_cells.size(),2):
+		var at := Vector2i(route_cells[i],route_cells[i+1])
+		if not protected.has(at): roads[at] = true
 	for cell in map.get_used_cells():
 		if cell.y != 0: continue
 		var at := Vector2i(cell.x,cell.z)
 		low = low.min(at); high = high.max(at)
-		if map.get_cell_item(cell) > 0 and not protected.has(at): roads[at] = true
 	var proximity := {}
 	for at: Vector2i in roads:
 		for step in STEPS:
@@ -65,7 +71,10 @@ static func tree(context: Dictionary, entrance := INVALID, early_merge := false)
 				if context.roads.has(at):
 					step_cost = 2.0
 					if not context.roads.has(next): step_cost += 8.0+distance(at,goal)*0.25
-				else: step_cost += float(context.proximity.get(at,0.0))
+				else:
+					# Reuse gray ground when it is as direct as building over sky.
+					if context.map.get_cell_item(Vector3i(at.x,0,at.y)) > 0: step_cost = 0.75
+					step_cost += float(context.proximity.get(at,0.0))
 			var cost: float = costs[at]+step_cost
 			if cost+0.000001 >= float(costs.get(next,INF)): continue
 			costs[next] = cost; parents[next] = at

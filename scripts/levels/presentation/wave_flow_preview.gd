@@ -202,6 +202,7 @@ func _render_filter() -> void:
 	if selected_origin >= 0 and selected_origin < panels.size():
 		profile = panels[selected_origin].selected
 		segments = forecast.by_origin.get(selected_origin,{}) if profile == null else forecast.by_troop_origin.get(profile,{}).get(selected_origin,{})
+	arrows.material_override.set_shader_parameter("directional_arrows",selected_origin >= 0)
 	arrows.display(segments,forecast.all,controller.map,forecast.animation(profile,selected_origin),construction_snapshot)
 	var before: Dictionary = baseline.all
 	if selected_origin >= 0 and selected_origin < panels.size():

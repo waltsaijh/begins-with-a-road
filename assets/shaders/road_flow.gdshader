@@ -10,6 +10,9 @@ uniform float phase_offset = 0.0;
 uniform sampler2D phase_data : filter_nearest, repeat_disable;
 uniform sampler2D flow_data : filter_nearest, repeat_disable;
 uniform bool data_ready = false;
+uniform bool directional_arrows = false;
+uniform vec4 route_red : source_color = vec4(0.72, 0.075, 0.065, 0.92);
+uniform vec4 arrow_red : source_color = vec4(1.0, 0.29, 0.20, 1.0);
 
 void fragment() {
 	if (!data_ready) { discard; }
@@ -25,6 +28,7 @@ void fragment() {
 	int capacity = (flow_size.x - 1) / 3;
 	int count = int(clamp(stored_count, 0.0, float(capacity)));
 	float best_alpha = 0.0;
+	float best_head = 0.0;
 	// Derivatives must be outside the variable-count primitive loop.
 	float aa = max(length(fwidth(point))*0.55, 0.0001);
 	// Narrow patches retain the 48-piece bound. Wide projected junctions keep
@@ -42,6 +46,7 @@ void fragment() {
 		bool arc = info.w < 0.0;
 		float end_strength = abs(info.w);
 		float maximum_width = line_width*0.5*mix(0.4,1.0,max(start_strength,end_strength));
+		if (directional_arrows) { maximum_width = 0.19; }
 		vec2 center = endpoints.xy+endpoints.zw;
 		vec2 radial = point-center;
 		vec2 radius_a = endpoints.xy-center;
@@ -72,10 +77,21 @@ void fragment() {
 		}
 		// Ease only the style: the complete-trip animation clock stays linear.
 		float strength = mix(start_strength,end_strength,smoothstep(0.0,1.0,t));
+		float local_progress = mix(fract(info.y),fract(info.z),t)*4.0-0.5;
+		if (directional_arrows) {
+			// Periodic arrowheads advance along the continuously visible route.
+			float phase = mod(floor(info.y)+local_progress-TIME*flow_speed*0.55,1.65);
+			float head_width = 0.19*(1.0-clamp(phase/0.31,0.0,1.0));
+			float shaft = 1.0-smoothstep(0.067-aa,0.067+aa,distance);
+			float head = (dwell ? 0.0 : 1.0-smoothstep(0.31-aa,0.31+aa,phase))
+				* (1.0-smoothstep(head_width-aa,head_width+aa,distance));
+			best_alpha = max(best_alpha,max(shaft*route_red.a,head*arrow_red.a));
+			best_head = max(best_head,head);
+			continue;
+		}
 		float width = line_width*0.5*mix(0.4,1.0,strength);
 		float coverage = 1.0-smoothstep(width-aa,width+aa,distance);
 		if (coverage <= 0.0) { continue; }
-		float local_progress = mix(fract(info.y),fract(info.z),t)*4.0-0.5;
 		if (dwell) { local_progress = fract(info.y)*4.0-0.5; }
 		float along = mod(TIME*flow_speed+phase_offset-floor(info.y)-local_progress,stroke_period);
 		// Nearest complete-trip arrival, in constant work even after many merges.
@@ -94,6 +110,6 @@ void fragment() {
 		// A union, never alpha-over: crossing pieces cannot darken a junction.
 		best_alpha = max(best_alpha,opacity);
 	}
-	ALBEDO = highlight_color.rgb;
+	ALBEDO = directional_arrows ? mix(route_red.rgb,arrow_red.rgb,best_head) : highlight_color.rgb;
 	ALPHA = best_alpha;
 }
