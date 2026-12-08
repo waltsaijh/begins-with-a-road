@@ -3,11 +3,13 @@
 [ext_resource type="Script" path="res://scripts/enemies/rendering/miniature_enemy.gd" id="1_44wf1"]
 [ext_resource type="Material" path="res://assets/materials/solid_color.tres" id="2_gpxa6"]
 [ext_resource type="ArrayMesh" path="res://assets/models/enemies/art_g/ravager_body.res" id="3_qbkee"]
+[ext_resource type="ArrayMesh" path="res://assets/models/enemies/art_g/ravager_head.res" id="4_4g8do"]
 [ext_resource type="ArrayMesh" path="res://assets/models/enemies/art_g/ravager_tail.res" id="4_4ayaj"]
 [ext_resource type="ArrayMesh" path="res://assets/models/enemies/art_g/ravager_legfl.res" id="5_k1fms"]
 [ext_resource type="ArrayMesh" path="res://assets/models/enemies/art_g/ravager_legfr.res" id="6_4g8do"]
 [ext_resource type="ArrayMesh" path="res://assets/models/enemies/art_g/ravager_legbl.res" id="7_pjoeq"]
 [ext_resource type="ArrayMesh" path="res://assets/models/enemies/art_g/ravager_legbr.res" id="8_m6018"]
+[ext_resource type="PackedScene" path="res://scenes/enemies/components/ravager_arrival.tscn" id="10_70aa2"]
 
 [node name="Ravager" type="Node3D" unique_id=809153421]
 script = ExtResource("1_44wf1")
@@ -26,6 +28,11 @@ wag = 0.35
 [node name="Body" type="MeshInstance3D" parent="Rig" unique_id=282350075]
 material_override = ExtResource("2_gpxa6")
 mesh = ExtResource("3_qbkee")
+
+[node name="Head" type="MeshInstance3D" parent="Rig" unique_id=518344533]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.2, -0.65)
+material_override = ExtResource("2_gpxa6")
+mesh = ExtResource("4_4g8do")
 
 [node name="Tail" type="MeshInstance3D" parent="Rig" unique_id=1513481805]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.12, 0.84)
@@ -56,3 +63,5 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.3, 0.86, 0.48)
 material_override = ExtResource("2_gpxa6")
 mesh = ExtResource("8_m6018")
 metadata/gait = 1
+
+[node name="Arrival" parent="." unique_id=2110916788 instance=ExtResource("10_70aa2")]

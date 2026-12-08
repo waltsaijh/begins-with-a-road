@@ -154,6 +154,7 @@ func _ready() -> void:
 	shop.balance_changed.connect(_on_balance_changed)
 	_on_balance_changed(shop.coins)
 	_wave.wave_started.connect(_on_wave_started)
+	_wave.boss_approaching.connect(GameAudio.play_boss)
 	_wave.wave_finished.connect(_on_wave_finished)
 	_wave.enemy_leaked.connect(_on_enemy_leaked)
 	_wave.enemy_killed.connect(_on_enemy_killed)

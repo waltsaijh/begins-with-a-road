@@ -7,7 +7,7 @@ Blender axes (Z up, +Y = front) converted to glTF like gltf_writer. Every part i
 one mesh with per-face vertex colours (COLOR_0, linear), which is what
 tools/assets/build_enemy_art_g.gd and the shared enemy material expect. Moving
 parts are separate nodes with their pivot as origin: LegFL/LegFR/LegBL/LegBR at
-the hips, Tail at its root; everything else is Body.
+the hips, Tail at its root and Head at the neck.
 Then run in Godot: tools/assets/build_enemy_art_g.gd -- --only=ravager
 """
 import json
@@ -158,7 +158,7 @@ FUR = ['fur', 'fur_dark', 'fur_light', 'fur']
 HIP_Z = .86
 
 
-def body():
+def body_and_head():
     b = Part('Body')
     # Torso: high shoulder hump, sloping rump, jagged fur sections.
     loft_y(b, [(-.86, .2, .22, 1.0), (-.74, .38, .4, 1.02), (-.45, .5, .5, 1.06), (-.05, .55, .56, 1.12),
@@ -166,23 +166,7 @@ def body():
     # Shaggy hem under the belly and flanks.
     tufts(b, (0, -.05), .5, .72, .7, 30, .24, .16, ['fur_dark', 'fur', 'fur_dark'])
     tufts(b, (0, -.05), .44, .66, .96, 22, .2, .15, ['fur', 'fur_light'], tilt=.5)
-    # Head with domed brow, cheeks and a fur mane over the neck.
-    loft_y(b, [(.62, .26, .3, 1.2), (.78, .3, .36, 1.24), (.95, .27, .34, 1.22), (1.08, .19, .26, 1.14), (1.14, .12, .16, 1.08)],
-           12, ['fur', 'fur_light', 'skin', 'skin'], jag=.04)
-    tufts(b, (0, .66), .3, .14, 1.42, 9, .16, .12, ['fur_light', 'fur'], tilt=.9, arc=(.2, math.pi - .2))
-    tufts(b, (0, .82), .31, .2, 1.1, 10, .18, .11, ['fur_dark', 'fur'], tilt=.2, arc=(-math.pi * .9, -math.pi * .1))
-    for sx in (-1, 1):
-        # Ears: small flat flaps.
-        b.poly([(sx * .27, .74, 1.36), (sx * .44, .7, 1.3), (sx * .45, .7, 1.12), (sx * .3, .74, 1.08)], 'skin', (0, .9, 1.2))
-        b.poly([(sx * .27, .72, 1.36), (sx * .44, .68, 1.3), (sx * .45, .68, 1.12), (sx * .3, .72, 1.08)], 'skin_dark', (0, .5, 1.2))
-        box(b, (sx * .2, 1.0, 1.32), (.06, .05, .045), 'eye')
-        box(b, (sx * .2, .98, 1.375), (.12, .06, .03), 'fur_dark')     # stern brow
-        # Tusks: long ivory curves sweeping forward, out and up.
-        pts = [(sx * .14, 1.05, 1.02), (sx * .19, 1.25, .9), (sx * .25, 1.45, .9), (sx * .28, 1.6, 1.0), (sx * .26, 1.7, 1.15), (sx * .21, 1.74, 1.28)]
-        path_tube(b, pts, [.065, .06, .052, .04, .028, .01], 6, ['tusk', 'tusk', 'tusk_shade', 'tusk', 'tusk'])
-    # Trunk: segmented, hanging forward then curling up; dark tip.
-    trunk = [(0, 1.12, 1.08), (0, 1.24, .9), (0, 1.36, .78), (0, 1.5, .76), (0, 1.6, .86), (0, 1.64, .98)]
-    path_tube(b, trunk, [.13, .115, .1, .085, .075, .07], 8, ['skin', 'skin_dark', 'skin', 'skin_dark', 'skin'])
+    head = make_head()
     # Tail stub sits on the Tail part.
     # Saddle cloth over the back: top panel and two pointed side panels.
     top = 1.64
@@ -223,6 +207,31 @@ def body():
     # Stand the rider a little larger than life so the rider reads from the game camera.
     k, origin = 1.25, (0, -.02, floor + .03)
     b.faces[first:] = [([tuple(origin[i] + (p[i] - origin[i]) * k for i in range(3)) for p in pts], c) for pts, c in b.faces[first:]]
+    return [b, head]
+
+
+def make_head():
+    b = Part('Head', (0, .65, 1.2))
+    # Head with domed brow, cheeks and a fur mane over the neck.
+    loft_y(b, [(.62, .26, .3, 1.2), (.78, .3, .36, 1.24), (.95, .27, .34, 1.22), (1.08, .19, .26, 1.14), (1.14, .12, .16, 1.08)],
+           12, ['fur', 'fur_light', 'skin', 'skin'], jag=.04)
+    tufts(b, (0, .66), .3, .14, 1.42, 9, .16, .12, ['fur_light', 'fur'], tilt=.9, arc=(.2, math.pi - .2))
+    tufts(b, (0, .82), .31, .2, 1.1, 10, .18, .11, ['fur_dark', 'fur'], tilt=.2, arc=(-math.pi * .9, -math.pi * .1))
+    for sx in (-1, 1):
+        # Ears: small flat flaps.
+        b.poly([(sx * .27, .74, 1.36), (sx * .44, .7, 1.3), (sx * .45, .7, 1.12), (sx * .3, .74, 1.08)], 'skin', (0, .9, 1.2))
+        b.poly([(sx * .27, .72, 1.36), (sx * .44, .68, 1.3), (sx * .45, .68, 1.12), (sx * .3, .72, 1.08)], 'skin_dark', (0, .5, 1.2))
+        box(b, (sx * .2, 1.0, 1.32), (.06, .05, .045), 'eye')
+        box(b, (sx * .2, .98, 1.375), (.12, .06, .03), 'fur_dark')     # stern brow
+        # Tusks: long ivory curves sweeping forward, out and up.
+        pts = [(sx * .14, 1.05, 1.02), (sx * .19, 1.25, .9), (sx * .25, 1.45, .9), (sx * .28, 1.6, 1.0), (sx * .26, 1.7, 1.15), (sx * .21, 1.74, 1.28)]
+        path_tube(b, pts, [.065, .06, .052, .04, .028, .01], 6, ['tusk', 'tusk', 'tusk_shade', 'tusk', 'tusk'])
+    # Trunk: segmented, hanging forward then curling up; dark tip.
+    trunk = [(0, 1.12, 1.08), (0, 1.24, .9), (0, 1.36, .78), (0, 1.5, .76), (0, 1.6, .86), (0, 1.64, .98)]
+    path_tube(b, trunk, [.13, .115, .1, .085, .075, .07], 8, ['skin', 'skin_dark', 'skin', 'skin_dark', 'skin'])
+    # The rigid head rotates at the neck; vertices are stored pivot-local.
+    b.faces = [([tuple(p[i] - b.pivot[i] for i in range(3)) for p in points], color)
+               for points, color in b.faces]
     return b
 
 
@@ -295,7 +304,7 @@ def tail():
 
 
 def model():
-    parts = [body(), tail()]
+    parts = [*body_and_head(), tail()]
     for name, x, y, r in (('LegFL', -.3, .42, .17), ('LegFR', .3, .42, .17), ('LegBL', -.3, -.48, .16), ('LegBR', .3, -.48, .16)):
         parts.append(leg(name, x, y, r))
     return parts

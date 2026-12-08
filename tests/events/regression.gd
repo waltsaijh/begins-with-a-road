@@ -26,6 +26,9 @@ static func definition() -> LevelDefinition:
 	result.opening_shop = true
 	var map := result.terrain.instantiate() as GridMap
 	for x in range(8,17): map.set_cell_item(Vector3i(x,0,0),3)
+	for x in [6,7]:
+		for z in [1,7,8]: map.set_cell_item(Vector3i(x,0,z),3)
+	for x in range(12,15): map.set_cell_item(Vector3i(x,0,7),3)
 	map.get_node("Goal").position = map.map_to_local(Vector3i(16,0,0))+Vector3.UP*0.0305
 	Fixture.endpoint(map,Fixture.Start,Vector2i(2,0),"Start2")
 	result.terrain = PackedScene.new()
@@ -93,6 +96,11 @@ func run() -> void:
 	towers = host.get_node("TowerMap")
 	cards = host.get_node("CardPlacement")
 	shop = cards.get_node("Shop")
+	for id in ["large_gem","small_gem"]:
+		var gem := BuildCard.new()
+		gem.special = load("res://assets/data/events/cards/%s.tres" % id)
+		check(not towers.validate_card(gem,Vector3i(6,0,0)).is_empty(),"Gem cannot cut the only route: "+id)
+		check(towers.place_card(gem,Vector3i(90,0,90)) == null,"Gem cannot create terrain: "+id)
 	check(manager.catalog.size() == 9,"Nine event resources")
 	for language in ["zh_TW","en"]:
 		TranslationServer.set_locale(language)
@@ -202,6 +210,10 @@ func run() -> void:
 	for route: Dictionary in batch.get("routes",[]): distinct[route.cells] = true
 	check(distinct.size() > 1,"Generated road is a genuine alternative in native distribution")
 	check(Road.propose(towers,8,1).is_empty(),"Bounded unavailable road has no side effects")
+	var previous_limit := manager.road_search_limit
+	manager.road_search_limit = 1
+	check(not manager.begin(manager.catalog[0]) and manager.active == null,"Scouts cannot be drawn with an unusable road option")
+	manager.road_search_limit = previous_limit
 	resolve(5,0)
 	var used: int = towers.map.get_used_cells().size()
 	check(place("road",Vector3i(6,0,-5),1) != null and towers.map.get_used_cells().size() >= used+4,"Rotated 1x4 road places using hand")
@@ -216,6 +228,9 @@ func run() -> void:
 	check(is_equal_approx(a.damage,baseline),"Completed rubble removes later-wave penalty")
 	resolve(9,0)
 	check(is_equal_approx(a.damage,baseline),"Gem does not grant bonus in hand")
+	var gem_ground: Array = towers.map.get_used_cells()
+	var gem_ports: Dictionary = towers.placement.port_overrides.duplicate()
+	check(place("large_gem",Vector3i(6,0,7),1) == null,"Rotated gem requires all four existing cells")
 	check(place("large_gem",Vector3i(7,0,7),1) != null and towers.special_occupied.size() == 6,"Rotated 2x2 gem occupies four real cells")
 	check(is_equal_approx(a.damage,baseline*1.1),"Placed large gem refreshes actual damage")
 	manager.refresh_towers(); towers.relics.refresh_towers()
@@ -225,6 +240,7 @@ func run() -> void:
 		check(place("small_gem",Vector3i(12+i,0,7)) != null,"Small gem places")
 		check(manager.wave_gold_bonus == (5 if i == 2 else 0),"Small gems activate only at full completion")
 	check(shop.wave_reward == host._waves[0].reward+5,"Gem reward uses normal wave reward path")
+	check(towers.map.get_used_cells() == gem_ground and towers.placement.port_overrides == gem_ports,"Gems preserve the board and road ports")
 	var health: int = host.base_health
 	var held: int = towers.relics.held.size()
 	resolve(6,0)

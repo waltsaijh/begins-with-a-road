@@ -163,7 +163,7 @@ func advance(delta: float) -> void:
 			target.take_damage(settings.damage,"reinforcement" if temporary else (BalanceTrace.tower_id(tower) if BalanceTrace.enabled else "barracks"))
 		if is_instance_valid(target) and target.can_be_targeted() and target.stun_remaining <= 0 and enemy_timer <= 0:
 			enemy_timer += target.melee_interval
-			take_damage(target.melee_damage)
+			manager.strike_guard(target,self)
 	if not temporary and not dead and tower.has_relic(&"sharpshooter") and (not is_instance_valid(target) or target.engaged_by != self) and ranged_timer <= 0:
 		var ranged: Array[Node3D] = manager.combat._index.targets_near(global_position,tower.relic_value(&"sharpshooter", &"range"))
 		ranged.sort_custom(func(a,b): return a.enemy_id < b.enemy_id)

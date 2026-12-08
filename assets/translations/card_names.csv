@@ -677,7 +677,7 @@ relic.focus_beam.ready,Click the base: Focus Beam,點擊基地：集中光束
 event.scouts.title,Enemy Scouts,敵人偵查兵
 event.scouts.description,Your troops have discovered enemy scouts.,你的手下發現了敵人的偵察部隊。
 event.scouts.a.name,Ambush on the Road,埋伏在道路上
-event.scouts.a.effect,Create a separate road to the base. Gain {a_amount} Gold on success.,生成一條相對獨立的新道路，成功後獲得 {a_amount} Gold。
+event.scouts.a.effect,Build an alternate route to the base. It can rejoin an existing road. Gain {a_amount} Gold.,開闢一條通往基地的替代路線，可與既有道路會合。獲得 {a_amount} Gold。
 event.scouts.b.name,Drive Them Away,趕跑他們
 event.scouts.b.effect,Next wave: {b_count} extra scouts at each entrance.,下一波每個出生點額外出現 {b_count} 名偵查兵。
 event.supplies.title,Emergency Supplies,臨時補給
@@ -741,12 +741,12 @@ event.card.rubble.description,"1×1 permanent tile
 Place both to remove the storm penalty in later waves","1×1 永久地塊
 放完本批兩張，後續波次解除 -10% 傷害"
 event.card.large_gem.name,Large Gem,大寶石
-event.card.large_gem.description,"2×2 permanent tile
-Place to grant +10% tower damage","2×2 永久地塊
+event.card.large_gem.description,"Requires 2×2 empty ground
+Place to grant +10% tower damage","需 2×2 既有空地
 放置後全塔傷害 +10%"
 event.card.small_gem.name,Small Gem,小寶石
-event.card.small_gem.description,"1×1 permanent tile
-Place all three for +5 Gold per wave","1×1 永久地塊
+event.card.small_gem.description,"Requires 1 empty ground cell
+Place all three for +5 Gold per wave","需 1 格既有空地
 本批三張放完，每波 +5 Gold"
 event.ui.heading,Special Event,特殊事件
 event.ui.reroll,Draw another event,重抽事件
@@ -1011,3 +1011,4 @@ Guard respawn　{respawn} s","造價　{price} 金幣
 "campaign.buy_second_open.body","Open the base to collect the new Crossfire plan.","點開基地，剛才那張交叉火力的施工圖還在商店裡。"
 "campaign.upgrade_open.body","Click the base and look at its progress bar.","點擊基地，看看等級旁的進度條吧。"
 "campaign.upgrade_choose.body","Choose one new command ability. Your choice shapes which spells arrive in future waves.","每次升級都能選一項新能力。看看各項能力會提供哪些法術牌，再決定您想怎麼支援防線。"
+troop.breaker.name,Linebreaker,破陣兵

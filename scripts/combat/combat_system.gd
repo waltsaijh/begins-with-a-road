@@ -64,7 +64,7 @@ func _process(delta: float) -> void:
 		shot.age += step
 		if shot.age >= shot.duration:
 			if shot.has("spell"):
-				shot.spell.hit_enemies(self,shot.cell)
+				shot.spell.hit_enemies(self,shot.cell,shot.aim_direction)
 			elif shot.get("mortar",false):
 				_impact_mortar(shot)
 			elif not shot.get("visual_only",false):

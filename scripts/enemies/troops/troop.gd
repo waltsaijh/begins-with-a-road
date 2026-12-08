@@ -41,6 +41,7 @@ func has_tag(tag: StringName) -> bool:
 @export var accent_color := Color(0.66, 0.72, 0.78)
 ## Contact combat only. Zero means no authored melee damage for a new profile.
 @export var melee_damage := 0.0
+@export_range(0.0, 3.0, 0.05) var melee_splash_radius := 0.0
 @export var melee_interval := 1.0
 @export var debug_color := Color("40d9ff")
 @export_range(1.0, 10000.0, 1.0, "or_greater") var max_health := EnemyConstants.MAX_HEALTH:

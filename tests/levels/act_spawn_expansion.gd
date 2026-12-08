@@ -232,11 +232,36 @@ func verify() -> void:
 	await frames(2)
 	await verify_early_merge()
 	await verify_gray_road_reuse()
+	await verify_scout_shared_road()
 	await verify_generated_road_join()
 	await verify_generated_parallel()
 	print("ACT_SPAWN_EXPANSION_CHECK:"+JSON.stringify({"checks":checks,"failures":failures,"player_placement":true,"previous_region_only":true,"native_spawns":true}))
 	# Like enemy_status, Web reports JSON and lets the browser runner close it.
 	if not OS.has_feature("web"): get_tree().quit(0 if failures.is_empty() else 1)
+
+func verify_scout_shared_road() -> void:
+	var cells: Array[Vector2i] = []
+	for x in 17: cells.append(Vector2i(x,0))
+	var host := PortalFixture.scene_for(cells,Vector2i.ZERO,Vector2i(16,0))
+	host.get_node("EnemyWave").auto_start = false
+	add_child(host)
+	var controller: Node = host.get_node("PortalMap")
+	var map: GridMap = controller.map
+	for x in 17:
+		if x not in [5,6]: map.set_cell_item(Vector3i(x,0,-1),0)
+	controller.rebuild()
+	while controller.computing: await frames(1)
+	var builder := preload("res://scripts/events/event_road_builder.gd")
+	var towers: Node3D = host.get_node("TowerMap")
+	var proposal := builder.propose(towers,0)
+	check(not proposal.is_empty(),"Scouts can share the old road before and after a two-cell detour")
+	if not proposal.is_empty():
+		check(builder.commit(towers,proposal),"The constrained scout branch commits")
+		var active := Search.capture(controller).roads as Dictionary
+		check(active.has(Vector2i(5,-1)) and active.has(Vector2i(6,-1)),"Both new cells belong to a legal enemy route")
+		check(builder.propose(towers,0).is_empty(),"An unchanged existing route cannot earn the road reward")
+	host.queue_free()
+	await frames(2)
 
 func verify_gray_road_reuse() -> void:
 	var cells: Array[Vector2i] = []
@@ -293,11 +318,24 @@ func verify_generated_road_join() -> void:
 	for x in range(4,15): route.append(Vector2i(x,-4))
 	for y in range(-3,1): route.append(Vector2i(14,y))
 	route.append_array([Vector2i(15,0),Vector2i(16,0)])
+	var spur: Array[Vector3i] = [Vector3i(7,0,-1),Vector3i(7,0,-2),Vector3i(7,0,-3)]
+	host.get_node("TilePlacement").add_cells(spur)
+	while controller.computing: await frames(1)
+	check(not Search.capture(controller).roads.has(Vector2i(7,-3)),"Unfinished spur starts gray")
 	var proposed := Search.proposal(Search.capture(controller),route)
 	check(Search.commit(controller,proposed).ok,"Fixture generates an independent entrance road")
 	for i in 120:
 		await frames(1)
 		if not controller.computing: break
+	var joined := Snapshot.capture(controller.map)
+	check(PortalFixture.road_distance(joined,Vector2i(7,-4),Vector2i(7,0)) == 4,"Generated road joins the open end of the existing gray spur")
+	var guard: RefCounted = ClassDB.instantiate("RoadEditGuard")
+	var legal: Dictionary = guard.prepare(joined.cells,joined.ports,PackedVector2Array([Vector2i(16,0),Vector2i.ZERO,route[0]]))
+	var members: PackedInt32Array = legal.route_cells
+	var active := false
+	for i in range(0,members.size(),2):
+		if Vector2i(members[i],members[i+1]) == Vector2i(7,-3): active = true
+	check(active,"Gray spur joins a legal entrance-to-base route")
 	var road := BuildCard.new()
 	road.special = load("res://assets/data/events/cards/road.tres")
 	var towers: Node = host.get_node("TowerMap")
