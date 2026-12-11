@@ -4,6 +4,8 @@ var yaw := 0.0
 var walk_phase := 0.0
 var walk_blend := 0.0
 var turning := false
+var formation := Vector3.ZERO
+var on_bridge := false
 var _travelled := 0.0
 
 func _init(enemy: Node3D) -> void:

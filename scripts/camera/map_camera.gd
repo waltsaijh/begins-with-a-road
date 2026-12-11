@@ -60,14 +60,84 @@ func _process(_delta: float) -> void:
 	_advance_orbit(real_delta)
 
 var _shake: Tween
+var _roar_screen: CanvasLayer
+var _boss_frame: Tween
+var _pre_boss_focus: Vector3
+var _pre_boss_size: float
+
+func frame_boss_landing(point: Vector3, travel_seconds: float) -> void:
+	if _navigation_locked: return
+	if _boss_frame == null:
+		_pre_boss_focus = focus
+		_pre_boss_size = size
+	else:
+		_boss_frame.kill()
+	_stop_navigation()
+	_boss_frame = create_tween().set_pause_mode(Tween.TWEEN_PAUSE_STOP)
+	var close_size := minf(_pre_boss_size,clampf(_pre_boss_size*0.52,6.5,10.0))
+	_move_boss_frame(point+Vector3.UP*0.9,close_size,travel_seconds)
+
+func release_boss_frame(hold_seconds := 0.0) -> void:
+	if _boss_frame == null: return
+	_boss_frame.kill()
+	_boss_frame = create_tween().set_pause_mode(Tween.TWEEN_PAUSE_STOP)
+	_boss_frame.tween_interval(hold_seconds)
+	_move_boss_frame(_pre_boss_focus,_pre_boss_size,0.65)
+	_boss_frame.tween_callback(func(): _boss_frame = null)
+
+func _move_boss_frame(to_focus: Vector3, to_size: float, seconds: float) -> void:
+	var from_focus := focus
+	var from_size := size
+	_boss_frame.tween_method(func(t: float):
+		focus = from_focus.lerp(to_focus,t)
+		size = lerpf(from_size,to_size,t)
+		update_pose(),0.0,1.0,seconds).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+
+## A manual drag or wheel gesture takes over from the current pose.
+func _take_over_boss_frame() -> void:
+	if _boss_frame != null:
+		_boss_frame.kill()
+		_boss_frame = null
 
 func shake_landing() -> void:
 	if _shake != null: _shake.kill()
+	if _roar_screen != null: _roar_screen.hide()
 	_shake = create_tween().set_pause_mode(Tween.TWEEN_PAUSE_STOP)
 	_shake.tween_method(func(t: float):
 		var amplitude := 0.18*pow(1.0-t,2)
 		h_offset = sin(t*TAU*4.0)*amplitude
 		v_offset = cos(t*TAU*3.0)*amplitude,0.0,1.0,0.36)
+
+func shake_roar(head: Node3D) -> void:
+	if not current or not is_instance_valid(head): return
+	if _shake != null: _shake.kill()
+	if _roar_screen == null:
+		_roar_screen = preload("res://scenes/enemies/components/boss_roar_screen.tscn").instantiate()
+		add_child(_roar_screen)
+	var material: ShaderMaterial = _roar_screen.get_node("Blur").material
+	_shake = create_tween().set_pause_mode(Tween.TWEEN_PAUSE_STOP)
+	_shake.tween_method(func(t: float):
+		if not current or not is_instance_valid(head) or is_position_behind(head.global_position):
+			_roar_screen.hide()
+			h_offset = 0.0
+			v_offset = 0.0
+			return
+		var viewport_size := get_viewport().get_visible_rect().size
+		var pulse := smoothstep(0.0,0.065,t)*pow(1.0-t,1.4)
+		var offset := _roar_offset(t)
+		var travel := offset-_roar_offset(maxf(0.0,t-1.0/60.0))
+		h_offset = offset.x
+		v_offset = offset.y
+		var pixels_per_unit := (viewport_size.y if keep_aspect == KEEP_HEIGHT else viewport_size.x)/size
+		material.set_shader_parameter("origin",unproject_position(head.global_position)/viewport_size)
+		material.set_shader_parameter("strength",pulse)
+		material.set_shader_parameter("shutter_motion",Vector2(-travel.x,travel.y)*pixels_per_unit/viewport_size)
+		_roar_screen.show(),0.0,1.0,1.0)
+	_shake.tween_callback(_roar_screen.hide)
+
+func _roar_offset(t: float) -> Vector2:
+	var envelope := smoothstep(0.0,0.065,t)*pow(1.0-t,1.4)
+	return Vector2(sin(t*TAU*9.0)*0.060, sin(t*TAU*13.0)*0.042)*envelope
 
 func _advance_orbit(real_delta: float) -> void:
 	if real_delta <= 0.0: return
@@ -136,6 +206,7 @@ func handle_navigation_input(event: InputEvent) -> bool:
 			return true
 		if event.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]:
 			if event.pressed:
+				_take_over_boss_frame()
 				var direction := -1.0 if event.button_index == MOUSE_BUTTON_WHEEL_UP else 1.0
 				size = clampf(size*pow(1.12, direction*event.factor), minimum_size, _maximum_view_size())
 				update_pose()
@@ -147,6 +218,7 @@ func handle_navigation_input(event: InputEvent) -> bool:
 				return false
 			if not _panning and event.position.distance_to(_pan_press.position) < orbit_drag_threshold: return true
 			_panning = true
+			_take_over_boss_frame()
 			pan(_pan_previous, event.position)
 			_pan_previous = event.position
 			return true
@@ -157,6 +229,7 @@ func handle_navigation_input(event: InputEvent) -> bool:
 			if not _orbiting and event.position.distance_to(_orbit_press.position) < orbit_drag_threshold:
 				return true
 			_orbiting = true
+			_take_over_boss_frame()
 			var center := unproject_position(focus)
 			var previous := _orbit_previous-center
 			var current: Vector2 = event.position-center
@@ -212,8 +285,9 @@ func pan(previous: Vector2, current: Vector2) -> void:
 func update_pose() -> void:
 	size = clampf(size, minimum_size, _maximum_view_size())
 	var limit := maxf(0.0, pan_range)
-	focus.x = clampf(focus.x, _initial_focus.x-limit, _initial_focus.x+limit)
-	focus.z = clampf(focus.z, _initial_focus.z-limit, _initial_focus.z+limit)
+	if _boss_frame == null:
+		focus.x = clampf(focus.x, _initial_focus.x-limit, _initial_focus.x+limit)
+		focus.z = clampf(focus.z, _initial_focus.z-limit, _initial_focus.z+limit)
 	global_position = focus + Vector3(sin(azimuth) * cos(elevation), sin(elevation), cos(azimuth) * cos(elevation)) * distance
 	look_at(focus, Vector3.UP)
 

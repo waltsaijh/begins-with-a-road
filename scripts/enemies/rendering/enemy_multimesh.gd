@@ -16,6 +16,7 @@ var _poses: Array[RefCounted] = []
 var _appearances: Array[RefCounted] = []
 var _slots := {}
 var map: GridMap
+var road_surface: RefCounted
 var separation := Separation.new()
 var _offsets := PackedVector2Array()
 var _offset_velocities := PackedVector2Array()
@@ -59,22 +60,30 @@ func _batch_for(model: EnemyGpuModel) -> RefCounted:
 		_batches[model] = MeshBatch.new(view,model)
 	return _batches[model]
 
-func add_enemy(enemy: Node3D) -> void:
+func add_enemy(enemy: Node3D, formation := Vector3.ZERO) -> void:
 	if _slots.has(enemy):
 		return
 	_slots[enemy] = units.size()
 	units.append(enemy)
 	_poses.append(Pose.new(enemy))
+	var pose: RefCounted = _poses[-1]
+	pose.formation = formation
 	var appearance := Appearance.new(enemy.troop,self,_poses[-1].walk_phase)
+	if enemy.route.has("connector") and is_instance_valid(appearance.instance):
+		var arrival := appearance.instance.get_node_or_null("Arrival") as AnimationPlayer
+		if arrival != null:
+			enemy.landed.connect(_play_boss_arrival.bind(arrival), CONNECT_ONE_SHOT)
 	if appearance.gpu_model is RigidClip and not appearance.gpu_model.gesture.is_empty():
 		appearance.action = ActionVisual.new(enemy,self,appearance.gpu_model.gesture)
 	if appearance.gpu_model != null:
 		appearance.batch = _batch_for(appearance.gpu_model)
 		appearance.batch.add(enemy)
 	_appearances.append(appearance)
-	_offsets.append(Vector2.ZERO)
+	if formation != Vector3.ZERO and road_surface != null:
+		pose.on_bridge = road_surface.wood_cells.has(map.local_to_map(map.to_local(enemy.global_position)))
+	_offsets.append(_formation_offset(_normal(enemy),formation.x,pose))
 	_offset_velocities.append(Vector2.ZERO)
-	_targets.append(0.0)
+	_targets.append(formation.x)
 	head_positions.append(Vector3.ZERO)
 	set_process(true)
 	status_overlay.set_process(true)
@@ -82,6 +91,18 @@ func add_enemy(enemy: Node3D) -> void:
 	enemy.arrived.connect(remove_enemy, CONNECT_ONE_SHOT)
 	enemy.died.connect(_on_enemy_died, CONNECT_ONE_SHOT)
 	update_enemy(enemy)
+
+func _play_boss_arrival(_point: Vector3, arrival: AnimationPlayer) -> void:
+	arrival.play(&"landing_roar")
+	arrival.advance(0.0)
+	var clip := arrival.get_animation(&"landing_roar")
+	var voice := clip.find_track(^"Arrival/Voice",Animation.TYPE_AUDIO)
+	var head := arrival.get_node("../Rig/Head") as Node3D
+	var cue := arrival.create_tween()
+	cue.tween_interval(clip.track_get_key_time(voice,0))
+	cue.tween_callback(func():
+		var camera := head.get_viewport().get_camera_3d()
+		if camera != null and camera.has_method("shake_roar"): camera.shake_roar(head))
 
 func update_enemy(enemy: Node3D) -> void:
 	var slot: int = _slots.get(enemy, -1)
@@ -108,6 +129,11 @@ func update_enemy(enemy: Node3D) -> void:
 	var model_transform: Transform3D = appearance.transform_for(display)
 	if is_instance_valid(appearance.instance) and appearance.instance.has_method("update_ability_pose"):
 		appearance.instance.update_ability_pose(enemy.skill_progress)
+	if is_instance_valid(appearance.instance) and appearance.instance.has_method("update_melee_pose"):
+		var progress := 0.0
+		if is_instance_valid(enemy.engaged_by):
+			progress = clampf(1.0-enemy.engaged_by.enemy_timer/enemy.melee_interval,0.0,1.0)
+		appearance.instance.update_melee_pose(progress)
 	head_positions[slot] = model_transform*appearance.head
 	if push != Vector3.ZERO:
 		model_transform.origin += push
@@ -138,6 +164,13 @@ func summon_origin(enemy: Node3D) -> Vector3:
 			var marker := view.find_child("SummonOrigin", true, false) as Node3D
 			if marker != null: return marker.global_position
 	return enemy.global_position+Vector3.UP*0.3
+
+func airborne_center(enemy: Node3D) -> Vector3:
+	var slot: int = _slots.get(enemy,-1)
+	if slot < 0: return enemy.global_position
+	var appearance: RefCounted = _appearances[slot]
+	var body: Vector3 = Vector3.UP * (appearance.head.y - EnemyStatusConstants.HEAD_MARGIN) * 0.5
+	return death_position(enemy) + enemy.global_basis * (appearance.adjustment * appearance.imported_transform * body)
 
 ## Read the same rendered pose/avoidance/model transforms without GPU readback.
 func inspection_parts(enemy: Node3D) -> Array[Dictionary]:
@@ -218,6 +251,11 @@ func _normal(enemy: Node3D) -> Vector2:
 	var forward := Vector2(direction.x, direction.z).normalized()
 	return Vector2(-forward.y, forward.x)
 
+func _formation_offset(normal: Vector2, lane: float, pose: RefCounted) -> Vector2:
+	var forward := Vector2(normal.y,-normal.x)
+	if pose.on_bridge: return normal*lane*0.24+forward*pose.formation.z
+	return normal*lane+forward*pose.formation.y
+
 func _process(delta: float) -> void:
 	delta *= CombatClock.speed(self)
 	# Turning state must be current before taking the separation snapshot.
@@ -242,6 +280,10 @@ func _process(delta: float) -> void:
 			var point := map.to_local(units[i].global_position) if map != null else units[i].global_position
 			positions[i] = Vector2(point.x/map.cell_size.x, point.z/map.cell_size.z) if map != null else Vector2(point.x, point.z)
 			normals[i] = _normal(units[i])
+			var pose := _poses[i]
+			if pose.formation != Vector3.ZERO:
+				if road_surface != null: pose.on_bridge = road_surface.wood_cells.has(map.local_to_map(point))
+				positions[i] += _formation_offset(normals[i],0.0,pose)
 			ids[i] = units[i].enemy_id
 			ignored[i] = int(_poses[i].turning)
 		_targets = separation.solve(positions, normals, ids, _targets, ignored)
@@ -253,11 +295,11 @@ func _process(delta: float) -> void:
 		# Keep the existing lane offset while turning, instead of continually
 		# rotating it into the straight neighbor and triggering another push.
 		if not _poses[i].turning:
-			var target := _normal(units[i])*_targets[i]
+			var target := _formation_offset(_normal(units[i]),_targets[i],_poses[i])
 			var displacement := _offsets[i]-target
 			var step := (_offset_velocities[i]+frequency*displacement)*elapsed
 			_offset_velocities[i] = (_offset_velocities[i]-frequency*step)*decay
-			_offsets[i] = (target+(displacement+step)*decay).limit_length(EnemyRenderConstants.VISUAL_MAX_OFFSET)
+			_offsets[i] = target+(displacement+step)*decay
 		else:
 			_offset_velocities[i] = Vector2.ZERO
 		update_enemy(units[i])

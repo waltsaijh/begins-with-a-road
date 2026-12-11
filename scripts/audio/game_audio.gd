@@ -2,6 +2,7 @@ extends Node
 ## Real-time music envelopes stay independent of simulation speed and pause.
 const DEFAULT = preload("res://assets/audio/music/bgm_default.ogg")
 const BATTLE = preload("res://assets/audio/music/bgm_battle.ogg")
+const BOSS_THEME := "res://assets/audio/music/the_chromatic_spiral.mp3"
 const BUGLE = preload("res://assets/audio/music/sfx_bugle_cue.wav")
 const VICTORY = preload("res://assets/audio/music/victory.mp3")
 const CLICK = preload("res://assets/audio/ui/click.wav")
@@ -162,7 +163,7 @@ func play_default() -> void:
 	_victory_pending = false
 	_victory_target = 0.0
 	_battle_at = 0.0
-	var returning := _desired == BATTLE
+	var returning := _desired != null and _desired != DEFAULT
 	_desired = DEFAULT
 	# Cancel an interrupted opening cue gently, without playing an ending cue.
 	_switch(DEFAULT, RETURN_SECONDS if returning else FADE_SECONDS)
@@ -185,7 +186,7 @@ func _on_victory_finished() -> void:
 	_switch(DEFAULT,FADE_SECONDS)
 
 func begin_wave() -> void:
-	if _desired == BATTLE: return
+	if _desired == BATTLE or (_desired != null and _desired.resource_path == BOSS_THEME): return
 	_victory_pending = false
 	_victory_target = 0.0
 	_desired = BATTLE
@@ -194,6 +195,12 @@ func begin_wave() -> void:
 	_bugle.volume_linear = BUGLE_GAIN
 	_bugle.play()
 	_battle_at = Time.get_ticks_usec()/1000000.0+maxf(0.0, BUGLE.get_length()-0.5)
+
+func play_boss() -> void:
+	if _victory_pending or (_desired != null and _desired.resource_path == BOSS_THEME): return
+	_battle_at = 0.0
+	_desired = load(BOSS_THEME)
+	_switch(_desired,0.85)
 
 func _switch(stream: AudioStream, seconds := FADE_SECONDS) -> void:
 	if _active >= 0 and _voices[_active].stream == stream and _targets[_active] > 0.0: return

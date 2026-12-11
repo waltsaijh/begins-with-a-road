@@ -543,7 +543,8 @@ func _special_plan(card: BuildCard, cell: Vector3i, turns: int) -> Dictionary:
 		if definition.kind == SpecialCardDefinition.Kind.TILE and base_reserved_cells().has(at): return fail
 		if absi(at.x) >= 32767 or absi(at.y) >= 32767: return fail
 		if proposed.has(at) or traffic.occupied.has(at) or at in controller.terminal_cells(): return fail
-		if map.get_cell_item(Vector3i(at.x,0,at.y)) == 0: return fail
+		var item := map.get_cell_item(Vector3i(at.x,0,at.y))
+		if item == 0 or (definition.requires_existing_ground and item < 0): return fail
 		for tower: DefenseTower in towers.values():
 			if tower.deployment != null and at == tower.garrison_cell(): return fail
 		ground[at] = true
@@ -552,13 +553,16 @@ func _special_plan(card: BuildCard, cell: Vector3i, turns: int) -> Dictionary:
 			added[at] = true
 	var wave := get_node_or_null("../EnemyWave")
 	if wave != null and (wave.active or wave.reserves_cells(added)): return fail
+	var reachable: Array[Vector2i] = controller.terminal_cells()
+	for tower: DefenseTower in towers.values():
+		if tower.deployment != null: reachable.append(tower.garrison_cell())
+	if definition.requires_existing_ground:
+		if not Snapshot.connects_terminals(Snapshot.capture(map,proposed),reachable): return fail
+		return {"ok":true,"error":"","cells":ground}
 	var requested := {}
 	if definition.kind == SpecialCardDefinition.Kind.TILE:
 		for at in ground: requested[at] = 0
 	var layout := ConstructionLayout.build(map,ground,requested,placement.port_overrides,proposed,true)
-	var reachable: Array[Vector2i] = controller.terminal_cells()
-	for tower: DefenseTower in towers.values():
-		if tower.deployment != null: reachable.append(tower.garrison_cell())
 	if not Snapshot.connects_terminals(layout.snapshot,reachable): return fail
 	return {"ok":true,"error":"","layout":layout,"cells":ground}
 
@@ -579,7 +583,8 @@ func _place_special(card: BuildCard,cell: Vector3i,turns: int) -> Node3D:
 		return target
 	var instance := card.special.create_visual()
 	instance.name = "Special_"+str(card.special.id)
-	var new_cells: Array[Vector3i] = ConstructionLayout.apply(placement,plan.layout)
+	var new_cells: Array[Vector3i] = []
+	if plan.has("layout"): new_cells = ConstructionLayout.apply(placement,plan.layout)
 	if card.special.kind == SpecialCardDefinition.Kind.ROAD and card.special.wood: _lay_planks(plan.cells)
 	add_child(instance)
 	instance.global_transform = map.global_transform*Transform3D(Basis(Vector3.UP,-turns*PI/2),map.map_to_local(cell))

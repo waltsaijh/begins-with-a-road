@@ -133,6 +133,10 @@ func build() -> void:
 			height = maxf(height, (part.transform*part.mesh.get_aabb()).end.y)
 			parts += 1
 		imported.free()
+		if troop == "ravager":
+			var arrival := preload("res://scenes/enemies/components/ravager_arrival.tscn").instantiate(PackedScene.GEN_EDIT_STATE_INSTANCE)
+			root.add_child(arrival)
+			arrival.owner = root
 		# Two-joint wings: the outer panel (from the wrist) rides on the inner wing.
 		for tip: Node3D in rig.get_children().filter(func(n): return String(n.name).begins_with("WingTip")):
 			var inner := rig.get_node_or_null(String(tip.name).replace("WingTip", "Wing")) as Node3D

@@ -7,12 +7,20 @@ const MIN_GOAL_DISTANCE := 8
 const MIN_START_DISTANCE := 6
 
 static func generate(controller: Node, depth: int, band: int, blocked_goal_sides := 0) -> Array[Dictionary]:
+	var job := start(controller,depth,band,blocked_goal_sides)
+	step(job)
+	return job.result
+
+## The same search as generate(), split so it can be spread over several frames
+## while the map is locked. job.result is complete once step() returns true.
+static func start(controller: Node, depth: int, band: int, blocked_goal_sides := 0) -> Dictionary:
 	var result: Array[Dictionary] = []
-	if controller.computing: return result
+	var job := {"result":result,"band":band,"sides":blocked_goal_sides,"next":0,"cells":[]}
+	if controller.computing: return job
 	var context := Search.capture(controller,depth)
-	if context.is_empty(): return result
+	if context.is_empty(): return job
 	var goal: Vector2i = context.goal
-	if not context.roads.has(goal): return result
+	if not context.roads.has(goal): return job
 	# Flooding only enumerates endpoints. It never supplies the final nearest-road path.
 	var queue: Array[Vector2i] = []
 	queue.assign(context.roads.keys())
@@ -29,33 +37,48 @@ static func generate(controller: Node, depth: int, band: int, blocked_goal_sides
 			if context.map.get_cell_item(Vector3i(next.x,0,next.y)) == 0: continue
 			distances[next] = int(distances[at])+1
 			queue.append(next)
-	var independent := Search.tree(context)
-	var fallback: Dictionary = {}
 	var zones: Array[Dictionary] = [{},{},{},{}]
 	var proposals: Array[Dictionary] = [{},{},{},{}]
-	for cell: Vector2i in distances:
+	job.merge({"context":context,"distances":distances,"cells":distances.keys(),"fallback":{},"zones":zones,"proposals":proposals},true)
+	return job
+
+## Works for about budget_usec (0 = to the end); true when the result is ready.
+static func step(job: Dictionary, budget_usec := 0) -> bool:
+	if job.cells.is_empty(): return true
+	var began := Time.get_ticks_usec()
+	var context: Dictionary = job.context
+	if not job.has("independent"):
+		job.independent = Search.tree(context)
+		if budget_usec > 0: return false
+	var goal: Vector2i = context.goal
+	var band: int = job.band
+	while job.next < job.cells.size():
+		if budget_usec > 0 and Time.get_ticks_usec()-began >= budget_usec: return false
+		var cell: Vector2i = job.cells[job.next]
+		job.next += 1
 		if context.map.get_cell_item(Vector3i(cell.x,0,cell.y)) != GridMap.INVALID_CELL_ITEM: continue
-		if not permitted_side(cell,goal,blocked_goal_sides): continue
-		if int(distances[cell]) < band or Search.distance(cell,goal) < MIN_GOAL_DISTANCE: continue
+		if not permitted_side(cell,goal,job.sides): continue
+		if int(job.distances[cell]) < band or Search.distance(cell,goal) < MIN_GOAL_DISTANCE: continue
 		if context.terminals.slice(1).any(func(origin): return Search.distance(cell,origin) < MIN_START_DISTANCE): continue
 		var outside: Array[int] = [context.map_low.y-cell.y,cell.x-context.map_high.x,cell.y-context.map_high.y,context.map_low.x-cell.x]
 		var sector := 0
 		for d in range(1,4):
 			if outside[d] > outside[sector]: sector = d
 		if outside[sector] < band: continue
-		var route := Search.path(independent,cell)
+		var route := Search.path(job.independent,cell)
 		var strict := not route.is_empty()
 		if not strict:
-			if fallback.is_empty(): fallback = Search.tree(context,Search.INVALID,true)
-			route = Search.path(fallback,cell)
+			if job.fallback.is_empty(): job.fallback = Search.tree(context,Search.INVALID,true)
+			route = Search.path(job.fallback,cell)
 		if route.is_empty(): continue
 		var proposed := Search.proposal(context,route,strict)
 		if proposed.fresh < band: continue
-		zones[sector][cell] = route
-		proposals[sector][cell] = proposed
+		job.zones[sector][cell] = route
+		job.proposals[sector][cell] = proposed
 	for sector in 4:
-		if not zones[sector].is_empty(): result.append({"direction":KEYS[sector],"paths":zones[sector],"proposals":proposals[sector]})
-	return result
+		if not job.zones[sector].is_empty(): job.result.append({"direction":KEYS[sector],"paths":job.zones[sector],"proposals":job.proposals[sector]})
+	job.cells = []
+	return true
 
 static func allowed(choices: Array[Dictionary], last_region: String) -> Array[Dictionary]:
 	var alternatives: Array[Dictionary] = []

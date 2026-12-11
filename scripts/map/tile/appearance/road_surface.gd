@@ -23,6 +23,8 @@ const SIDE_BANDS := [[-0.028, Color("6e8d43")], [-0.175, Color("9a9d95")], [-0.1
 ## sunk; equals the enemy/tower GROUND_OFFSET so feet and tower bases stay on it).
 ## Tower / stone foundation tiles share this height so their joins stay closed.
 const ROAD_HEIGHT := 0.025
+const STONE_HALF_WIDTH := 0.38
+const DECK_HALF_WIDTH := 0.34
 const GROUND_HEIGHT := ROAD_HEIGHT
 const BANK_HEIGHT := 0.065
 const BANK_SLOPE := 0.028
@@ -119,7 +121,19 @@ func shape(cell: Vector2i) -> Vector2i:
 		if connects(cell,d) and connects(cell,next) and connects(cell+Vector2i(a.x,a.z),next) and connects(cell+Vector2i(b.x,b.z),d): corners |= 1<<d
 	return Vector2i(exits,corners)
 
+## Library ids reserved but not built yet: [road, neighbors, valid, low, layout,
+## enclosed, bridge basis or null, bridge source mesh, pillar].
+var _unbuilt := {}
+
+## Library item for this cell, with its mesh ready.
 func item(map: GridMap, cell: Vector3i, logical: int, enclosed := false) -> int:
+	var id := reserve(map,cell,logical,enclosed)
+	build(id)
+	return id
+
+## The same id without generating the mesh yet; call build() before showing it.
+## Lets a large road change spread mesh generation over its drop animation.
+func reserve(map: GridMap, cell: Vector3i, logical: int, enclosed := false) -> int:
 	var at := Vector2i(cell.x,cell.z)
 	var road := shape(at) if cell.y == 0 and logical > 0 and not blocked.has(at) else Vector2i(-1,0)
 	var neighbors := 0
@@ -145,17 +159,26 @@ func item(map: GridMap, cell: Vector3i, logical: int, enclosed := false) -> int:
 	var key := str([road,neighbors,active.has(at),pillar,wood,context,map.get_cell_item_orientation(cell) if wood else 0,layout,enclosed])
 	if cache.has(key): return cache[key]
 	var id := cache.size()
-	var mesh := _mesh(road,neighbors,active.has(at),low,layout,enclosed)
-	if wood:
+	library.create_item(id)
+	cache[key] = id
+	_unbuilt[id] = [road,neighbors,active.has(at),low,layout,enclosed,map.get_cell_item_basis(cell) if wood else null,map.mesh_library.get_item_mesh(logical) if wood else null,pillar]
+	return id
+
+func build(id: int) -> void:
+	if not _unbuilt.has(id): return
+	var spec: Array = _unbuilt[id]
+	_unbuilt.erase(id)
+	var mesh := _mesh(spec[0],spec[1],spec[2],spec[3],spec[4],spec[5])
+	if spec[6] != null:
 		var st := _surface()
-		var original := map.mesh_library.get_item_mesh(logical)
-		for s in original.get_surface_count(): st.append_from(original,s,Transform3D(map.get_cell_item_basis(cell),Vector3.ZERO))
+		var original: Mesh = spec[7]
+		for s in original.get_surface_count(): st.append_from(original,s,Transform3D(spec[6],Vector3.ZERO))
 		# append_from retains source indices. New cap vertices must participate
 		# in the same primitive stream, not sit unreferenced behind those indices.
 		st.deindex()
 		# Part of the bridge mesh itself: two structural end transitions join the
 		# deck to its stone heads while the normal opening under the span stays open.
-		var basis := map.get_cell_item_basis(cell)
+		var basis: Basis = spec[6]
 		# Bridge head: a short ramp from the paver top at the cell edge up to the deck
 		# (nearly level), a small step face down to the road floor on the road side,
 		# and closed cheeks / back so no sky shows through beside the curb.
@@ -166,23 +189,23 @@ func item(map: GridMap, cell: Vector3i, logical: int, enclosed := false) -> int:
 			# edge -> lip: sloped like a paver bevel (rises from the road floor), so it
 			# reads as one more paver edge instead of a dark vertical step.
 			var edge: float = sign_z*0.5; var lip: float = sign_z*(0.5-PAVER_FOOT); var deck: float = sign_z*0.44
-			_face(st,basis,[Vector3(-0.34,ROAD_HEIGHT,edge),Vector3(0.34,ROAD_HEIGHT,edge),Vector3(0.34,paver_top,lip),Vector3(-0.34,paver_top,lip)],Vector3.UP,floor_color)
-			_face(st,basis,[Vector3(-0.34,paver_top,lip),Vector3(0.34,paver_top,lip),Vector3(0.34,BRIDGE_DECK_HEIGHT,deck),Vector3(-0.34,BRIDGE_DECK_HEIGHT,deck)],Vector3.UP,floor_color)
+			_face(st,basis,[Vector3(-STONE_HALF_WIDTH,ROAD_HEIGHT,edge),Vector3(STONE_HALF_WIDTH,ROAD_HEIGHT,edge),Vector3(STONE_HALF_WIDTH,paver_top,lip),Vector3(-STONE_HALF_WIDTH,paver_top,lip)],Vector3.UP,floor_color)
+			_face(st,basis,[Vector3(-STONE_HALF_WIDTH,paver_top,lip),Vector3(STONE_HALF_WIDTH,paver_top,lip),Vector3(DECK_HALF_WIDTH,BRIDGE_DECK_HEIGHT,deck),Vector3(-DECK_HALF_WIDTH,BRIDGE_DECK_HEIGHT,deck)],Vector3.UP,floor_color)
 			for side in [-1.0,1.0]:
-				var x: float = side*0.34
+				var x: float = side*STONE_HALF_WIDTH
+				var deck_x: float = side*DECK_HALF_WIDTH
 				_face(st,basis,[Vector3(x,ROAD_HEIGHT,edge),Vector3(x,paver_top,lip),Vector3(x,bottom,lip),Vector3(x,bottom,edge)],Vector3(side,0,0),floor_color.darkened(0.12))
-				_face(st,basis,[Vector3(x,paver_top,lip),Vector3(x,BRIDGE_DECK_HEIGHT,deck),Vector3(x,bottom,deck),Vector3(x,bottom,lip)],Vector3(side,0,0),floor_color.darkened(0.12))
-			_face(st,basis,[Vector3(-0.34,BRIDGE_DECK_HEIGHT,deck),Vector3(0.34,BRIDGE_DECK_HEIGHT,deck),Vector3(0.34,bottom,deck),Vector3(-0.34,bottom,deck)],Vector3(0,0,-sign_z),floor_color.darkened(0.12))
+				_face(st,basis,[Vector3(x,paver_top,lip),Vector3(deck_x,BRIDGE_DECK_HEIGHT,deck),Vector3(deck_x,bottom,deck),Vector3(x,bottom,lip)],Vector3(side,0,0),floor_color.darkened(0.12))
+			_face(st,basis,[Vector3(-DECK_HALF_WIDTH,BRIDGE_DECK_HEIGHT,deck),Vector3(DECK_HALF_WIDTH,BRIDGE_DECK_HEIGHT,deck),Vector3(DECK_HALF_WIDTH,bottom,deck),Vector3(-DECK_HALF_WIDTH,bottom,deck)],Vector3(0,0,-sign_z),floor_color.darkened(0.12))
 		mesh = st.commit()
-	if pillar:
+	if spec[8]:
 		if _support == null:
 			var source: Node = load("res://assets/models/tiles/variants/pillar_support.tscn").instantiate()
 			_support = source.get_child(0).mesh; source.free()
 		for s in _support.get_surface_count():
 			mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,_support.surface_get_arrays(s))
 			mesh.surface_set_material(mesh.get_surface_count()-1,_support.surface_get_material(s))
-	library.create_item(id); library.set_item_mesh(id,mesh); cache[key] = id
-	return id
+	library.set_item_mesh(id,mesh)
 
 static func _surface() -> SurfaceTool:
 	var st := SurfaceTool.new(); st.begin(Mesh.PRIMITIVE_TRIANGLES)
@@ -220,7 +243,7 @@ static func _top(st: SurfaceTool, x0: float, z0: float, x1: float, z1: float, y:
 static func road_rects(road: Vector2i) -> Array[Rect2]:
 	var result: Array[Rect2] = []
 	if road.x < 0: return result
-	var values := [-0.5,-0.34,0.34,0.5]
+	var values := [-0.5,-STONE_HALF_WIDTH,STONE_HALF_WIDTH,0.5]
 	for z in 3:
 		for x in 3:
 			var include: bool = x == 1 and z == 1
@@ -332,8 +355,8 @@ static func _mesh(road: Vector2i, neighbors: int, valid: bool, low: Array = [], 
 	var z1 := 0.5 if neighbors & 4 else 0.47
 	if low.is_empty() and road.x >= 0: low.assign(road_rects(road))
 	var rectangles := road_rects(road)
-	var xs := [x0,-0.34-BANK_SLOPE,-0.34,0.34,0.34+BANK_SLOPE,x1]
-	var zs := [z0,-0.34-BANK_SLOPE,-0.34,0.34,0.34+BANK_SLOPE,z1]
+	var xs := [x0,-STONE_HALF_WIDTH-BANK_SLOPE,-STONE_HALF_WIDTH,STONE_HALF_WIDTH,STONE_HALF_WIDTH+BANK_SLOPE,x1]
+	var zs := [z0,-STONE_HALF_WIDTH-BANK_SLOPE,-STONE_HALF_WIDTH,STONE_HALF_WIDTH,STONE_HALF_WIDTH+BANK_SLOPE,z1]
 	for z in range(zs.size()-1):
 		for x in range(xs.size()-1):
 			var center := Vector2((xs[x]+xs[x+1])*0.5,(zs[z]+zs[z+1])*0.5)

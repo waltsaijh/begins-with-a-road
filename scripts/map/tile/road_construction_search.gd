@@ -43,6 +43,11 @@ static func capture(controller: Node, margin := 8, limit := 12000) -> Dictionary
 	if limit > 0 and (maximum.x-minimum.x+1)*(maximum.y-minimum.y+1) > limit: return {}
 	return {"map":map,"goal":terminals[0],"terminals":terminals,"protected":protected,"roads":roads,"proximity":proximity,"low":minimum,"high":maximum,"map_low":low,"map_high":high}
 
+## What a search done ahead of time depends on; building is locked from the
+## wave start on, so an unchanged key means the result still holds.
+static func state_key(controller: Node) -> Array:
+	return [controller.revision,controller.map.get_used_cells().size(),controller.blocked_cells.hash(),controller.terminal_cells()]
+
 static func distance(a: Vector2i,b: Vector2i) -> int:
 	return absi(a.x-b.x)+absi(a.y-b.y)
 
@@ -126,6 +131,21 @@ static func validate(controller: Node, proposed: Dictionary, extra: Array[Vector
 		# Do not turn authored manual card exits into automatic junctions.
 		if not placement.port_overrides.has(cell) or int(placement.port_overrides[cell]) & Layout.GENERATED:
 			requested[cell] = int(requested[cell]) | Layout.GENERATED
+	# The generated path describes its own turns. Also connect existing gray
+	# branches that meet its sides, without merging adjacent active routes.
+	for cell: Vector2i in proposed.path:
+		var allowed: int = placement.port_overrides.get(cell,15)
+		for d in STEPS.size():
+			var neighbor: Vector2i = cell+STEPS[d]
+			if proposed.ground.has(neighbor) or context.roads.has(neighbor) or context.protected.has(neighbor): continue
+			if context.map.get_cell_item(Vector3i(neighbor.x,0,neighbor.y)) <= 0: continue
+			var outgoing := 1<<d
+			var incoming := 1<<((d+2)%4)
+			var other: int = placement.port_overrides.get(neighbor,15)
+			if not (allowed & (Layout.GENERATED | outgoing)) or not (other & (Layout.GENERATED | incoming)): continue
+			requested[cell] = int(requested[cell]) | outgoing
+			if other & Layout.GENERATED:
+				requested[neighbor] = int(requested.get(neighbor,0)) | incoming
 	var layout: Dictionary = Layout.build(context.map,proposed.ground,requested,placement.port_overrides,controller.blocked_cells)
 	var terminals: Array[Vector2i] = context.terminals.duplicate()
 	terminals.append_array(extra)

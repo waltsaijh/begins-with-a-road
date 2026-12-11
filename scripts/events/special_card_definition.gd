@@ -8,6 +8,8 @@ enum Kind { ROAD, TILE, CONSUMABLE }
 @export var accent_color := Color("799d99")
 @export var icon: Texture2D
 @export var model: PackedScene
+## Occupies the existing footprint without laying or reshaping terrain.
+@export var requires_existing_ground := false
 ## Road cards only: straight cells are laid as wooden bridge planks.
 @export var wood := false
 @export_group("Placement Effects")

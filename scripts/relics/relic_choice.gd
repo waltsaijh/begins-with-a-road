@@ -9,6 +9,7 @@ var relics: RunRelics
 var offers: Array[RelicDefinition] = []
 var choosing := false
 var _committing := false
+var _unshown := false
 var collapsed := false
 var _bar_limit := 206.0
 var _narrow_open := false
@@ -49,9 +50,17 @@ func begin() -> bool:
 	_committing = false
 	$Collection.hide()
 	$RelicBar.hide()
+	# The offers are final now; their widgets are built on the next frame so this
+	# one only carries the wave-end transition.
+	_unshown = true
+	get_tree().process_frame.connect(_show_offers,CONNECT_ONE_SHOT)
+	return true
+
+func _show_offers() -> void:
+	if not _unshown or not choosing: return
+	_unshown = false
 	_rebuild_cards()
 	modal.show()
-	return true
 
 func debug_reroll() -> bool:
 	if choice_rule.is_valid() and not choice_rule.call(): return false
@@ -132,6 +141,7 @@ func _color_card(card: Button, relic: RelicDefinition) -> void:
 func choose(relic: RelicDefinition) -> bool:
 	if choice_rule.is_valid() and not choice_rule.call(): return false
 	if not choosing or _committing or get_tree().paused or not offers.has(relic): return false
+	_show_offers()
 	_committing = true
 	if not relics.acquire(relic):
 		_committing = false
