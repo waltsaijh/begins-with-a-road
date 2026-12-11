@@ -99,6 +99,7 @@ func tower_anchor(anchor: Vector2i, turns := 0) -> Vector2i:
 	return anchor + rotate_cell(tile_preset.tower_offset, turns) if tile_preset != null and traffic == null else anchor
 
 func tower_cells(anchor: Vector2i, turns := 0) -> Array[Vector2i]:
+	if special != null and special.requires_existing_ground: return ground_cells(anchor,turns)
 	var empty: Array[Vector2i] = []
 	if tile_preset != null and not tile_preset.tower_footprint.is_empty():
 		var result: Array[Vector2i] = []

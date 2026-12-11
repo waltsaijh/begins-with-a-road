@@ -42,7 +42,7 @@ func resolve(combat: Node, cell: Vector3i) -> void:
 		var feedback_impact := impact
 		if kind == &"snipe":
 			var targets := targets_in(combat,cell)
-			if not targets.is_empty(): feedback_impact = targets[0].global_position + Vector3.UP*0.12
+			if not targets.is_empty(): feedback_impact = aim_position(combat,targets[0]) + Vector3.UP*0.12
 		visuals.spell_feedback(feedback_impact, radius, kind, accent_color, map)
 	match kind:
 		&"reinforce":
@@ -64,19 +64,33 @@ func resolve(combat: Node, cell: Vector3i) -> void:
 			return
 		&"delayed":
 			visuals.spell_charge(impact,radius,map)
-			combat.projectiles.append({"spell":self,"cell":cell,"start":impact+Vector3.UP*3,"end":impact,"age":0.0,"duration":0.8,"arc":0.4,"visual_size":0.14,"color":accent_color,"radius":radius})
+			combat.projectiles.append({"spell":self,"cell":cell,"aim_direction":_aim_direction(map),"start":impact+Vector3.UP*3,"end":impact,"age":0.0,"duration":0.8,"arc":0.4,"visual_size":0.14,"color":accent_color,"radius":radius})
 			return
 	hit_enemies(combat, cell)
 
-func targets_in(combat: Node, cell: Vector3i) -> Array[Node3D]:
+func aim_position(combat: Node, enemy: Node3D) -> Vector3:
+	if enemy.troop != null and enemy.troop.flight_height > 0:
+		return combat.wave.visuals.airborne_center(enemy)
+	return enemy.global_position
+
+## Map-local viewing ray of the orthographic battlefield camera.
+func _aim_direction(map: GridMap) -> Vector3:
+	var camera := map.get_viewport().get_camera_3d()
+	return map.global_basis.inverse() * -camera.global_basis.z if camera != null else Vector3.DOWN
+
+func targets_in(combat: Node, cell: Vector3i, direction := Vector3.ZERO) -> Array[Node3D]:
 	var targets: Array[Node3D] = []
 	if kind in [&"reinforce", &"fortify", &"rally"]: return targets
 	var map: GridMap = combat.map
 	var center := map.map_to_local(cell)
 	var nearest: Node3D
 	var nearest_distance := INF
+	if direction == Vector3.ZERO: direction = _aim_direction(map)
 	for enemy in combat.wave.living_enemies():
-		var offset := (map.to_local(enemy.global_position) - center) / map.cell_size
+		var point := map.to_local(aim_position(combat,enemy))
+		if enemy.troop != null and enemy.troop.flight_height > 0 and not is_zero_approx(direction.y):
+			point -= direction * (point.y / direction.y)
+		var offset := (point - center) / map.cell_size
 		var distance := Vector2(offset.x, offset.z).length_squared()
 		if distance > radius * radius: continue
 		if kind == &"snipe":
@@ -88,11 +102,11 @@ func targets_in(combat: Node, cell: Vector3i) -> Array[Node3D]:
 	if nearest != null: targets.append(nearest)
 	return targets
 
-func hit_enemies(combat: Node, cell: Vector3i) -> void:
+func hit_enemies(combat: Node, cell: Vector3i, direction := Vector3.ZERO) -> void:
 	if kind == &"delayed":
 		var map: GridMap = combat.map
 		combat.visuals.spell_feedback(map.to_global(map.map_to_local(cell) + Vector3.UP * 0.12), radius, kind, accent_color, map)
-	for enemy in targets_in(combat, cell):
+	for enemy in targets_in(combat, cell, direction):
 		if damage > 0: enemy.take_damage(damage, "commander_"+str(kind))
 		if not enemy.can_be_targeted(): continue
 		match kind:

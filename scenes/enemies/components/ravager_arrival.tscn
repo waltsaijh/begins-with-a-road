@@ -1,0 +1,19 @@
+[gd_scene format=3]
+
+[ext_resource type="Animation" path="res://assets/models/enemies/art_g/ravager_landing_roar.tres" id="roar"]
+
+[sub_resource type="AnimationLibrary" id="library"]
+_data = {&"landing_roar": ExtResource("roar")}
+
+[node name="Arrival" type="AnimationPlayer"]
+libraries/ = SubResource("library")
+
+[node name="Impact" type="AudioStreamPlayer" parent="."]
+bus = &"Combat"
+volume_db = -2.5
+playback_type = 1
+
+[node name="Voice" type="AudioStreamPlayer" parent="."]
+bus = &"Combat"
+volume_db = -4.5
+playback_type = 1

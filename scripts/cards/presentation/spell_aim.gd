@@ -65,6 +65,6 @@ func aim(spell: CommanderSpell, combat: Node, cell: Vector3i, legal: bool) -> vo
 	for i in markers.size():
 		markers[i].visible = i < targets.size()
 		if i < targets.size():
-			markers[i].position = map.to_local(targets[i].global_position)
+			markers[i].position = map.to_local(spell.aim_position(combat,targets[i]))
 			markers[i].position.y += 0.08
 			markers[i].scale = map.cell_size

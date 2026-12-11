@@ -36,8 +36,8 @@ static func profile_keys(profile: Troop) -> Array[String]:
 			if mesh.skin != null or blended:
 				key += ":scene="+profile.model.resource_path
 			if not keys.has(key): keys.append(key)
-	# Non-transform animation tracks and scripts are opaque: never merge scenes,
-	# except scripts known to move transforms only (no material/mesh/visibility).
+	# Transform and audio tracks cannot change render state. Other tracks and
+	# unknown scripts keep their own signature for warmup.
 	var opaque := false
 	for node in [root]+root.find_children("*", "", true, false):
 		var script: Script = node.get_script()
@@ -49,7 +49,7 @@ static func profile_keys(profile: Troop) -> Array[String]:
 					var type := animation.track_get_type(track)
 					var property := String(animation.track_get_path(track).get_concatenated_subnames())
 					var transform_value := type == Animation.TYPE_VALUE and property in ["position", "rotation", "rotation_degrees", "scale", "transform"]
-					if not transform_value and type not in [Animation.TYPE_POSITION_3D, Animation.TYPE_ROTATION_3D, Animation.TYPE_SCALE_3D]: opaque = true
+					if not transform_value and type not in [Animation.TYPE_POSITION_3D, Animation.TYPE_ROTATION_3D, Animation.TYPE_SCALE_3D, Animation.TYPE_AUDIO]: opaque = true
 	if opaque or keys.is_empty(): keys.append("scene:"+str(profile.model.get_instance_id()))
 	root.free()
 	keys.sort()

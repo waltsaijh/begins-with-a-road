@@ -57,6 +57,21 @@ func walk(unit: Node3D,destination: Vector3,delta: float) -> void:
 		var p := map.to_local(unit.global_position)-map.to_local(center)
 		waypoint = center if absf(Vector2(d.x,d.z).normalized().cross(Vector2(p.x,p.z))) > 0.001 else next
 	unit.global_position = unit.global_position.move_toward(waypoint,unit.settings.speed*delta*map.cell_size.x)
+func strike_guard(enemy: Node3D, defender: Node3D) -> void:
+	var damage: float = enemy.melee_damage
+	var radius: float = enemy.troop.melee_splash_radius if enemy.troop != null else 0.0
+	var other: Node3D
+	if radius > 0.0:
+		var nearest := INF
+		for unit in units:
+			if unit == defender or unit.dead or unit.is_queued_for_deletion(): continue
+			var gap := distance(defender.global_position,unit.global_position)
+			if gap <= radius and gap < nearest:
+				nearest = gap
+				other = unit
+	defender.take_damage(damage)
+	if other != null: other.take_damage(damage)
+
 func effect(at: Vector3,kind: String) -> void: combat.visuals.restored_bursts.emit(at,kind)
 func _process(delta: float) -> void:
 	delta *= CombatClock.speed(self)

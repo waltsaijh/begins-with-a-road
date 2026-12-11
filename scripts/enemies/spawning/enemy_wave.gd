@@ -5,6 +5,7 @@ signal enemy_leaked(enemy: Node3D)
 signal enemy_killed(enemy: Node3D)
 signal wave_finished
 signal wave_started
+signal boss_approaching
 signal routes_changed
 const EnemyScene = preload("res://scenes/enemies/enemy.tscn")
 const VisualBatch = preload("res://scripts/enemies/rendering/enemy_multimesh.gd")
@@ -57,6 +58,10 @@ var _committed_routes: Array[Dictionary] = []
 var visuals: MultiMeshInstance3D
 var _boss_ground: Node3D
 var _boss_tiles := {}
+var _boss_cues: Array[Dictionary] = []
+var _framed_enemy_id := -1
+var _arrival_camera: Camera3D
+const BOSS_LEAD_SECONDS := 1.1
 ## Global bound includes rats whose collector has already died.
 const MAX_SUMMONED_ALIVE := 30
 
@@ -71,6 +76,8 @@ func _ready() -> void:
 		set_process(false)
 		return
 	visuals.map = controller.map
+	var tiles := get_node_or_null("../TileVisuals")
+	if tiles != null: visuals.road_surface = tiles.surface
 	visuals.turn_sharpness = turn_sharpness
 	if definition != null:
 		apply_definition(definition)
@@ -106,13 +113,17 @@ func start_wave() -> bool:
 	else:
 		if not _prepare_legacy_wave(): return false
 	total = _pending.size()
+	_assign_formation_slots()
 	_next_enemy_id += total
 	var population := {}
 	_committed_routes.clear()
+	_boss_cues.clear()
 	for data: Dictionary in _pending:
 		var profile: Troop = data.get("profile", _wave_troop)
 		population[profile] = int(population.get(profile,0))+1
 		_committed_routes.append({"troop": profile.troop_name, "color": profile.debug_color, "cells": data.route.cells})
+		if data.route.has("connector") and (_boss_cues.is_empty() or _boss_cues.back().spawn_tick != data.spawn_tick):
+			_boss_cues.append(data)
 	visuals.reserve_population(population)
 	spawned = 0
 	alive = 0
@@ -129,6 +140,28 @@ func start_wave() -> bool:
 	if BalanceTrace.enabled: BalanceTrace.event("wave_start","wave",{"total":total,"pending":_pending.size()})
 	_update_button()
 	return true
+
+## Group actual departures after the shuffle, independently for each entrance.
+## x is the lateral lane, y the stagger and z the position in a narrow column.
+func _assign_formation_slots() -> void:
+	var departures := {}
+	for index in _pending.size():
+		var entry := _pending[index]
+		var profile: Troop = entry.get("profile",_wave_troop)
+		if profile.flight_height > 0.0 or profile.has_tag(&"boss"): continue
+		var key := Vector2i(entry.get("spawn_tick",index/maxi(1,batch_size)),entry.get("start_index",0))
+		if not departures.has(key): departures[key] = []
+		departures[key].append(entry)
+	for group: Array in departures.values():
+		for i in group.size():
+			var entry: Dictionary = group[i]
+			var side := -1.0 if i%2 == 0 else 1.0
+			var column := 0.38*(1.0-2.0*float(i)/maxi(1,group.size()-1))
+			if group.size() == 1:
+				side = -1.0 if int(entry.id)%2 == 0 else 1.0
+				entry.formation = Vector3(side*0.09,0,0)
+			else:
+				entry.formation = Vector3(side*0.21,column*0.80,column)
 
 func _prepare_legacy_wave() -> bool:
 	var profile: Troop = troop if troop != null else controller.troop
@@ -218,12 +251,14 @@ func apply_definition(value: WaveDefinition) -> bool:
 	return true
 
 func _process(delta: float) -> void:
-	delta *= CombatClock.speed(self)
+	var speed := CombatClock.speed(self)
+	delta *= speed
 	if BalanceTrace.enabled and BalanceTrace.context.get("kind","") == "interactive": BalanceTrace.time += maxf(0.0,delta)
 	if not active or _pending.is_empty():
 		return
 	if _scheduled:
 		_schedule_elapsed += maxf(0.0, delta)
+		_update_boss_approach(speed)
 		elapsed_tick = floori(_schedule_elapsed/WaveSpawnGroup.TICK_SECONDS+0.0000001)
 		while active and not _pending.is_empty() and int(_pending[0].spawn_tick) <= elapsed_tick:
 			_spawn_entry(_pending.pop_front())
@@ -238,6 +273,19 @@ func _process(delta: float) -> void:
 
 ## "challenge" applies HardMode to every spawn (waves, summons, death bursts).
 var difficulty := "standard"
+
+func _update_boss_approach(speed: float) -> void:
+	while not _boss_cues.is_empty():
+		var cue: Dictionary = _boss_cues.front()
+		var seconds_left := (float(cue.spawn_tick)*WaveSpawnGroup.TICK_SECONDS-_schedule_elapsed)/maxf(speed,0.001)
+		if seconds_left > BOSS_LEAD_SECONDS: return
+		_boss_cues.pop_front()
+		boss_approaching.emit()
+		var camera := get_node_or_null("../Camera3D") as Camera3D
+		if camera != null and camera.current and camera.has_method("frame_boss_landing"):
+			_arrival_camera = camera
+			_framed_enemy_id = cue.id
+			camera.frame_boss_landing(cue.points[0],clampf(seconds_left+0.12,0.12,0.85))
 
 func _spawn_entry(data: Dictionary) -> Node3D:
 	if difficulty == "challenge": data = HardMode.adjust(data)
@@ -261,9 +309,9 @@ func _spawn_entry(data: Dictionary) -> Node3D:
 	if data.has("hop_origin"): enemy.begin_summon_hop(data.hop_origin)
 	if data.route.has("connector"):
 		_show_boss_ground(data.route)
-		enemy.landed.connect(_boss_impact, CONNECT_ONE_SHOT)
+		enemy.landed.connect(_boss_impact.bind(enemy.enemy_id), CONNECT_ONE_SHOT)
 		enemy.begin_descent()
-	visuals.add_enemy(enemy)
+	visuals.add_enemy(enemy,data.get("formation",Vector3.ZERO))
 	spawned += 1
 	alive += 1
 	enemy_spawned.emit(enemy)
@@ -335,7 +383,7 @@ func _show_boss_ground(route: Dictionary) -> void:
 		drop.tween_method(func(t: float): slab.position = rest+Vector3.UP*TileAppearanceConstants.drop_offset(t,1.2),0.0,1.0,0.34)
 		drop.parallel().tween_callback(GameAudio.play_tile_landing).set_delay(0.34*TileAppearanceConstants.IMPACT)
 
-func _boss_impact(point: Vector3) -> void:
+func _boss_impact(point: Vector3, enemy_id: int) -> void:
 	var dust := preload("res://scenes/enemies/boss_impact.tscn").instantiate() as CPUParticles3D
 	add_child(dust)
 	dust.global_position = point
@@ -344,8 +392,17 @@ func _boss_impact(point: Vector3) -> void:
 	dust.emitting = true
 	var camera := get_viewport().get_camera_3d()
 	if camera != null and camera.has_method("shake_landing"): camera.shake_landing()
+	if enemy_id == _framed_enemy_id: _release_boss_frame(1.65)
+
+func _release_boss_frame(hold_seconds := 0.0) -> void:
+	if is_instance_valid(_arrival_camera) and _arrival_camera.is_inside_tree():
+		_arrival_camera.release_boss_frame(hold_seconds)
+	_framed_enemy_id = -1
 
 func _clear_boss_ground() -> void:
+	_boss_cues.clear()
+	_release_boss_frame()
+	_arrival_camera = null
 	if is_instance_valid(_boss_ground): _boss_ground.queue_free()
 	_boss_ground = null
 	_boss_tiles.clear()
@@ -377,6 +434,7 @@ func _on_enemy_exiting(enemy: Node3D) -> void:
 func _release_enemy(enemy: Node3D, reached_goal: bool) -> void:
 	if not _living.erase(enemy):
 		return
+	if enemy.enemy_id == _framed_enemy_id: _release_boss_frame()
 	alive -= 1
 	if reached_goal:
 		completed += 1

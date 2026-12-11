@@ -67,6 +67,11 @@ func verify() -> void:
 	check(wave.spawned == 0 and wave.elapsed_tick == 1, "Enemy spawned before its quarter-second boundary")
 	wave._process(0.01)
 	check(wave.spawned == 3 and wave.elapsed_tick == 2, "Simultaneous groups/batches did not spawn at tick 2")
+	var displayed := {}
+	for enemy in wave.living_enemies():
+		check(enemy.global_position == enemy.waypoints[0],"Formation moved the logical spawn")
+		displayed[wave.visuals.death_position(enemy)] = true
+	check(displayed.size() == 3,"Same-tick ground soldiers need distinct silhouettes at spawn")
 	var troops := {}
 	for enemy in wave.living_enemies():
 		troops[enemy.troop.troop_name] = int(troops.get(enemy.troop.troop_name, 0))+1

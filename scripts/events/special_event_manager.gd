@@ -95,7 +95,11 @@ func reroll() -> bool:
 func _draw_event(forced: SpecialEventDefinition = null) -> bool:
 	var eligible: Array[SpecialEventDefinition] = []
 	for definition in catalog:
-		if definition != null and definition != active and (option_error(definition,0).is_empty() or option_error(definition,1).is_empty()): eligible.append(definition)
+		if definition == null or definition == active: continue
+		if _road_proposal.is_empty():
+			var needs_road := func(effect: Dictionary) -> bool: return effect.type == "road"
+			if definition.effects(0).any(needs_road) or definition.effects(1).any(needs_road): continue
+		if option_error(definition,0).is_empty() or option_error(definition,1).is_empty(): eligible.append(definition)
 	if forced != null:
 		if not forced in eligible: return false
 		active = forced

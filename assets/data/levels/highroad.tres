@@ -384,7 +384,7 @@ interval_ticks = 6
 script = ExtResource("3_xdshe")
 troop_path = "res://assets/data/troops/heavy.tres"
 start_tick = 6
-enemy_count = 7
+enemy_count = 5
 batch_size = 2
 interval_ticks = 10
 
@@ -402,9 +402,16 @@ start_tick = 12
 enemy_count = 3
 interval_ticks = 12
 
+[sub_resource type="Resource" id="BreakerIntro"]
+script = ExtResource("3_xdshe")
+troop_path = "res://assets/data/troops/breaker.tres"
+start_tick = 56
+enemy_count = 1
+fixed_start = true
+
 [sub_resource type="Resource" id="Resource_ryw66"]
 script = ExtResource("2_ln8wr")
-groups = Array[ExtResource("3_xdshe")]([SubResource("Resource_cfkhs"), SubResource("Resource_jrnfs"), SubResource("Resource_lkskt"), SubResource("Resource_ygw28"), SubResource("Resource_nwg2l")])
+groups = Array[ExtResource("3_xdshe")]([SubResource("BreakerIntro"), SubResource("Resource_cfkhs"), SubResource("Resource_jrnfs"), SubResource("Resource_lkskt"), SubResource("Resource_ygw28"), SubResource("Resource_nwg2l")])
 move_speed = 1.5
 reward = 20
 
@@ -522,6 +529,7 @@ interval_ticks = 8
 script = ExtResource("3_xdshe")
 troop_path = "res://assets/data/troops/heavy.tres"
 start_tick = 4
+enemy_count = 7
 batch_size = 2
 interval_ticks = 8
 
@@ -539,9 +547,23 @@ start_tick = 12
 enemy_count = 4
 interval_ticks = 10
 
+[sub_resource type="Resource" id="BreakerEscort"]
+script = ExtResource("3_xdshe")
+troop_path = "res://assets/data/troops/quickfeet.tres"
+start_tick = 44
+enemy_count = 2
+fixed_start = true
+
+[sub_resource type="Resource" id="BreakerLead"]
+script = ExtResource("3_xdshe")
+troop_path = "res://assets/data/troops/breaker.tres"
+start_tick = 28
+enemy_count = 1
+fixed_start = true
+
 [sub_resource type="Resource" id="Resource_vmoca"]
 script = ExtResource("2_ln8wr")
-groups = Array[ExtResource("3_xdshe")]([SubResource("Resource_e3x7m"), SubResource("Resource_jcx7o"), SubResource("Resource_30hly"), SubResource("Resource_mofs7"), SubResource("Resource_r0avu")])
+groups = Array[ExtResource("3_xdshe")]([SubResource("BreakerLead"), SubResource("BreakerEscort"), SubResource("Resource_e3x7m"), SubResource("Resource_jcx7o"), SubResource("Resource_30hly"), SubResource("Resource_mofs7"), SubResource("Resource_r0avu")])
 move_speed = 1.55
 
 [sub_resource type="Resource" id="Resource_fif5l"]

@@ -23,6 +23,8 @@ const SIDE_BANDS := [[-0.028, Color("6e8d43")], [-0.175, Color("9a9d95")], [-0.1
 ## sunk; equals the enemy/tower GROUND_OFFSET so feet and tower bases stay on it).
 ## Tower / stone foundation tiles share this height so their joins stay closed.
 const ROAD_HEIGHT := 0.025
+const STONE_HALF_WIDTH := 0.38
+const DECK_HALF_WIDTH := 0.34
 const GROUND_HEIGHT := ROAD_HEIGHT
 const BANK_HEIGHT := 0.065
 const BANK_SLOPE := 0.028
@@ -166,13 +168,14 @@ func item(map: GridMap, cell: Vector3i, logical: int, enclosed := false) -> int:
 			# edge -> lip: sloped like a paver bevel (rises from the road floor), so it
 			# reads as one more paver edge instead of a dark vertical step.
 			var edge: float = sign_z*0.5; var lip: float = sign_z*(0.5-PAVER_FOOT); var deck: float = sign_z*0.44
-			_face(st,basis,[Vector3(-0.34,ROAD_HEIGHT,edge),Vector3(0.34,ROAD_HEIGHT,edge),Vector3(0.34,paver_top,lip),Vector3(-0.34,paver_top,lip)],Vector3.UP,floor_color)
-			_face(st,basis,[Vector3(-0.34,paver_top,lip),Vector3(0.34,paver_top,lip),Vector3(0.34,BRIDGE_DECK_HEIGHT,deck),Vector3(-0.34,BRIDGE_DECK_HEIGHT,deck)],Vector3.UP,floor_color)
+			_face(st,basis,[Vector3(-STONE_HALF_WIDTH,ROAD_HEIGHT,edge),Vector3(STONE_HALF_WIDTH,ROAD_HEIGHT,edge),Vector3(STONE_HALF_WIDTH,paver_top,lip),Vector3(-STONE_HALF_WIDTH,paver_top,lip)],Vector3.UP,floor_color)
+			_face(st,basis,[Vector3(-STONE_HALF_WIDTH,paver_top,lip),Vector3(STONE_HALF_WIDTH,paver_top,lip),Vector3(DECK_HALF_WIDTH,BRIDGE_DECK_HEIGHT,deck),Vector3(-DECK_HALF_WIDTH,BRIDGE_DECK_HEIGHT,deck)],Vector3.UP,floor_color)
 			for side in [-1.0,1.0]:
-				var x: float = side*0.34
+				var x: float = side*STONE_HALF_WIDTH
+				var deck_x: float = side*DECK_HALF_WIDTH
 				_face(st,basis,[Vector3(x,ROAD_HEIGHT,edge),Vector3(x,paver_top,lip),Vector3(x,bottom,lip),Vector3(x,bottom,edge)],Vector3(side,0,0),floor_color.darkened(0.12))
-				_face(st,basis,[Vector3(x,paver_top,lip),Vector3(x,BRIDGE_DECK_HEIGHT,deck),Vector3(x,bottom,deck),Vector3(x,bottom,lip)],Vector3(side,0,0),floor_color.darkened(0.12))
-			_face(st,basis,[Vector3(-0.34,BRIDGE_DECK_HEIGHT,deck),Vector3(0.34,BRIDGE_DECK_HEIGHT,deck),Vector3(0.34,bottom,deck),Vector3(-0.34,bottom,deck)],Vector3(0,0,-sign_z),floor_color.darkened(0.12))
+				_face(st,basis,[Vector3(x,paver_top,lip),Vector3(deck_x,BRIDGE_DECK_HEIGHT,deck),Vector3(deck_x,bottom,deck),Vector3(x,bottom,lip)],Vector3(side,0,0),floor_color.darkened(0.12))
+			_face(st,basis,[Vector3(-DECK_HALF_WIDTH,BRIDGE_DECK_HEIGHT,deck),Vector3(DECK_HALF_WIDTH,BRIDGE_DECK_HEIGHT,deck),Vector3(DECK_HALF_WIDTH,bottom,deck),Vector3(-DECK_HALF_WIDTH,bottom,deck)],Vector3(0,0,-sign_z),floor_color.darkened(0.12))
 		mesh = st.commit()
 	if pillar:
 		if _support == null:
@@ -220,7 +223,7 @@ static func _top(st: SurfaceTool, x0: float, z0: float, x1: float, z1: float, y:
 static func road_rects(road: Vector2i) -> Array[Rect2]:
 	var result: Array[Rect2] = []
 	if road.x < 0: return result
-	var values := [-0.5,-0.34,0.34,0.5]
+	var values := [-0.5,-STONE_HALF_WIDTH,STONE_HALF_WIDTH,0.5]
 	for z in 3:
 		for x in 3:
 			var include: bool = x == 1 and z == 1
@@ -332,8 +335,8 @@ static func _mesh(road: Vector2i, neighbors: int, valid: bool, low: Array = [], 
 	var z1 := 0.5 if neighbors & 4 else 0.47
 	if low.is_empty() and road.x >= 0: low.assign(road_rects(road))
 	var rectangles := road_rects(road)
-	var xs := [x0,-0.34-BANK_SLOPE,-0.34,0.34,0.34+BANK_SLOPE,x1]
-	var zs := [z0,-0.34-BANK_SLOPE,-0.34,0.34,0.34+BANK_SLOPE,z1]
+	var xs := [x0,-STONE_HALF_WIDTH-BANK_SLOPE,-STONE_HALF_WIDTH,STONE_HALF_WIDTH,STONE_HALF_WIDTH+BANK_SLOPE,x1]
+	var zs := [z0,-STONE_HALF_WIDTH-BANK_SLOPE,-STONE_HALF_WIDTH,STONE_HALF_WIDTH,STONE_HALF_WIDTH+BANK_SLOPE,z1]
 	for z in range(zs.size()-1):
 		for x in range(xs.size()-1):
 			var center := Vector2((xs[x]+xs[x+1])*0.5,(zs[z]+zs[z+1])*0.5)

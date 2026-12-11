@@ -224,7 +224,15 @@ func run() -> void:
 	for enemy in wave.living_enemies():
 		enemy.global_position = map.to_global(map.map_to_local(rally))
 		enemy.shield = 200
-		if enemy.troop.has_tag(&"flying"): air += 1
+		if enemy.troop.has_tag(&"flying"):
+			air += 1
+			var floor_point: Vector3 = enemy.global_position
+			enemy.global_position.y += 3.0
+			var camera := map.get_viewport().get_camera_3d()
+			var screen := camera.unproject_position(shot.aim_position(combat,enemy))
+			var under_cursor: Vector3i = session.get_node("TilePlacement").pick_cell(screen)
+			check(enemy in shot.targets_in(combat,under_cursor) and not enemy in shot.targets_in(combat,rally),"Flying target follows its visible body instead of its shadow")
+			enemy.global_position = floor_point
 		else: ground += 1
 	preload("res://assets/data/spells/volley.tres").resolve(combat,rally)
 	check(air == 1 and ground == 3 and wave.living_enemies().all(func(e): return e.shield == 60), "Volley hits air and ground for 140")
