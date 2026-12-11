@@ -83,9 +83,30 @@ func option_error(definition: SpecialEventDefinition, index: int) -> String:
 				if shop.catalog.is_empty(): return tr("event.unavailable.card")
 	return ""
 
+var _ahead := {}
+
+## Called during the wave countdown so the road search is not all done on the
+## wave-end frame that opens the event.
+func prepare_ahead() -> void:
+	if active != null or towers.controller.computing: return
+	var key := RoadBuilder.Search.state_key(towers.controller)
+	if _ahead.is_empty() or _ahead.key != key:
+		_ahead = RoadBuilder.start(towers,road_margin,road_search_limit)
+		_ahead.key = key
+		return
+	RoadBuilder.step(towers,_ahead)
+
+func _proposed_road() -> Dictionary:
+	var ahead := _ahead
+	_ahead = {}
+	if ahead.is_empty() or ahead.key != RoadBuilder.Search.state_key(towers.controller):
+		return RoadBuilder.propose(towers,road_margin,road_search_limit)
+	while not RoadBuilder.step(towers,ahead): pass
+	return ahead.result
+
 func begin(forced: SpecialEventDefinition = null) -> bool:
 	if active != null or session.finished: return false
-	_road_proposal = RoadBuilder.propose(towers,road_margin,road_search_limit)
+	_road_proposal = _proposed_road()
 	return _draw_event(forced)
 
 func reroll() -> bool:

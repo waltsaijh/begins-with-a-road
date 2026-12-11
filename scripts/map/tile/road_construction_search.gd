@@ -43,6 +43,11 @@ static func capture(controller: Node, margin := 8, limit := 12000) -> Dictionary
 	if limit > 0 and (maximum.x-minimum.x+1)*(maximum.y-minimum.y+1) > limit: return {}
 	return {"map":map,"goal":terminals[0],"terminals":terminals,"protected":protected,"roads":roads,"proximity":proximity,"low":minimum,"high":maximum,"map_low":low,"map_high":high}
 
+## What a search done ahead of time depends on; building is locked from the
+## wave start on, so an unchanged key means the result still holds.
+static func state_key(controller: Node) -> Array:
+	return [controller.revision,controller.map.get_used_cells().size(),controller.blocked_cells.hash(),controller.terminal_cells()]
+
 static func distance(a: Vector2i,b: Vector2i) -> int:
 	return absi(a.x-b.x)+absi(a.y-b.y)
 
