@@ -1,0 +1,9 @@
+[gd_scene format=3]
+
+[ext_resource type="Animation" path="res://assets/models/enemies/art_g/ravager_stomp.tres" id="stomp"]
+
+[sub_resource type="AnimationLibrary" id="stomp_library"]
+_data = {&"stomp": ExtResource("stomp")}
+
+[node name="Stomp" type="AnimationPlayer"]
+libraries/ = SubResource("stomp_library")

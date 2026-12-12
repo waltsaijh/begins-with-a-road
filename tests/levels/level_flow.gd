@@ -29,7 +29,7 @@ func wait_map(scene: Node) -> void:
 
 func verify() -> void:
 	var authored: LevelDefinition = load("res://assets/data/levels/frontier.tres")
-	check(authored.configuration_error().is_empty() and authored.wave_count() == 15, "Authored level did not load its ACTs/waves")
+	check(authored.configuration_error().is_empty() and authored.wave_count() == 13, "Authored level did not load its ACTs/waves")
 	var level := LevelDefinition.new()
 	# Fixed-map progression is covered here; ACT expansion has its own integration test.
 	# A fixed bridge fixture keeps level flow independent of the designer's map edits.

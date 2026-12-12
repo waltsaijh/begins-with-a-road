@@ -25,4 +25,4 @@ path_base_cost = -0.25
 threat_weight = -1.0
 model = ExtResource("3")
 detail_model_path = "res://assets/models/enemies/elite/elite_heavy_detail.tscn"
-max_health = 400.0
+max_health = 600.0

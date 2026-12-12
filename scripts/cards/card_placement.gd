@@ -355,13 +355,16 @@ func place_selected(cell: Vector3i) -> Node3D:
 		var first := _first_strike
 		var index := selected
 		hand.views[index].spell_feedback(true)
-		select_card(-1)
 		if card.quantity > 1:
 			card.quantity -= 1
+			if first != TileConstants.INVALID_CELL:
+				_first_strike = TileConstants.INVALID_CELL
+				towers.combat.visuals.spell_patterns.anchor.clear()
 		else:
+			select_card(-1)
 			cards.remove_at(index)
 			hand.remove_card(index)
-		_refresh_input_state()
+			_refresh_input_state()
 		spell_cast.emit(card.spell,cell,card.spell.targets_in(towers.combat,cell).size())
 		card.spell.resolve(towers.combat, cell)
 		if first != TileConstants.INVALID_CELL and towers.combat.wave.active: card.spell.resolve(towers.combat, first)

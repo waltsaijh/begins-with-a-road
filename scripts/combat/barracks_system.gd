@@ -60,6 +60,9 @@ func walk(unit: Node3D,destination: Vector3,delta: float) -> void:
 func strike_guard(enemy: Node3D, defender: Node3D) -> void:
 	var damage: float = enemy.melee_damage
 	var radius: float = enemy.troop.melee_splash_radius if enemy.troop != null else 0.0
+	if enemy.troop != null and enemy.troop.lethal_stomp:
+		_stomp(enemy,defender,radius)
+		return
 	var other: Node3D
 	if radius > 0.0:
 		var nearest := INF
@@ -71,6 +74,21 @@ func strike_guard(enemy: Node3D, defender: Node3D) -> void:
 				other = unit
 	defender.take_damage(damage)
 	if other != null: other.take_damage(damage)
+
+func _stomp(enemy: Node3D, defender: Node3D, radius: float) -> void:
+	# Snapshot the facing before a lethal hit releases the interception.
+	var forward: Vector3 = defender.global_position-enemy.global_position
+	forward.y = 0.0
+	if forward.is_zero_approx():
+		forward = enemy.move_direction
+		forward.y = 0.0
+	if forward.is_zero_approx(): forward = Vector3.FORWARD
+	enemy.stomped.emit()
+	for unit in units:
+		if unit.dead or unit.is_queued_for_deletion(): continue
+		if distance(enemy.global_position,unit.global_position) > radius: continue
+		if forward.dot(unit.global_position-enemy.global_position) < 0.0: continue
+		unit.take_damage(ceilf(unit.health+unit.shield))
 
 func effect(at: Vector3,kind: String) -> void: combat.visuals.restored_bursts.emit(at,kind)
 func _process(delta: float) -> void:

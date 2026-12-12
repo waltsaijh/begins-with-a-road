@@ -85,22 +85,18 @@ func run() -> void:
 	var ui: CanvasLayer = load("res://scenes/relics/relic_choice.tscn").instantiate()
 	add_child(ui)
 	ui.setup(relics)
-	check(not ui.debug_reroll(), "Cannot debug-reroll before a reward choice")
-	check(ui.begin() and ui.offers.size() == 3, "Reward UI has three cards")
-	var held_before := relics.held.duplicate()
-	var coins_before: int = shop.coins
-	check(ui.debug_reroll() and ui.offers.size() == 3 and ui.offers[0].tower == null, "Debug reroll retains the normal three-slot reward rules")
-	for offer in ui.offers: check(relics.can_acquire(offer) and ui.offers.count(offer) == 1, "Rerolled offers are eligible and unique")
-	check(relics.held == held_before and shop.coins == coins_before, "Reroll does not grant relics or change coins")
-	get_tree().paused = true
-	check(not ui.debug_reroll(), "Paused reward cannot reroll")
-	get_tree().paused = false
-	var offers_before: Array = ui.offers.duplicate()
-	for relic in relics.catalog.entries: relics.held[relic.id] = relic.max_stacks
-	check(not ui.debug_reroll() and ui.offers == offers_before, "An exhausted pool preserves the displayed offers")
-	relics.held = held_before
+	check(ui.begin() and ui.offers.size() == 3, "Reward UI has three banners")
+	check(not ui.has_node("Modal/DebugReroll") and ui.offers[0].tower == null, "Normal offers only")
+	for offer in ui.offers: check(relics.can_acquire(offer) and ui.offers.count(offer) == 1, "Offers are eligible and unique")
+	var banners: Array = ui.row.get_children()
+	check(not banners[0].face.visible and banners[0].disabled, "Title precedes the banners")
+	await get_tree().create_timer(0.51).timeout
+	check(ui.title.modulate.a == 1 and ui.divider.modulate.a == 1, "Title and divider appear first")
+	check(banners[0].face.size.y > banners[1].face.size.y and banners[1].face.size.y > banners[2].face.size.y, "Staggered unfurl")
+	await get_tree().create_timer(0.65).timeout
+	for banner in banners:
+		check(not banner.disabled and banner._has_point(banner.size/2) and not banner._has_point(banner.size-Vector2(15,15)), "Only cloth is clickable")
 	check(ui.choose(ui.offers[0]) and not ui.choose(ui.offers[1]), "No double acquisition")
-	check(ui.debug_reroll_button.disabled and not ui.debug_reroll(), "Selection feedback cannot reroll")
 	await get_tree().create_timer(0.3).timeout
 	check(not ui.choosing and not ui.modal.visible, "Selection completes")
 	ui.queue_free()

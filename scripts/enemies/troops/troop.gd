@@ -42,6 +42,8 @@ func has_tag(tag: StringName) -> bool:
 ## Contact combat only. Zero means no authored melee damage for a new profile.
 @export var melee_damage := 0.0
 @export_range(0.0, 3.0, 0.05) var melee_splash_radius := 0.0
+## Execute all guards in the forward half of melee_splash_radius on contact.
+@export var lethal_stomp := false
 @export var melee_interval := 1.0
 @export var debug_color := Color("40d9ff")
 @export_range(1.0, 10000.0, 1.0, "or_greater") var max_health := EnemyConstants.MAX_HEALTH:
@@ -267,7 +269,8 @@ func route_description() -> String:
 func localized_ability_text() -> String:
 	var key := "enemy.intelligence."+troop_name
 	var text := GameText.text(key)
-	if text != key: return text
+	if text != key:
+		return GameText.text("enemy.stomp")+"\n"+text if lethal_stomp else text
 	return ability_text_en if TranslationServer.get_locale().begins_with("en") else ability_text
 
 func preview_scene() -> PackedScene:

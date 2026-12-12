@@ -96,7 +96,7 @@ func build() -> void:
 		var imported := source.instantiate()
 		var root := Node3D.new()
 		root.name = root_name(troop)
-		root.set_script(Miniature)
+		root.set_script(preload("res://scripts/enemies/rendering/ravager_model.gd") if troop == "ravager" else Miniature)
 		var motion: Dictionary = MOTION.get(troop, {})
 		for key in motion:
 			if key != "arms": root.set(key, motion[key])
@@ -137,6 +137,9 @@ func build() -> void:
 			var arrival := preload("res://scenes/enemies/components/ravager_arrival.tscn").instantiate(PackedScene.GEN_EDIT_STATE_INSTANCE)
 			root.add_child(arrival)
 			arrival.owner = root
+			var stomp := preload("res://scenes/enemies/components/ravager_stomp.tscn").instantiate(PackedScene.GEN_EDIT_STATE_INSTANCE)
+			root.add_child(stomp)
+			stomp.owner = root
 		# Two-joint wings: the outer panel (from the wrist) rides on the inner wing.
 		for tip: Node3D in rig.get_children().filter(func(n): return String(n.name).begins_with("WingTip")):
 			var inner := rig.get_node_or_null(String(tip.name).replace("WingTip", "Wing")) as Node3D

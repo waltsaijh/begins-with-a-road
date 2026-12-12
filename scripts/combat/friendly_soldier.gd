@@ -155,7 +155,8 @@ func advance(delta: float) -> void:
 			attack_timer = settings.interval
 			enemy_timer = target.melee_interval
 		attack_timer -= delta
-		enemy_timer -= delta
+		if target.stun_remaining <= 0 or target.troop == null or not target.troop.lethal_stomp:
+			enemy_timer -= delta
 		if BalanceTrace.enabled and not temporary: BalanceTrace.sample(tower,"interception_unit_seconds",delta)
 		if attack_timer <= 0:
 			attack_timer += settings.interval

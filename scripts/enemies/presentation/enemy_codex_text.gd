@@ -11,6 +11,7 @@ static func description(profile: Troop) -> String:
 	for ability in profile.abilities:
 		var line := ability.describe(en) if ability != null else ""
 		if not line.is_empty() and not abilities.has(line): abilities.append(line)
+	if profile.lethal_stomp: abilities.append(GameText.text("enemy.stomp",{},en))
 	if profile.has_tag(&"flying"): abilities.append(GameText.text("text.enemy_codex_text.3",{},en))
 	if profile.has_tag(&"boss"): abilities.append(GameText.text("text.enemy_codex_text.4",{},en))
 	var route := (GameText.text("text.enemy_codex_text.5",{},en))+profile.route_description()

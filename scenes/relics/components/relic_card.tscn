@@ -25,29 +25,28 @@ corner_radius_bottom_right = 8
 [node name="RelicCard" type="Button" groups=["audio_card_hover"]]
 script = ExtResource("motion")
 self_modulate = Color(1, 1, 1, 0)
-custom_minimum_size = Vector2(232, 400)
+custom_minimum_size = Vector2(248, 450)
 theme_override_styles/normal = SubResource("normal")
 theme_override_styles/hover = SubResource("hover")
 theme_override_styles/pressed = SubResource("hover")
 theme_override_styles/focus = SubResource("hover")
-[node name="Face" type="Panel" parent="."]
-anchors_preset = 15
+[node name="Face" type="Control" parent="."]
+anchors_preset = 10
 anchor_right = 1.0
-anchor_bottom = 1.0
+mouse_filter = 2
+[node name="Cloth" type="Control" parent="Face"]
 mouse_filter = 2
 [node name="Contents" type="VBoxContainer" parent="Face"]
 layout_mode = 1
-anchors_preset = 15
+anchors_preset = 10
 anchor_right = 1.0
-anchor_bottom = 1.0
-offset_left = 16.0
-offset_top = 16.0
-offset_right = -16.0
-offset_bottom = -16.0
+offset_left = 21.0
+offset_top = 36.0
+offset_right = -21.0
 mouse_filter = 2
 theme_override_constants/separation = 12
 [node name="Icon" type="TextureRect" parent="Face/Contents"]
-custom_minimum_size = Vector2(64,64)
+custom_minimum_size = Vector2(72,72)
 layout_mode = 2
 mouse_filter = 2
 expand_mode = 1
@@ -55,7 +54,7 @@ stretch_mode = 5
 [node name="Heading" type="VBoxContainer" parent="Face/Contents"]
 layout_mode = 2
 mouse_filter = 2
-theme_override_constants/separation = 4
+theme_override_constants/separation = 1
 [node name="Title" type="Label" parent="Face/Contents/Heading"]
 layout_mode = 2
 mouse_filter = 2
@@ -73,5 +72,6 @@ layout_mode = 2
 mouse_filter = 2
 theme_override_colors/font_color = Color(0.23,0.30,0.27,1)
 theme_override_font_sizes/font_size = 14
-theme_override_constants/line_spacing = 3
+theme_override_constants/line_spacing = 1
+horizontal_alignment = 1
 autowrap_mode = 3

@@ -22,6 +22,7 @@ var _selected := -1
 var _closing := false
 
 @onready var root: Control = $Root
+@onready var peek := $Root/Peek
 @onready var shade: ColorRect = $Root/Shade
 @onready var center: Control = $Root/Center
 @onready var scroll: ScrollContainer = %Scroll
@@ -32,6 +33,8 @@ var _closing := false
 
 func setup(owner_manager: SpecialEventManager) -> void:
 	manager = owner_manager
+	peek.setup(scroll, shade, center)
+	peek.toggled.connect(_on_peek_toggled)
 	%Reroll.pressed.connect(manager.reroll)
 	center.resized.connect(_layout)
 	panel.minimum_size_changed.connect(_layout)
@@ -46,8 +49,7 @@ func present() -> void:
 	root.show()
 	root.mouse_filter = Control.MOUSE_FILTER_STOP
 	scroll.mouse_behavior_recursive = Control.MOUSE_BEHAVIOR_INHERITED
-	shade.show()
-	center.show()
+	peek.reset_view()
 	target_hint.hide()
 	scroll.modulate.a = 1.0
 	scroll.scroll_vertical = 0
@@ -168,6 +170,11 @@ func _option_summary(effects: Array[Dictionary]) -> Dictionary:
 		costs.append(tr("event.ui.free"))
 	return {"text": " · ".join(costs), "color": color}
 
+func _on_peek_toggled(viewing: bool) -> void:
+	if not viewing:
+		_layout()
+		_focus_first_offer()
+
 func _focus_first_offer() -> void:
 	for card in buttons:
 		if not card.disabled:
@@ -175,7 +182,7 @@ func _focus_first_offer() -> void:
 			return
 
 func _choose(index: int) -> void:
-	if _selected >= 0 or _closing or not targeting.is_empty() or get_tree().paused or buttons[index].disabled:
+	if peek.button_pressed or _selected >= 0 or _closing or not targeting.is_empty() or get_tree().paused or buttons[index].disabled:
 		return
 	_selected = index
 	# Commit in the manager immediately. The exit animation never owns gameplay state.
@@ -198,6 +205,7 @@ func _animate_in() -> void:
 		_transition.tween_property(card, "modulate:a", 1.0, 0.22).set_delay(delay)
 
 func _close_dialog() -> void:
+	peek.hide()
 	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	scroll.mouse_behavior_recursive = Control.MOUSE_BEHAVIOR_DISABLED
 	if _closing:
@@ -288,7 +296,7 @@ func _process(_delta: float) -> void:
 		if _locale != TranslationServer.get_locale():
 			_locale = TranslationServer.get_locale()
 			_refresh_text()
-		if resuming:
+		if resuming and not peek.button_pressed:
 			_focus_first_offer()
 		return
 	var camera := get_viewport().get_camera_3d()

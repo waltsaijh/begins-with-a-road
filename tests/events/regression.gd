@@ -29,6 +29,7 @@ static func definition() -> LevelDefinition:
 	for x in [6,7]:
 		for z in [1,7,8]: map.set_cell_item(Vector3i(x,0,z),3)
 	for x in range(12,15): map.set_cell_item(Vector3i(x,0,7),3)
+	for x in [3,4]: map.set_cell_item(Vector3i(x,0,6),3)
 	map.get_node("Goal").position = map.map_to_local(Vector3i(16,0,0))+Vector3.UP*0.0305
 	Fixture.endpoint(map,Fixture.Start,Vector2i(2,0),"Start2")
 	result.terrain = PackedScene.new()
@@ -96,11 +97,11 @@ func run() -> void:
 	towers = host.get_node("TowerMap")
 	cards = host.get_node("CardPlacement")
 	shop = cards.get_node("Shop")
-	for id in ["large_gem","small_gem"]:
+	for id in ["large_gem","small_gem","rubble"]:
 		var gem := BuildCard.new()
 		gem.special = load("res://assets/data/events/cards/%s.tres" % id)
-		check(not towers.validate_card(gem,Vector3i(6,0,0)).is_empty(),"Gem cannot cut the only route: "+id)
-		check(towers.place_card(gem,Vector3i(90,0,90)) == null,"Gem cannot create terrain: "+id)
+		check(not towers.validate_card(gem,Vector3i(6,0,0)).is_empty(),"Cannot cut the only route: "+id)
+		check(towers.place_card(gem,Vector3i(90,0,90)) == null,"Cannot create terrain: "+id)
 	check(manager.catalog.size() == 9,"Nine event resources")
 	for language in ["zh_TW","en"]:
 		TranslationServer.set_locale(language)
@@ -130,6 +131,13 @@ func run() -> void:
 	var choice_ui: CanvasLayer = manager.choice
 	var potion: Button = choice_ui.buttons[0]
 	var cheese: Button = choice_ui.buttons[1]
+	var original_event := manager.active
+	choice_ui.peek.button_pressed = true
+	cheese.pressed.emit()
+	check(not choice_ui.center.visible and not choice_ui.shade.visible and choice_ui.peek.is_visible_in_tree(), "Eye hides the event without hiding the return control")
+	check(manager.active == original_event and cards.input_suspended and not host._wave.start_allowed, "Viewing battlefield cannot resolve the event")
+	choice_ui.peek.button_pressed = false
+	check(choice_ui.center.visible and choice_ui.shade.visible and choice_ui.buttons[1] == cheese and cheese.has_focus(), "Return restores the event and valid focus")
 	check(potion.summary.text == "70 Gold" and cheese.summary.text == "免費","Merchant footer reads resource cost and localizes the free choice")
 	check(potion.art.texture.region != cheese.art.texture.region and potion.effect.text.contains("70"),"Merchant cards have distinct illustrations and retain the full effect")
 	potion.pressed.emit()
@@ -171,7 +179,7 @@ func run() -> void:
 	check(not b.event_ceasefire and not b.is_disabled(),"Ceasefire recovers after next wave")
 	check(begin(4),"Target UI opens")
 	manager.choice.buttons[0].pressed.emit()
-	check(host.unit_inspection._blocked() and not manager.choice.markers.is_empty(),"Target selection blocks inspection and highlights eligible towers")
+	check(not manager.choice.peek.visible and host.unit_inspection._blocked() and not manager.choice.markers.is_empty(),"Target selection blocks inspection and highlights eligible towers")
 	var camera: Camera3D = host.get_node("Camera3D")
 	camera.focus = a.global_position
 	camera.update_pose()
@@ -221,7 +229,7 @@ func run() -> void:
 	var baseline: float = a.damage
 	manager._on_wave_started()
 	check(is_equal_approx(a.damage,baseline*0.9),"Unplaced rubble imposes next-wave penalty")
-	check(place("rubble",Vector3i(3,0,6)) != null,"First rubble freely places")
+	check(place("rubble",Vector3i(3,0,6)) != null,"First rubble occupies existing ground")
 	check(is_equal_approx(a.damage,baseline*0.9),"Partial placement retains penalty")
 	check(place("rubble",Vector3i(4,0,6)) != null,"Second rubble places")
 	manager._on_wave_started()

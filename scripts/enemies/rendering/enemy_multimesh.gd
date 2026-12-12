@@ -69,6 +69,8 @@ func add_enemy(enemy: Node3D, formation := Vector3.ZERO) -> void:
 	var pose: RefCounted = _poses[-1]
 	pose.formation = formation
 	var appearance := Appearance.new(enemy.troop,self,_poses[-1].walk_phase)
+	if is_instance_valid(appearance.instance) and appearance.instance.has_method("play_stomp_impact"):
+		enemy.stomped.connect(appearance.instance.play_stomp_impact)
 	if enemy.route.has("connector") and is_instance_valid(appearance.instance):
 		var arrival := appearance.instance.get_node_or_null("Arrival") as AnimationPlayer
 		if arrival != null:

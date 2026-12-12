@@ -1,6 +1,7 @@
 extends Node3D
 ## Immutable route snapshot, health and temporary movement effects; no render state.
 signal landed(point: Vector3)
+signal stomped
 const DESCENT_SECONDS := 0.7
 var _descent_remaining := 0.0
 signal arrived(enemy: Node3D)

@@ -56,7 +56,7 @@ func verify() -> void:
 	var elite := TroopCatalog.find("elite_soldier")
 	check(elite.max_health == 200 and elite.speed_multiplier == soldier.speed_multiplier and elite.melee_damage == soldier.melee_damage and elite.route_selection == soldier.route_selection, "Elite Soldier retains soldier rules")
 	var heavy := TroopCatalog.find("elite_heavy")
-	check(heavy.max_health == 400 and heavy.max_shield == 200 and heavy.speed_multiplier == .45 and heavy.threat_weight == TroopCatalog.find("heavy").threat_weight, "Elite Heavy stats and routing")
+	check(heavy.max_health == 600 and heavy.max_shield == 200 and heavy.speed_multiplier == .45 and heavy.threat_weight == TroopCatalog.find("heavy").threat_weight, "Elite Heavy stats and routing")
 	var flyer := TroopCatalog.find("large_winged")
 	check(flyer.max_health == 180 and flyer.speed_multiplier == 1.0 and flyer.flight_height == TroopCatalog.find("winged").flight_height and flyer.has_tag(&"flying") and flyer.model_scale.x > 1.0, "Large flyer stats and altitude")
 	check(TroopCatalog.find("rats").speed_multiplier == 1.125, "Rat movement multiplier")

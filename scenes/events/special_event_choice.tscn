@@ -1,5 +1,6 @@
 [gd_scene format=3]
 
+[ext_resource type="Script" path="res://scripts/interface/battlefield_peek.gd" id="peek"]
 [ext_resource type="Script" path="res://scripts/events/special_event_choice.gd" id="1"]
 [ext_resource type="Theme" path="res://assets/themes/settings.tres" id="2"]
 [ext_resource type="FontFile" path="res://assets/fonts/NotoSansTC-Medium.ttf" id="3"]
@@ -121,6 +122,9 @@ unique_name_in_owner = true
 visible = false
 size_flags_horizontal = 4
 text = "event.ui.reroll"
+
+[node name="Peek" type="Button" parent="Root"]
+script = ExtResource("peek")
 
 [node name="TargetHint" type="Label" parent="Root"]
 layout_mode = 1

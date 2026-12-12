@@ -52,11 +52,16 @@ func verify() -> void:
 	LevelProgress.save_path = Artifacts.path("balance/merge_completion.cfg")
 	LevelProgress._completed = {}
 	var level: LevelDefinition = load("res://assets/data/levels/frontier.tres")
-	check(level.acts.size() == 5 and level.wave_count() == 15,"Frontier is five ACTs / fifteen waves")
+	check(level.acts.size() == 5 and level.wave_count() == 13,"Frontier is five ACTs / thirteen waves")
 	check(level.acts.all(func(act): return not act.add_start_after_completion) and not level.reward_final_act,"No automatic entrances or fifth relic")
+	var completed := 0
 	var names := {}
 	for act in level.acts:
 		for wave in act.waves:
+			completed += 1
+			check(wave.groups.size() <= 2,"Focused Frontier wave")
+			check(level.expands_after(completed) == (completed in [4,9]) and level.has_event_after(completed) == (completed in [2,5,7,10]) and level.awards_relic_after(completed) == (completed in [3,6,8,11]),"Frontier milestones at wave %s" % completed)
+			if completed in [4,9]: check(wave.reward == (100 if completed == 4 else 80),"Entrance funding")
 			for group in wave.groups: names[group.troop.troop_name] = true
 	check(names.size() == 10 and names.has("ravager"),"Nine ordinary troops and one boss are authored")
 	var scene: Node = await session(15)

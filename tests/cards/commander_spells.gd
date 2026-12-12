@@ -135,11 +135,14 @@ func run() -> void:
 		check(cards.place_selected(Vector3i.ZERO) != null, "Cast on road")
 		check(enemies[0].shield == 80 and enemies[1].shield == 80 and enemies[2].shield == 150, "Saved shot deals 70 within radius")
 		check(cards.selected == -1 and cards.cards.size() == starting_count + 1 and cards.cards.back().quantity == 2, "Consuming the single basic shot preserves the upgraded stack")
+		cards._append_spell(cards.cards.back().spell)
 		cards.hand.finish_animation()
 		await click(cards.hand.views[starting_count].get_global_rect().get_center())
 		var camera: Camera3D = session.get_node("Camera3D")
 		await click(camera.unproject_position(map.to_global(map.map_to_local(Vector3i(3, 0, 0)))))
-		check(cards.selected == -1 and cards.cards.size() == starting_count + 1 and cards.cards.back().quantity == 1, "World click consumes one charge through camera input")
+		check(cards.selected == starting_count and cards.cards.back().quantity == 2, "World click keeps the remaining spell aimed")
+		await click(camera.unproject_position(map.to_global(map.map_to_local(Vector3i(4, 0, 0)))))
+		check(cards.selected == starting_count and cards.cards.back().quantity == 1, "Second world click spends the next charge without reselecting")
 		cards.hand.finish_animation()
 		var from: Vector2 = cards.hand.views[starting_count].get_global_rect().get_center()
 		var to := camera.unproject_position(map.to_global(map.map_to_local(Vector3i(4, 0, 0))))
@@ -288,6 +291,7 @@ func remaining_feedback(cards: Node, combat: Node, map: GridMap, victim: Node3D,
 	check(feedback.spell_arrows.back().end.is_equal_approx(victim.global_position+Vector3.UP*0.12), "Snipe arrow ends on the actual target")
 	var twin: CommanderSpell = preload("res://assets/data/spells/double.tres")
 	cards._append_spell(twin)
+	cards._append_spell(twin)
 	var index: int = cards.cards.size()-1
 	cards.select_card(index)
 	var count: int = cards.cards.size()
@@ -301,8 +305,10 @@ func remaining_feedback(cards: Node, combat: Node, map: GridMap, victim: Node3D,
 	victim.shield = 500
 	second.shield = 500
 	var blasts_before: int = feedback.cannon_blasts.size()
-	check(cards.place_selected(other) != null and cards.cards.size() == count-1, "Two barrage areas spend one card")
+	check(cards.place_selected(other) != null and cards.selected == index and cards.cards[index].quantity == 1 and feedback.spell_patterns.anchor.is_empty(), "Completing both areas readies the next barrage")
 	check(victim.shield == 280 and second.shield == 280 and feedback.cannon_blasts.size() == blasts_before+2, "Both barrage areas receive 220 damage and their own blast")
+	check(cards.place_selected(outside) == null and not feedback.spell_patterns.anchor.is_empty(), "Next barrage can start at the previous first area")
+	check(cards.place_selected(other) != null and cards.selected == -1 and cards.cards.size() == count-1, "Last barrage exits targeting")
 	second.global_position = second_original
 	var tower: DefenseTower = combat.tower_map.towers.values()[0]
 	var old_deployment := tower.deployment

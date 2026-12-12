@@ -21,6 +21,7 @@ melee_interval = 1.2
 debug_color = Color(0.7568628, 0.5490196, 1, 1)
 speed_multiplier = 0.6
 max_shield = 150.0
+max_health = 300.0
 score_threshold = 20.0
 path_base_cost = -0.25
 threat_weight = -1.0

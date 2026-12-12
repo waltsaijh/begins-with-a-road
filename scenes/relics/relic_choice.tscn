@@ -1,4 +1,5 @@
 [gd_scene format=3]
+[ext_resource type="Script" path="res://scripts/interface/battlefield_peek.gd" id="peek"]
 [ext_resource type="Script" path="res://scripts/relics/relic_choice.gd" id="script"]
 [ext_resource type="Script" path="res://scripts/interface/inspection_panel.gd" id="inspection"]
 [ext_resource type="Theme" path="res://assets/themes/inspection_controls.tres" id="theme"]
@@ -76,32 +77,25 @@ mouse_filter = 2
 [node name="Layout" type="VBoxContainer" parent="Modal/Center"]
 layout_mode = 2
 mouse_filter = 2
-theme_override_constants/separation = 20
-[node name="DebugReroll" type="Button" parent="Modal"]
-visible = false
-layout_mode = 1
-anchors_preset = 8
-anchor_left = 0.5
-anchor_top = 0.5
-anchor_right = 0.5
-anchor_bottom = 0.5
-offset_left = -120.0
-offset_top = 184.0
-offset_right = 120.0
-offset_bottom = 220.0
-grow_horizontal = 2
-grow_vertical = 2
-theme_override_font_sizes/font_size = 14
-text = "relic.debug_reroll"
-flat = true
+theme_override_constants/separation = 13
 [node name="Title" type="Label" parent="Modal/Center/Layout"]
 layout_mode = 2
-theme_override_font_sizes/font_size = 24
+theme_override_font_sizes/font_size = 29
+theme_override_colors/font_color = Color(1, 0.975, 0.89, 1)
 horizontal_alignment = 1
 text = "relic.choose"
+[node name="Divider" type="ColorRect" parent="Modal/Center/Layout"]
+custom_minimum_size = Vector2(190, 2)
+layout_mode = 2
+size_flags_horizontal = 4
+mouse_filter = 2
+color = Color(0.94, 0.85, 0.63, 0.9)
 [node name="Cards" type="HBoxContainer" parent="Modal/Center/Layout"]
 layout_mode = 2
 theme_override_constants/separation = 20
+[node name="Peek" type="Button" parent="Modal"]
+script = ExtResource("peek")
+
 [node name="Collection" type="Control" parent="."]
 visible = false
 anchors_preset = 15

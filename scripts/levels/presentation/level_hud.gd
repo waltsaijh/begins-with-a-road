@@ -292,7 +292,14 @@ func _update_wallet_tooltip(amount: int) -> void:
 
 func cycle_speed() -> void:
 	if pause_requested or ScreenTransition.active: return
-	speed_index = (speed_index+1)%SPEEDS.size()
+	_set_speed_index((speed_index+1)%SPEEDS.size())
+
+func on_enemy_spawned(enemy: Node3D) -> void:
+	if enemy.troop != null and enemy.troop.has_tag(&"boss"):
+		_set_speed_index(0)
+
+func _set_speed_index(index: int) -> void:
+	speed_index = index
 	CombatClock.set_speed(get_viewport(), SPEEDS[speed_index])
 	_update_labels()
 

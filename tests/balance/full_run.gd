@@ -144,7 +144,7 @@ func play(kind: String) -> void:
 		if scene.choosing_relic:
 			var chosen: RelicDefinition = agent.relic(scene.relic_choice.offers)
 			if rendered:
-				await get_tree().process_frame
+				await get_tree().create_timer(1.1,true,false,true).timeout
 				await snapshot("relic_"+str(scene.current_wave))
 				await click(scene.relic_choice.row.get_child(scene.relic_choice.offers.find(chosen)))
 				choice_clicks += 1

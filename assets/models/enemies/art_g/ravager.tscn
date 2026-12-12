@@ -1,6 +1,6 @@
 [gd_scene format=3]
 
-[ext_resource type="Script" path="res://scripts/enemies/rendering/miniature_enemy.gd" id="1_44wf1"]
+[ext_resource type="Script" path="res://scripts/enemies/rendering/ravager_model.gd" id="1_44wf1"]
 [ext_resource type="Material" path="res://assets/materials/solid_color.tres" id="2_gpxa6"]
 [ext_resource type="ArrayMesh" path="res://assets/models/enemies/art_g/ravager_body.res" id="3_qbkee"]
 [ext_resource type="ArrayMesh" path="res://assets/models/enemies/art_g/ravager_head.res" id="4_4g8do"]
@@ -10,6 +10,8 @@
 [ext_resource type="ArrayMesh" path="res://assets/models/enemies/art_g/ravager_legbl.res" id="7_pjoeq"]
 [ext_resource type="ArrayMesh" path="res://assets/models/enemies/art_g/ravager_legbr.res" id="8_m6018"]
 [ext_resource type="PackedScene" path="res://scenes/enemies/components/ravager_arrival.tscn" id="10_70aa2"]
+
+[ext_resource type="PackedScene" path="res://scenes/enemies/components/ravager_stomp.tscn" id="stomp"]
 
 [node name="Ravager" type="Node3D" unique_id=809153421]
 script = ExtResource("1_44wf1")
@@ -65,3 +67,5 @@ mesh = ExtResource("8_m6018")
 metadata/gait = 1
 
 [node name="Arrival" parent="." unique_id=2110916788 instance=ExtResource("10_70aa2")]
+
+[node name="Stomp" parent="." instance=ExtResource("stomp")]

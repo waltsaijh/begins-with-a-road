@@ -21,18 +21,20 @@ var _previous_total := 0
 var _inspected: RelicDefinition
 var _inspection_hud: Node
 @onready var modal: Control = $Modal
+@onready var peek := $Modal/Peek
 @onready var row: HBoxContainer = $Modal/Center/Layout/Cards
-@onready var debug_reroll_button: Button = $Modal/DebugReroll
+@onready var title: Label = $Modal/Center/Layout/Title
+@onready var divider: ColorRect = $Modal/Center/Layout/Divider
+var _intro: Tween
 
 func _ready() -> void:
-	debug_reroll_button.visible = OS.is_debug_build()
+	peek.setup(row, $Modal/Backdrop, $Modal/Center)
+	get_viewport().size_changed.connect(_layout_cards)
 	$RelicBar/Toggle.pressed.connect(func(): set_collapsed((not collapsed if _narrow_open else false) if _bar_limit < 98 else not collapsed))
-	debug_reroll_button.pressed.connect(debug_reroll)
 
 func _process(_delta: float) -> void:
 	# Keep the normal HUD pause control reachable; the pause menu owns its overlay.
 	visible = not get_tree().paused or $Collection.visible
-	if choosing: _layout_cards()
 
 func setup(manager: RunRelics) -> void:
 	relics = manager
@@ -49,31 +51,27 @@ func begin() -> bool:
 	_committing = false
 	$Collection.hide()
 	$RelicBar.hide()
-	_rebuild_cards()
 	modal.show()
-	return true
-
-func debug_reroll() -> bool:
-	if choice_rule.is_valid() and not choice_rule.call(): return false
-	if not OS.is_debug_build() or not choosing or _committing or get_tree().paused: return false
-	var next_offers := relics.options()
-	if next_offers.is_empty(): return false
-	offers = next_offers
+	peek.reset_view()
+	title.modulate.a = 0.0
+	divider.modulate.a = 0.0
+	_intro = create_tween().set_ignore_time_scale(true).set_pause_mode(Tween.TWEEN_PAUSE_STOP)
+	_intro.tween_property(title,"modulate:a",1.0,0.18)
+	_intro.tween_property(divider,"modulate:a",1.0,0.12)
 	_rebuild_cards()
+	for card in row.get_children():
+		card.unfurl(0.30 + card.get_index()*0.11)
 	return true
 
 func _rebuild_cards() -> void:
 	for child in row.get_children(): child.free()
-	debug_reroll_button.disabled = false
 	for relic in offers:
 		var card: Button = Card.instantiate()
 		row.add_child(card)
 		card.get_node("Face/Contents/Icon").texture = relic.icon
 		card.get_node("Face/Contents/Heading/Title").text = tr(relic.name_key)
 		card.get_node("Face/Contents/Heading/Usage").text = relic.usage_text()
-		card.get_node("Face/Contents/Description").text = relic.localized_description()
 		_color_card(card,relic)
-		card.get_node("Face").add_theme_stylebox_override("panel",card.get_theme_stylebox("normal"))
 		card.pressed.connect(choose.bind(relic))
 	_layout_cards.call_deferred()
 
@@ -82,27 +80,36 @@ func _refresh_card_text() -> void:
 		var card: Button = row.get_child(i)
 		card.get_node("Face/Contents/Heading/Title").text = tr(offers[i].name_key)
 		card.get_node("Face/Contents/Heading/Usage").text = offers[i].usage_text()
-		card.get_node("Face/Contents/Description").text = offers[i].localized_description()
 	_layout_cards.call_deferred()
 
 func _layout_cards() -> void:
 	if not choosing or row.get_child_count() == 0: return
 	var viewport := get_viewport().get_visible_rect().size
-	var width := minf(232.0,(viewport.x-64.0-20.0*(row.get_child_count()-1))/row.get_child_count())
+	var gaps := row.get_theme_constant("separation")*(row.get_child_count()-1)
+	var width := floorf(minf(248.0,(viewport.x-40.0-gaps)/row.get_child_count()))
+	var height := clampf(viewport.y-216.0,378.0,450.0)
+	var icon_height := 72 if height >= 420 else 56
 	for card: Button in row.get_children():
-		card.custom_minimum_size = Vector2(width,400)
+		card.custom_minimum_size = Vector2(width,height)
 		var description: Label = card.get_node("Face/Contents/Description")
+		var text := offers[card.get_index()].localized_description()
 		var font_size := 14
 		var font := description.get_theme_font("font")
-		var available := minf(400.0,viewport.y-150.0)-170.0
-		while font_size > 12:
-			var measured := font.get_multiline_string_size(description.text,HORIZONTAL_ALIGNMENT_LEFT,width-32,font_size,-1,TextServer.BREAK_MANDATORY|TextServer.BREAK_WORD_BOUND|TextServer.BREAK_ADAPTIVE)
-			if measured.y+description.text.count("\n")*3 <= available: break
-			font_size -= 1
+		var available: float = card.shoulder_y(height)-icon_height-110.0
+		# Close paragraph gaps before shrinking the text on longer relics.
+		while font_size >= 12:
+			var measured := font.get_multiline_string_size(text,HORIZONTAL_ALIGNMENT_CENTER,width-42,font_size,-1,TextServer.BREAK_MANDATORY|TextServer.BREAK_WORD_BOUND|TextServer.BREAK_ADAPTIVE)
+			if measured.y+text.count("\n")*3 <= available: break
+			if text.contains("\n\n"):
+				text = text.replace("\n\n","\n")
+			elif font_size > 12:
+				font_size -= 1
+			else:
+				break
+		description.text = text
 		if description.get_theme_font_size("font_size") != font_size: description.add_theme_font_size_override("font_size",font_size)
-	# Keep the debug action below the real card bottoms as text grows.
-	var bottom := row.get_global_rect().end.y
-	debug_reroll_button.position.y = minf(viewport.y-44,bottom+10)
+	for card in row.get_children():
+		card.get_node("Face/Contents/Icon").custom_minimum_size.y = icon_height
 
 func _color_card(card: Button, relic: RelicDefinition) -> void:
 	var accent := relic.presentation_color()
@@ -131,12 +138,15 @@ func _color_card(card: Button, relic: RelicDefinition) -> void:
 
 func choose(relic: RelicDefinition) -> bool:
 	if choice_rule.is_valid() and not choice_rule.call(): return false
-	if not choosing or _committing or get_tree().paused or not offers.has(relic): return false
+	if not choosing or peek.button_pressed or _committing or get_tree().paused or not offers.has(relic): return false
 	_committing = true
 	if not relics.acquire(relic):
 		_committing = false
 		return false
-	debug_reroll_button.disabled = true
+	peek.hide()
+	_intro.kill()
+	title.modulate.a = 1.0
+	divider.modulate.a = 1.0
 	var chosen := offers.find(relic)
 	for i in row.get_child_count():
 		var button: Button = row.get_child(i)
