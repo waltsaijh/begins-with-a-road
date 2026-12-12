@@ -7,6 +7,11 @@ static var _loaded: Dictionary[String, Troop] = {}
 
 static func load_path(path: String) -> Troop:
 	if path.is_empty(): return null
+	# Shipped troop files cannot be deleted under a running game: skip the
+	# directory scan (~0.4 ms each). WaveSpawnGroup.troop reads this hundreds of
+	# times per wave schedule, which caused 100–250 ms spikes at wave start and
+	# end. The editor and other folders (test fixtures) keep the check below.
+	if not Engine.is_editor_hint() and path.begins_with(DIRECTORY) and _loaded.has(path): return _loaded[path]
 	var directory := path.get_base_dir()
 	if not DirAccess.dir_exists_absolute(directory):
 		_loaded.erase(path)

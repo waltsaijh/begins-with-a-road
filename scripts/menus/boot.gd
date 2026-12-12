@@ -48,6 +48,7 @@ func _start() -> void:
 	display.report(completed, total, &"ui.loading.visuals")
 	await _present()
 	await _warm_world()
+	GameAudio.prepare_samples()
 	completed += 1
 	display.report(completed, total, &"ui.loading.visuals")
 	await _present()
@@ -113,6 +114,61 @@ func _warm_world() -> void:
 	crowd.multimesh.set_instance_transform(0, Transform3D(Basis.IDENTITY*0.4, Vector3(1.4, 0.3, 0.5)))
 	crowd.material_override = SOLID_COLOR
 	stage.add_child(crowd)
+	# The two SolidMaterials combos and pillar roads also get point-lit
+	# versions (Web probe: compiled mid-wave on the first mortar blast near
+	# them, 200–780 ms each). Plain and instanced, opaque casting shadows so
+	# its instanced shadow/depth passes compile too.
+	var lit_meshes: Array[Resource] = []
+	var pillar_lit := GridMap.new()
+	pillar_lit.mesh_library = TILE_LIBRARY
+	pillar_lit.cell_size = Vector3.ONE
+	pillar_lit.cell_center_y = false
+	pillar_lit.position = Vector3(1.3, 0, 0.3)
+	pillar_lit.scale = Vector3.ONE*0.4
+	pillar_lit.set_cell_item(Vector3i.ZERO, TileConstants.item_for(1, TileConstants.Appearance.PILLAR))
+	stage.add_child(pillar_lit)
+	var offset := 0
+	for material: StandardMaterial3D in [SolidMaterials.opaque(), SolidMaterials.transparent(Color(1, 1, 1, 0.5))]:
+		var plain := MeshInstance3D.new()
+		plain.mesh = box.mesh
+		plain.material_override = material
+		plain.position = Vector3(1.6+offset*0.25, 0.5, 0.9)
+		plain.scale = Vector3.ONE*0.2
+		stage.add_child(plain)
+		for colored in [false, true]:
+			var batch := MultiMeshInstance3D.new()
+			batch.multimesh = MultiMesh.new()
+			batch.multimesh.transform_format = MultiMesh.TRANSFORM_3D
+			batch.multimesh.use_colors = colored
+			batch.multimesh.use_custom_data = colored
+			batch.multimesh.mesh = box.mesh
+			batch.multimesh.instance_count = 1
+			batch.multimesh.set_instance_transform(0, Transform3D(Basis.IDENTITY*0.2, Vector3(2.0+offset*0.25, 0.5+(0.25 if colored else 0.0), 0.9)))
+			batch.material_override = material
+			stage.add_child(batch)
+			lit_meshes.append(batch.multimesh)
+		# Unlit instanced copy away from the light (wave 3 compiled it late).
+		var unlit := MultiMeshInstance3D.new()
+		unlit.multimesh = MultiMesh.new()
+		unlit.multimesh.transform_format = MultiMesh.TRANSFORM_3D
+		unlit.multimesh.mesh = box.mesh
+		unlit.multimesh.instance_count = 1
+		unlit.multimesh.set_instance_transform(0, Transform3D(Basis.IDENTITY*0.2, Vector3(-1.2+offset*0.25, 0.5, 0.9)))
+		unlit.material_override = material
+		stage.add_child(unlit)
+		lit_meshes.append(unlit.multimesh)
+		lit_meshes.append(material)
+		offset += 1
+	# The tower "disabled" icon (Sprite3D: billboard, no depth test) has its own
+	# StandardMaterial3D code; the first bomber hit compiled it mid-wave.
+	for at in [Vector3(1.8, 0.9, 0.6), Vector3(-1.6, 0.9, 0.6)]:
+		var icon := Sprite3D.new()
+		icon.texture = preload("res://assets/sprites/effects/disabled.svg")
+		icon.pixel_size = 0.009
+		icon.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+		icon.no_depth_test = true
+		icon.position = at
+		stage.add_child(icon)
 	var point := OmniLight3D.new()
 	point.light_color = Color(1.0, 0.68, 0.32)
 	# Small range away from the GridMap: the roads must stay unlit so the
@@ -121,6 +177,7 @@ func _warm_world() -> void:
 	point.position = Vector3(1.8, 0.8, 0.8)
 	stage.add_child(point)
 	var retained: Array[Resource] = [TILE_LIBRARY, crowd.multimesh, box.mesh]
+	retained.append_array(lit_meshes)
 	var materials: Array[Material] = []
 	for path: String in OVERLAY_SCENES:
 		var source := (load(path) as PackedScene).instantiate()

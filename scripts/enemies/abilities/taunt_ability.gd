@@ -7,7 +7,11 @@ extends EnemyAbility
 ## Higher wins; ties go to the tower-nearest enemy, then the earlier spawn.
 @export_range(0, 10, 1) var priority := 1
 
+## Once the shield is broken the enemy no longer draws fire.
+@export var needs_shield := true
+
 func taunt_rank(distance: float) -> int:
+	if needs_shield and is_instance_valid(enemy) and enemy.max_shield > 0.0 and enemy.shield <= 0.0: return -1
 	return priority if radius > 0 and distance <= radius else -1
 
 func describe(english: bool) -> String:

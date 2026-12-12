@@ -88,6 +88,8 @@ func run() -> void:
 	check(ui.begin() and ui.offers.size() == 3, "Reward UI has three banners")
 	check(not ui.has_node("Modal/DebugReroll") and ui.offers[0].tower == null, "Normal offers only")
 	for offer in ui.offers: check(relics.can_acquire(offer) and ui.offers.count(offer) == 1, "Offers are eligible and unique")
+	check(ui.row.get_child_count() == 0, "Wave-end defers banner creation")
+	await get_tree().process_frame
 	var banners: Array = ui.row.get_children()
 	check(not banners[0].face.visible and banners[0].disabled, "Title precedes the banners")
 	await get_tree().create_timer(0.51).timeout

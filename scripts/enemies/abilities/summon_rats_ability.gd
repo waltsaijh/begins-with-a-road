@@ -9,6 +9,8 @@ extends EnemyAbility
 @export_range(0.05, 1.0, 0.05) var spacing := 0.16
 @export_range(0.1, 2.0, 0.05) var recovery := 0.3
 @export_range(1, 30, 1) var max_alive := 10
+## Rats released when the collector dies; ignores the alive limits.
+@export_range(0, 10, 1) var death_burst := 5
 var clock := 0.0
 var remaining := 0.0
 var emitted := 0
@@ -55,7 +57,7 @@ func stop() -> void:
 
 func describe(english: bool) -> String:
 	return GameText.text("enemy.ability.summon_rats", {"interval":interval,
-		"count":count, "max_alive":max_alive}, english)
+		"count":count, "max_alive":max_alive, "death_burst":death_burst}, english)
 
 func configuration_error() -> String:
 	if summoned_troop == null or summoned_troop.troop_name != "rats": return "鐵籠必須指定鼠群資源"

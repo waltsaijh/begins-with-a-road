@@ -44,9 +44,31 @@ func _fade_preview(node: Node) -> void:
 		node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	for child in node.get_children(): _fade_preview(child)
 
+const AHEAD_USEC := 2000
+var _ahead := {}
+
+## Called during the wave countdown, a slice per frame, so the wave end that
+## opens the placement does not search the whole frontier in one frame.
+func prepare_ahead() -> void:
+	if active or controller.computing: return
+	var key := Search.state_key(controller)
+	if _ahead.is_empty() or _ahead.key != key:
+		_ahead = Planner.start(controller,search_depth,frontier_band,blocked_goal_sides)
+		_ahead.key = key
+		return
+	Planner.step(_ahead,AHEAD_USEC)
+
+func _candidates() -> Array[Dictionary]:
+	var ahead := _ahead
+	_ahead = {}
+	if ahead.is_empty() or controller.computing or ahead.key != Search.state_key(controller):
+		return Planner.generate(controller,search_depth,frontier_band,blocked_goal_sides)
+	Planner.step(ahead)
+	return ahead.result
+
 func begin(intro_key := "") -> bool:
 	if active or get_tree().paused: return false
-	var generated := Planner.generate(controller,search_depth,frontier_band,blocked_goal_sides)
+	var generated := _candidates()
 	if generated.is_empty(): generated = Planner.generate(controller,search_depth+8,frontier_band,blocked_goal_sides)
 	choices = Planner.allowed(generated,last_region)
 	if choices.is_empty(): return false

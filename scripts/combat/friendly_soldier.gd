@@ -137,7 +137,7 @@ func advance(delta: float) -> void:
 		candidates.sort_custom(func(a,b): return a.enemy_id < b.enemy_id)
 		var eligible: Array[Node3D] = []
 		for enemy in candidates:
-			if enemy.troop != null and enemy.troop.has_tag(&"flying"): continue
+			if enemy.troop != null and (enemy.troop.has_tag(&"flying") or enemy.troop.has_tag(&"unblockable")): continue
 			if is_instance_valid(enemy.engaged_by) or manager.path(home,manager.cell(enemy.global_position),home,settings.local_radius).is_empty(): continue
 			eligible.append(enemy)
 		var preferred: Node3D = null if temporary else manager.combat.enemy_abilities.preferred(tower,eligible)
@@ -149,6 +149,11 @@ func advance(delta: float) -> void:
 	elif manager.distance(global_position,target.global_position) > settings.melee_distance:
 		manager.walk(self,target.global_position,delta)
 	else:
+		if target.troop != null and target.troop.has_tag(&"crusher"):
+			# Stomped on contact: the soldier dies before it can engage.
+			release()
+			take_damage(health)
+			return
 		if not is_instance_valid(target.engaged_by):
 			target.engaged_by = self
 			if BalanceTrace.enabled and not temporary: BalanceTrace.event("intercept",BalanceTrace.tower_id(tower),{"target":target.enemy_id,"slot":slot_index})

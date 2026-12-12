@@ -86,6 +86,7 @@ func take_damage(amount: float, source := "unattributed") -> void:
 	if not can_be_targeted() or not is_finite(amount) or amount <= 0:
 		return
 	amount *= 1.0-damage_reduction
+	if _guard_remaining > 0.0: amount *= 1.0-_guard_reduction
 	var absorbed := minf(maxf(0.0, shield), amount)
 	shield = maxf(0.0, shield-absorbed)
 	var applied := minf(health, amount-absorbed)
@@ -101,9 +102,10 @@ func take_damage(amount: float, source := "unattributed") -> void:
 	if absorbed+applied > 0 and hit_flash < 0.35: hit_flash = 1.0
 	damaged.emit(self, absorbed+applied)
 
-func heal(amount: float) -> float:
+## overheal: how far above max_health this heal may lift health.
+func heal(amount: float, overheal := 0.0) -> float:
 	if not can_be_targeted() or not is_finite(amount) or amount <= 0: return 0.0
-	var gained := minf(amount,max_health-health)
+	var gained := maxf(0.0, minf(amount,max_health+maxf(0.0, overheal)-health))
 	health += gained
 	if gained > 0:
 		heal_amount = gained if heal_flash <= 0.0 else heal_amount+gained
@@ -151,7 +153,23 @@ func _refresh_haste() -> void:
 			icon = effect.icon
 	set_effect_icon(&"haste", icon)
 
+## Temporary extra damage reduction from a shielded guardian (strongest wins).
+var _guard_reduction := 0.0
+var _guard_remaining := 0.0
+const GUARD_ICON: Texture2D = preload("res://assets/sprites/effects/guarded.svg")
+
+func apply_guard(reduction: float, duration: float) -> void:
+	if not can_be_targeted() or not is_finite(reduction) or not is_finite(duration) or reduction <= 0 or duration <= 0: return
+	_guard_reduction = maxf(_guard_reduction if _guard_remaining > 0.0 else 0.0, clampf(reduction, 0.0, 0.95))
+	_guard_remaining = maxf(_guard_remaining, duration)
+	set_effect_icon(&"guard", GUARD_ICON)
+
 func _speed_factor(delta: float) -> float:
+	if _guard_remaining > 0.0:
+		_guard_remaining = maxf(0.0, _guard_remaining-delta)
+		if _guard_remaining <= 0.0:
+			_guard_reduction = 0.0
+			set_effect_icon(&"guard", null)
 	var factor := _slow_multiplier*(1.0+_haste_bonus)
 	if not _haste_effects.is_empty():
 		for source: StringName in _haste_effects.keys():

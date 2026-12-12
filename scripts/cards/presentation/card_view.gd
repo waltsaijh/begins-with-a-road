@@ -37,10 +37,14 @@ const DeploymentFrame = preload("res://assets/sprites/cards/deployment_frame.svg
 		_refresh()
 @export_range(0, 3, 1) var turns := 0:
 	set(value):
+		# Unchanged values skip the full face refresh: the hand re-applies these
+		# to every card on each state change (wave end ran it ~100 times).
+		if turns == posmod(value, 4): return
 		turns = posmod(value, 4)
 		_refresh()
 @export var selected := false:
 	set(value):
+		if selected == value: return
 		selected = value
 		_refresh()
 @export_range(1, 9, 1) var key_number := 1:
@@ -114,6 +118,7 @@ func release_press() -> void:
 	_refresh()
 var phase_enabled := true:
 	set(value):
+		if phase_enabled == value: return
 		phase_enabled = value
 		_refresh()
 @export var show_shortcut := true:

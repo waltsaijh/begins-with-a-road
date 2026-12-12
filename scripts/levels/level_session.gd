@@ -46,6 +46,7 @@ var _balance_seed := -1
 
 func _enter_tree() -> void:
 	level = LevelLaunch.take(level)
+	get_node("EnemyWave").difficulty = LevelLaunch.difficulty
 	var trace_path := ""
 	var trace_detailed := true
 	for argument in OS.get_cmdline_user_args():
@@ -305,6 +306,7 @@ func _advance_wave_start(delta: float) -> void:
 	_wave_start_elapsed = minf(WAVE_START_SECONDS, _wave_start_elapsed+delta)
 	var progress: float = Tween.interpolate_value(0.0, 1.0, minf(_wave_start_elapsed, TIMELINE_ADVANCE_SECONDS), TIMELINE_ADVANCE_SECONDS, Tween.TRANS_QUAD, Tween.EASE_IN_OUT)
 	timeline.set_state(current_wave, progress, false)
+	_prepare_wave_end_ahead()
 	if _wave_start_elapsed >= WAVE_START_SECONDS:
 		if not _wave.start_wave():
 			GameAudio.play_default()
@@ -316,6 +318,14 @@ func _advance_wave_start(delta: float) -> void:
 			timeline.set_state(current_wave,0.0,false)
 			_update_start_callout()
 			set_process(false)
+
+## Searches the next wave end needs, done while the map is locked and no enemy
+## is on it yet.
+func _prepare_wave_end_ahead() -> void:
+	var completed := current_wave+1
+	if completed >= _waves.size(): return
+	if _should_expand_after(completed): expansion.prepare_ahead()
+	elif special_events != null and level.has_event_after(completed): special_events.prepare_ahead()
 
 func _on_wave_finished() -> void:
 	# Enemy tree_exiting callbacks also run while the level is being removed,

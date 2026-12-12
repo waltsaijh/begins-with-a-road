@@ -59,11 +59,14 @@ var _disable_icon: Sprite3D
 var _disable_bob: Tween
 var _upgrade_fx: CPUParticles3D
 
-func apply_disable(source: Node3D, seconds: float) -> void:
+## outlive_source: the disable stays after the source dies or leaves; the
+## wave-end clear (EnemyAbilities) still removes it.
+func apply_disable(source: Node3D, seconds: float, outlive_source := false) -> void:
 	if disable_immunity > 0: return
 	if not is_instance_valid(source) or not source.can_be_targeted() or not is_finite(seconds) or seconds <= 0: return
 	var key := source.get_instance_id()
-	_disables[key] = {"source":weakref(source),"remaining":maxf(seconds,float(_disables.get(key,{}).get("remaining",0.0)))}
+	var previous: Dictionary = _disables.get(key,{})
+	_disables[key] = {"source":weakref(source),"remaining":maxf(seconds,float(previous.get("remaining",0.0))),"outlive":outlive_source or bool(previous.get("outlive",false))}
 	if BalanceTrace.enabled: BalanceTrace.event("disable",BalanceTrace.tower_id(self),{"source":source.enemy_id,"duration":seconds})
 	_refresh_disable_visual()
 
@@ -71,7 +74,8 @@ func is_disabled() -> bool:
 	if event_ceasefire: return true
 	for key in _disables.keys():
 		var source: Node3D = _disables[key].source.get_ref()
-		if not is_instance_valid(source) or not source.can_be_targeted() or _disables[key].remaining <= 0: _disables.erase(key)
+		var gone: bool = not is_instance_valid(source) or not source.can_be_targeted()
+		if (gone and not _disables[key].get("outlive",false)) or _disables[key].remaining <= 0: _disables.erase(key)
 	return not _disables.is_empty()
 
 func advance_disable(delta: float) -> void:

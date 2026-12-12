@@ -20,17 +20,32 @@ static func troop_counts(definition: WaveDefinition) -> Dictionary:
 
 static func from_pending(pending: Array) -> RoadFlowForecast:
 	var result := RoadFlowForecast.new()
+	# Many members share one allocated trip: walk each distinct trip once and
+	# add its member count (wave-end preview spent ~9 ms here on desktop).
+	# Trips are visited in first-member order, so every dictionary keeps the
+	# same insertion order as a per-member walk.
+	var trips := {}
+	var order: Array = []
 	for member: Dictionary in pending:
 		var profile: Troop = member.profile
 		var origin: int = member.start_index
 		if not result.counts_by_origin.has(origin): result.counts_by_origin[origin] = {}
 		result.counts_by_origin[origin][profile] = int(result.counts_by_origin[origin].get(profile,0))+1
+		var trip := [origin, profile, member.route.cells]
+		if trips.has(trip): trips[trip] += 1
+		else:
+			trips[trip] = 1
+			order.append(trip)
+	for trip: Array in order:
+		var origin: int = trip[0]
+		var profile: Troop = trip[1]
+		var members: int = trips[trip]
 		if not result.by_troop.has(profile):
 			result.by_troop[profile] = {}
 			result.by_troop_origin[profile] = {}
 		if not result.by_origin.has(origin): result.by_origin[origin] = {}
 		if not result.by_troop_origin[profile].has(origin): result.by_troop_origin[profile][origin] = {}
-		var cells: PackedVector2Array = member.route.cells
+		var cells: PackedVector2Array = trip[2]
 		# Identical allocated trips retain their traffic count, but need only one clock.
 		if not result._trips.has(origin): result._trips[origin] = {}
 		if not result._trips[origin].has(profile): result._trips[origin][profile] = {}
@@ -42,7 +57,7 @@ static func from_pending(pending: Array) -> RoadFlowForecast:
 			if absi(a.x-b.x)+absi(a.y-b.y) != 1: continue
 			var key := Vector4i(a.x, a.y, b.x, b.y)
 			for bucket: Dictionary in [result.all, result.by_troop[profile], result.by_origin[origin], result.by_troop_origin[profile][origin]]:
-				bucket[key] = int(bucket.get(key, 0))+1
+				bucket[key] = int(bucket.get(key, 0))+members
 	return result
 
 func segments(profile: Troop = null) -> Dictionary:

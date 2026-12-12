@@ -9,6 +9,9 @@ extends EnemyAbility
 @export_range(0.1, 5.0, 0.1, "or_greater") var windup := 1.0
 @export_range(0.1, 10.0, 0.1, "or_greater") var duration := 2.5
 @export_range(1, 4, 1) var targets := 1
+## Disables last until the wave ends, even after this enemy dies (duration ignored).
+@export var until_wave_end := false
+const WAVE_LONG := 1.0e7
 ## Display only: lob a dynamite bundle that lands exactly as the disable applies.
 @export var throws_bomb := false
 ## Fraction of the wind-up spent winding back before the bomb leaves the hand.
@@ -71,7 +74,7 @@ func update(host: Node, delta: float) -> void:
 						bolt.host = host
 						host.add_child(bolt)
 			for tower in _towers(host):
-				tower.apply_disable(enemy, duration)
+				tower.apply_disable(enemy, WAVE_LONG if until_wave_end else duration, until_wave_end)
 				host.disables += 1
 			for bomb in bombs:
 				if is_instance_valid(bomb): bomb.explode()
@@ -161,6 +164,8 @@ func _trace(data: Dictionary) -> void:
 		BalanceTrace.event("boss_phase", str(enemy.enemy_id), data)
 
 func describe(english: bool) -> String:
+	if until_wave_end:
+		return (GameText.text("text.sabotage_ability.2",{},english)) % ([str(snappedf(windup,0.01)),targets,str(snappedf(radius,0.01)),str(snappedf(interval,0.01))] if english else [str(snappedf(windup,0.01)),str(snappedf(radius,0.01)),targets,str(snappedf(interval,0.01))])
 	return (GameText.text("text.sabotage_ability.1",{},english)) % ([str(snappedf(windup,0.01)),targets,str(snappedf(radius,0.01)),str(snappedf(duration,0.01)),str(snappedf(interval,0.01))] if english else [str(snappedf(windup,0.01)),str(snappedf(radius,0.01)),targets,str(snappedf(duration,0.01)),str(snappedf(interval,0.01))])
 
 func configuration_error() -> String:

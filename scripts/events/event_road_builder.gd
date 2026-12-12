@@ -3,18 +3,34 @@ extends RefCounted
 const Search = preload("res://scripts/map/tile/road_construction_search.gd")
 
 static func propose(towers: Node3D, margin := 8, max_nodes := 12000) -> Dictionary:
+	var job := start(towers,margin,max_nodes)
+	while not step(towers,job): pass
+	return job.result
+
+## The same search as propose(), one entrance per step().
+static func start(towers: Node3D, margin := 8, max_nodes := 12000) -> Dictionary:
 	var context := Search.capture(towers.controller,margin,max_nodes)
-	if context.is_empty(): return {}
-	var alternate := {}
-	for start: Vector2i in context.terminals.slice(1):
-		var route := Search.path(Search.tree(context,start),start)
-		var proposed := Search.proposal(context,route)
-		if proposed.is_empty() or proposed.fresh == 0: continue
-		if Search.validate(towers.controller,proposed).is_empty(): continue
-		if proposed.fresh >= 4 and proposed.separated >= maxi(2,proposed.fresh/3): return proposed
-		if alternate.is_empty(): alternate = proposed
-	if not alternate.is_empty(): return alternate
-	return _branch(towers.controller,context)
+	return {"context":context,"origins":[] if context.is_empty() else context.terminals.slice(1),"alternate":{},"result":{},"done":context.is_empty()}
+
+## True once job.result is final. Entrances are tried one per call; the branch
+## fallback (grown from the existing routes) runs in the last call.
+static func step(towers: Node3D, job: Dictionary) -> bool:
+	if job.done: return true
+	if not job.origins.is_empty():
+		var origin: Vector2i = job.origins.pop_front()
+		var route := Search.path(Search.tree(job.context,origin),origin)
+		var proposed := Search.proposal(job.context,route)
+		if not (proposed.is_empty() or proposed.fresh == 0) and not Search.validate(towers.controller,proposed).is_empty():
+			if proposed.fresh >= 4 and proposed.separated >= maxi(2,proposed.fresh/3):
+				job.result = proposed
+				job.origins = []
+				job.done = true
+				return true
+			if job.alternate.is_empty(): job.alternate = proposed
+		if not job.origins.is_empty(): return false
+	job.result = job.alternate if not job.alternate.is_empty() else _branch(towers.controller,job.context)
+	job.done = true
+	return true
 
 ## Grow outward from the existing routes. Where two fronts meet, the new
 ## branch can use the existing approach and exit on either side.

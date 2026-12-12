@@ -121,7 +121,19 @@ func shape(cell: Vector2i) -> Vector2i:
 		if connects(cell,d) and connects(cell,next) and connects(cell+Vector2i(a.x,a.z),next) and connects(cell+Vector2i(b.x,b.z),d): corners |= 1<<d
 	return Vector2i(exits,corners)
 
+## Library ids reserved but not built yet: [road, neighbors, valid, low, layout,
+## enclosed, bridge basis or null, bridge source mesh, pillar].
+var _unbuilt := {}
+
+## Library item for this cell, with its mesh ready.
 func item(map: GridMap, cell: Vector3i, logical: int, enclosed := false) -> int:
+	var id := reserve(map,cell,logical,enclosed)
+	build(id)
+	return id
+
+## The same id without generating the mesh yet; call build() before showing it.
+## Lets a large road change spread mesh generation over its drop animation.
+func reserve(map: GridMap, cell: Vector3i, logical: int, enclosed := false) -> int:
 	var at := Vector2i(cell.x,cell.z)
 	var road := shape(at) if cell.y == 0 and logical > 0 and not blocked.has(at) else Vector2i(-1,0)
 	var neighbors := 0
@@ -147,17 +159,26 @@ func item(map: GridMap, cell: Vector3i, logical: int, enclosed := false) -> int:
 	var key := str([road,neighbors,active.has(at),pillar,wood,context,map.get_cell_item_orientation(cell) if wood else 0,layout,enclosed])
 	if cache.has(key): return cache[key]
 	var id := cache.size()
-	var mesh := _mesh(road,neighbors,active.has(at),low,layout,enclosed)
-	if wood:
+	library.create_item(id)
+	cache[key] = id
+	_unbuilt[id] = [road,neighbors,active.has(at),low,layout,enclosed,map.get_cell_item_basis(cell) if wood else null,map.mesh_library.get_item_mesh(logical) if wood else null,pillar]
+	return id
+
+func build(id: int) -> void:
+	if not _unbuilt.has(id): return
+	var spec: Array = _unbuilt[id]
+	_unbuilt.erase(id)
+	var mesh := _mesh(spec[0],spec[1],spec[2],spec[3],spec[4],spec[5])
+	if spec[6] != null:
 		var st := _surface()
-		var original := map.mesh_library.get_item_mesh(logical)
-		for s in original.get_surface_count(): st.append_from(original,s,Transform3D(map.get_cell_item_basis(cell),Vector3.ZERO))
+		var original: Mesh = spec[7]
+		for s in original.get_surface_count(): st.append_from(original,s,Transform3D(spec[6],Vector3.ZERO))
 		# append_from retains source indices. New cap vertices must participate
 		# in the same primitive stream, not sit unreferenced behind those indices.
 		st.deindex()
 		# Part of the bridge mesh itself: two structural end transitions join the
 		# deck to its stone heads while the normal opening under the span stays open.
-		var basis := map.get_cell_item_basis(cell)
+		var basis: Basis = spec[6]
 		# Bridge head: a short ramp from the paver top at the cell edge up to the deck
 		# (nearly level), a small step face down to the road floor on the road side,
 		# and closed cheeks / back so no sky shows through beside the curb.
@@ -177,15 +198,14 @@ func item(map: GridMap, cell: Vector3i, logical: int, enclosed := false) -> int:
 				_face(st,basis,[Vector3(x,paver_top,lip),Vector3(deck_x,BRIDGE_DECK_HEIGHT,deck),Vector3(deck_x,bottom,deck),Vector3(x,bottom,lip)],Vector3(side,0,0),floor_color.darkened(0.12))
 			_face(st,basis,[Vector3(-DECK_HALF_WIDTH,BRIDGE_DECK_HEIGHT,deck),Vector3(DECK_HALF_WIDTH,BRIDGE_DECK_HEIGHT,deck),Vector3(DECK_HALF_WIDTH,bottom,deck),Vector3(-DECK_HALF_WIDTH,bottom,deck)],Vector3(0,0,-sign_z),floor_color.darkened(0.12))
 		mesh = st.commit()
-	if pillar:
+	if spec[8]:
 		if _support == null:
 			var source: Node = load("res://assets/models/tiles/variants/pillar_support.tscn").instantiate()
 			_support = source.get_child(0).mesh; source.free()
 		for s in _support.get_surface_count():
 			mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,_support.surface_get_arrays(s))
 			mesh.surface_set_material(mesh.get_surface_count()-1,_support.surface_get_material(s))
-	library.create_item(id); library.set_item_mesh(id,mesh); cache[key] = id
-	return id
+	library.set_item_mesh(id,mesh)
 
 static func _surface() -> SurfaceTool:
 	var st := SurfaceTool.new(); st.begin(Mesh.PRIMITIVE_TRIANGLES)
