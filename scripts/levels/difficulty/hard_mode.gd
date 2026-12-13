@@ -7,7 +7,7 @@ extends RefCounted
 ## Absolute maximum health per troop.
 const HEALTH := {
 	"soldier": 125.0, "quickfeet": 75.0, "rats": 40.0, "winged": 75.0,
-	"elite_soldier": 250.0, "ravager": 1800.0,
+	"elite_soldier": 250.0,
 }
 ## Absolute speed multiplier per troop (replaces Troop.speed_multiplier).
 const SPEED := {

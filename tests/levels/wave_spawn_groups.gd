@@ -141,6 +141,21 @@ func verify() -> void:
 	definition.groups = [group(profile, 0, 1, 0), group(profile, 4, 1, 0, 1, 1)]
 	schedule = WaveSpawnSchedule.build(definition, scene.get_node("PortalMap"), 0)
 	check(schedule.pending.size() == 2 and schedule.pending[0].route.cells[0] != schedule.pending[1].route.cells[0], "Mixed wave ignored the second entrance")
+	var fixed := group(profile, 0, 4, 1)
+	fixed.fixed_start = true
+	var rats := group(TroopCatalog.find("rats"), 0, 5, 1)
+	rats.fixed_start = true
+	rats.added_start_number = 1
+	definition.groups = [fixed, rats]
+	var added := PackedInt32Array([1])
+	schedule = WaveSpawnSchedule.build(definition, scene.get_node("PortalMap"), 0, true, added)
+	check(schedule.get("pending", []).size() == 9, "Separate rosters lost enemies")
+	for entry in schedule.pending:
+		check(entry.start_index == (0 if entry.profile == profile else 1), "Enemy sent to another group's entrance")
+	check(WaveSpawnSchedule.counts_by_origin(definition, added, 1) == {0:{profile:2},1:{rats.troop:2}}, "Per-tick preview lost a cohort member")
+	rats.added_start_number = 2
+	check(WaveSpawnSchedule.origins_for(rats, PackedInt32Array([4,7,9])) == PackedInt32Array([7]), "Numbered entrance drifted to the latest camp")
+	check(WaveSpawnSchedule.origins_for(rats, added) == PackedInt32Array([0]), "Missing expansion must use the original entrance")
 	scene.queue_free()
 	await get_tree().process_frame
 	print("WAVE_SPAWN_GROUPS_CHECK:"+JSON.stringify({"failures": failures, "quarter_ticks": true, "overlap": true, "future_gap": true, "snapshot": true, "absolute_schedule": true, "pooled_quotas": true, "multiple_entrances": true}))

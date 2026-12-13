@@ -1,9 +1,8 @@
 extends Node3D
-## A restrained reusable ring, attached to the caster; no per-healed-unit spam.
-## Also draws the ability's area on the ground: a green ring that sweeps out to
+## A reusable ring attached to the caster. A red ring sweeps out to
 ## the heal radius on each pulse, and an amber ring at the sabotage radius that
 ## fills in during the wind-up. The war horn reuses the pulse sweep in gold.
-const HEAL_COLOR := Color("72bd9c")
+const HEAL_COLOR := Color("ed4654")
 const CAST_COLOR := Color("e0ac63")
 const HORN_COLOR := Color("ddbb66")
 const AREA_LIFT := 0.04

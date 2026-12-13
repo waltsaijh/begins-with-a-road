@@ -66,7 +66,7 @@ func run_showcase() -> void:
 			return
 		await wave.wave_finished
 		await get_tree().process_frame
-		check(wave.completed == 1,"Showcase boss reaches the castle")
+		check(wave.completed == wave.spawned and wave.completed > 1,"Showcase boss and its summoned soldiers reach the castle")
 		laps += 1
 		await get_tree().create_timer(2.5).timeout
 

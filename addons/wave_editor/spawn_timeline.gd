@@ -2,7 +2,7 @@
 extends Control
 signal group_selected(index: int)
 signal group_moved(index: int, start_tick: int)
-const LABEL_WIDTH := 150.0
+const LABEL_WIDTH := 210.0
 const HEADER_HEIGHT := 30.0
 const ROW_HEIGHT := 54.0
 var wave: WaveDefinition
@@ -64,7 +64,10 @@ func _draw() -> void:
 		draw_string(font, Vector2(label_left, y+20), title, HORIZONTAL_ALIGNMENT_LEFT, LABEL_WIDTH-label_left-5, font_size, text)
 		var start := _drag_tick if i == _drag_index else group.start_tick
 		var finish := group.end_tick()+start-group.start_tick
-		draw_string(font, Vector2(5, y+39), "%.2f–%.2f 秒 · 入口 %d" % [start*0.25, finish*0.25, group.start_index+1], HORIZONTAL_ALIGNMENT_LEFT, LABEL_WIDTH-10, font_size-2, muted)
+		var target := ("固定 %d" if group.fixed_start else "分流 %d") % (group.start_index+1)
+		if group.latest_added_start: target = "最新入口"
+		if group.added_start_number > 0: target = "新增 %d" % group.added_start_number
+		draw_string(font, Vector2(5, y+39), "%s · %.2f–%.2f 秒" % [target, start*0.25, finish*0.25], HORIZONTAL_ALIGNMENT_LEFT, LABEL_WIDTH-10, font_size-2, muted)
 		var rect := _bar(i)
 		var color := group.troop.debug_color if group.troop != null else accent
 		draw_style_box(_style(color, i == selected_index), rect)

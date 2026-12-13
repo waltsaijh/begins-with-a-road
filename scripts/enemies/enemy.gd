@@ -2,6 +2,9 @@ extends Node3D
 ## Immutable route snapshot, health and temporary movement effects; no render state.
 signal landed(point: Vector3)
 signal stomped
+signal roared
+signal healed
+var call_progress := -1.0
 const DESCENT_SECONDS := 0.7
 var _descent_remaining := 0.0
 signal arrived(enemy: Node3D)
@@ -25,6 +28,9 @@ var kill_gold := 1
 var summoner_id := -1
 var summon_hop_remaining := 0.0
 var summon_hop_origin := Vector3.ZERO
+var throw_duration := 0.0
+var throw_height := 0.0
+var throw_swerve := Vector3.ZERO
 const SUMMON_HOP_SECONDS := 0.32
 var route: Dictionary = {}
 var waypoints := PackedVector3Array()
@@ -50,10 +56,9 @@ var abilities: Array[EnemyAbility] = []
 var damage_reduction := 0.0
 var base_damage := 1
 var ability_visual: Node3D
-## Display only: 1 on a hit / heal, faded by the enemy renderer (hit nudge, green +).
+## Display only: hit nudge and healing tint, faded by the enemy renderer.
 var hit_flash := 0.0
 var heal_flash := 0.0
-var heal_amount := 0.0
 var _snapshot_ready := false
 
 ## Spawn hands over the wave-start snapshot; follow() falls back to the troop.
@@ -108,8 +113,8 @@ func heal(amount: float, overheal := 0.0) -> float:
 	var gained := maxf(0.0, minf(amount,max_health+maxf(0.0, overheal)-health))
 	health += gained
 	if gained > 0:
-		heal_amount = gained if heal_flash <= 0.0 else heal_amount+gained
 		heal_flash = 1.0
+		healed.emit()
 	if BalanceTrace.enabled and gained > 0: BalanceTrace.event("heal",str(enemy_id),{"amount":gained,"remaining":health+shield})
 	return gained
 
@@ -227,6 +232,7 @@ func follow(id: int, selected_route: Dictionary, points: PackedVector3Array, sha
 	_next = 1
 	_finished = false
 	summon_hop_remaining = 0.0
+	throw_duration = 0.0
 	travelled_distance = 0.0
 	_slow_multiplier = 1.0
 	_slow_remaining = 0.0
@@ -256,6 +262,9 @@ func begin_summon_hop(origin: Vector3) -> void:
 ## Rendering only: logic remains on the committed road, with feet planted during exit.
 func summon_display_offset() -> Vector3:
 	if summon_hop_remaining <= 0.0: return Vector3.ZERO
+	if throw_duration > 0.0:
+		var progress := 1.0 - summon_hop_remaining / throw_duration
+		return (summon_hop_origin-global_position)*(1.0-progress) + (throw_swerve+Vector3.UP*throw_height)*4.0*progress*(1.0-progress)
 	var t := 1.0-summon_hop_remaining/SUMMON_HOP_SECONDS
 	return (summon_hop_origin-global_position)*(1.0-t)+Vector3.UP*(0.22*4.0*t*(1.0-t))
 

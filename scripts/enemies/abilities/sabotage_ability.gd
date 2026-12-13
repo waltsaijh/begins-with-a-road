@@ -83,7 +83,7 @@ func update(host: Node, delta: float) -> void:
 			_cancel()
 		return
 	clock -= delta
-	if clock > 0: return
+	if clock > 0 or enemy.call_progress >= 0.0: return
 	var candidates: Array[DefenseTower] = []
 	for tower: DefenseTower in host.towers():
 		if _legal(host, tower): candidates.append(tower)

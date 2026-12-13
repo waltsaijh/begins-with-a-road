@@ -257,6 +257,7 @@ allow_greater = true
 editable = false
 
 [node name="EntranceField" type="VBoxContainer" parent="Fields" unique_id=1451019661]
+unique_name_in_owner = true
 layout_mode = 2
 
 [node name="Title" type="Label" parent="Fields/EntranceField" unique_id=140891308]
@@ -265,7 +266,8 @@ text = "出生入口"
 
 [node name="EntrancePicker" type="OptionButton" parent="Fields/EntranceField" unique_id=1999041375]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(150, 0)
+custom_minimum_size = Vector2(182, 0)
+fit_to_longest_item = false
 layout_mode = 2
 disabled = true
 
@@ -301,6 +303,7 @@ text = "0 格 = 0.00 秒"
 [node name="PreviewCounts" type="Label" parent="." unique_id=257030439]
 unique_name_in_owner = true
 layout_mode = 2
+autowrap_mode = 3
 text = "預覽已出生："
 
 [node name="Status" type="Label" parent="." unique_id=1888617116]

@@ -3,6 +3,9 @@ extends RefCounted
 const Waypoints = preload("res://scripts/enemies/spawning/route_waypoints.gd")
 ## Freeze routes/stats at wave start. Shuffle assignments only within each group.
 static func origins_for(group: WaveSpawnGroup, additional_starts: PackedInt32Array) -> PackedInt32Array:
+	if group.added_start_number > 0:
+		var slot := group.added_start_number - 1
+		return PackedInt32Array([additional_starts[slot] if slot < additional_starts.size() else group.start_index])
 	if group.latest_added_start and not additional_starts.is_empty():
 		return PackedInt32Array([additional_starts[-1]])
 	var origins := PackedInt32Array([group.start_index])
@@ -128,12 +131,14 @@ static func _assigned_origins(definition: WaveDefinition, additional_starts: Pac
 	var source_totals := {}
 	var source_used := {}
 	for group in definition.groups:
-		var key := [group.troop,group.start_index,group.fixed_start,group.latest_added_start]
-		source_totals[key] = int(source_totals.get(key,0))+ceili(float(group.enemy_count)/group.troop.cohort_size)
+		var profile := group.troop
+		var key := [profile,group.start_index,group.fixed_start,group.latest_added_start,group.added_start_number]
+		source_totals[key] = int(source_totals.get(key,0))+ceili(float(group.enemy_count)/profile.cohort_size)
 		source_used[key] = 0
 	var assignments: Array[PackedInt32Array] = []
 	for group in definition.groups:
-		var key := [group.troop,group.start_index,group.fixed_start,group.latest_added_start]
+		var profile := group.troop
+		var key := [profile,group.start_index,group.fixed_start,group.latest_added_start,group.added_start_number]
 		var origins := origins_for(group,additional_starts)
 		# The authored entrance weighs 1; entrances the player added weigh added_start_weight.
 		var weights := PackedFloat32Array()
@@ -143,7 +148,7 @@ static func _assigned_origins(definition: WaveDefinition, additional_starts: Pac
 			weights.append(w)
 			weight_total += w
 		var assigned := PackedInt32Array()
-		for first in range(0, group.enemy_count, group.troop.cohort_size):
+		for first in range(0, group.enemy_count, profile.cohort_size):
 			var fraction := (int(source_used[key])+0.5)/int(source_totals[key])
 			var origin := origins[origins.size()-1]
 			var reach := fraction*weight_total
@@ -152,18 +157,20 @@ static func _assigned_origins(definition: WaveDefinition, additional_starts: Pac
 				if reach < 0.0:
 					origin = origins[o]
 					break
-			for i in mini(group.troop.cohort_size,group.enemy_count-first): assigned.append(origin)
+			for i in mini(profile.cohort_size,group.enemy_count-first): assigned.append(origin)
 			source_used[key] += 1
 		assignments.append(assigned)
 	return assignments
 
-static func counts_by_origin(definition: WaveDefinition, additional_starts: PackedInt32Array = PackedInt32Array()) -> Dictionary:
+static func counts_by_origin(definition: WaveDefinition, additional_starts: PackedInt32Array = PackedInt32Array(), through_tick := -1) -> Dictionary:
 	var result := {}
 	if definition == null or not definition.configuration_error().is_empty(): return result
 	var assignments := _assigned_origins(definition,additional_starts)
 	for i in definition.groups.size():
 		var profile := definition.groups[i].troop
-		for origin in assignments[i]:
+		var count := assignments[i].size() if through_tick < 0 else definition.groups[i].count_at(through_tick)
+		for j in count:
+			var origin := assignments[i][j]
 			if not result.has(origin): result[origin] = {}
 			result[origin][profile] = int(result[origin].get(profile,0))+1
 	return result

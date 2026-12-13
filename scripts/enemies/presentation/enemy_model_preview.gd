@@ -6,6 +6,16 @@ var model: Node3D
 var _pivot: Node3D
 ## Troops fill the frame by height; wide gear (shields, hammers, spears) may brush the edge while turning.
 var _fit_height := false
+var _turn_width := 0.0
+var _minimum_height := 0.0
+
+func _ready() -> void:
+	resized.connect(_fit_turn)
+
+func _fit_turn() -> void:
+	if _turn_width > 0.0 and size.x > 0.0:
+		# The intelligence panel can be much narrower than the codex.
+		$Viewport/Camera.size = maxf(_minimum_height, _turn_width * size.y / size.x)
 
 func display(profile: Troop) -> void:
 	if profile == null or profile.model == null:
@@ -17,10 +27,11 @@ func display(profile: Troop) -> void:
 	instance.position = profile.model_offset
 	instance.rotation_degrees = profile.model_rotation_degrees
 	_fit_height = true
-	display_node(instance)
+	display_node(instance, profile.troop_name == "large_rats")
 	_fit_height = false
 
-func display_node(instance: Node3D) -> void:
+func display_node(instance: Node3D, fit_long_tail := false) -> void:
+	_turn_width = 0.0
 	if _pivot != null:
 		_pivot.free()
 		_pivot = null
@@ -45,11 +56,14 @@ func display_node(instance: Node3D) -> void:
 	if not is_zero_approx(spin_degrees_per_second):
 		# Every turn must fit, so frame the footprint diagonal.
 		var footprint := Vector2(bounds.size.x,bounds.size.z).length()
+		if fit_long_tail: _turn_width = footprint * 1.08
 		extent = maxf(0.3,maxf(bounds.size.y,footprint*0.62)) if _fit_height else maxf(extent,footprint)
 		_pivot.position = Vector3(center.x,0.0,center.z)
 		model.position -= _pivot.position
 	var camera: Camera3D = $Viewport/Camera
 	camera.size = extent*(1.2 if _fit_height else 1.65)
+	_minimum_height = camera.size * 1.12
+	_fit_turn()
 	camera.position = center+Vector3(3,1.8,4).normalized()*extent*3.0
 	camera.look_at(center)
 	$Viewport.render_target_update_mode = SubViewport.UPDATE_ONCE if is_zero_approx(spin_degrees_per_second) else SubViewport.UPDATE_WHEN_VISIBLE

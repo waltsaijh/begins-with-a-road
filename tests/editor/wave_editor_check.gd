@@ -141,7 +141,7 @@ func verify() -> void:
 	press.position = bar.get_center()
 	timeline._gui_input(press)
 	var motion := InputEventMouseMotion.new()
-	motion.position = press.position+Vector2((timeline.size.x-160)/timeline.axis_ticks()*1.2, 0)
+	motion.position = press.position+Vector2((timeline.size.x-timeline.LABEL_WIDTH-10)/timeline.axis_ticks()*1.2, 0)
 	timeline._gui_input(motion)
 	var release := InputEventMouseButton.new()
 	release.button_index = MOUSE_BUTTON_LEFT
@@ -152,14 +152,36 @@ func verify() -> void:
 	check(history.undo() and first.start_tick == 5, "A drag was not one undoable action")
 	panel.add_act()
 	panel.add_wave()
+	document.entrance_waves = PackedInt32Array([1,2])
+	panel._refresh()
+	var picker: OptionButton = panel.get_node("%EntrancePicker")
+	check(picker.item_count == 5, "Missing planned entrance options")
+	picker.item_selected.emit(0)
+	check(panel.current_group().fixed_start, "Fixed entrance still redistributes troops")
+	panel.duplicate_group()
+	panel.edit_group_property("troop", TroopCatalog.find("rats"))
+	picker.item_selected.emit(3)
+	check(panel.current_group().added_start_number == 2, "Could not select second expansion")
+	check(history.undo() and panel.current_group().fixed_start and panel.current_group().added_start_number == 0, "Undo did not restore fixed entrance")
+	check(history.redo() and panel.current_group().added_start_number == 2, "Redo lost expansion")
+	panel._seek(120)
+	var preview: String = panel.get_node("%PreviewCounts").text
+	check(preview.contains("入口 1　soldier") and preview.contains("新增入口 2　rats"), "Preview mixed the two rosters: "+preview)
+	picker.item_selected.emit(4)
+	check(panel.current_group().latest_added_start and panel.current_group().added_start_number == 0, "Latest entrance retained an ordinal")
+	history.undo()
 	panel.select_act(0)
 	document.acts[0].waves[0].boss_min_goal_distance = 9.0
 	document.acts[0].waves[0].boss_min_route_length = 12
 	check(panel._save_document(document, path) == OK and not panel.is_dirty(document), "Save failed or left the level dirty")
+	picker.item_selected.emit(0)
+	check(panel.is_dirty(document) and panel.current_group().fixed_start, "A policy-only change must mark the level dirty")
+	check(history.undo() and not panel.is_dirty(document), "Undoing an entrance change must clear dirty state")
 	var loaded := ResourceLoader.load(path, "", ResourceLoader.CACHE_MODE_IGNORE_DEEP) as LevelDefinition
 	check(loaded != null and loaded.acts[0].waves[0].boss_min_goal_distance == 9.0 and loaded.acts[0].waves[0].boss_min_route_length == 12, "Save/reload must preserve authored boss distances")
 	check(loaded != null and loaded.configuration_error().is_empty(), "Saved resource could not be loaded")
 	if loaded != null:
+		check(loaded.acts.back().waves[1].groups[1].added_start_number == 2, "Save lost selected expansion")
 		check(loaded.acts.size()==original_count+1 and loaded.acts.back().waves.size()==2 and not loaded.acts[0].add_start_after_completion and loaded.acts.back().add_start_after_completion,"Save/reload lost added ACTs, waves or independent checkbox values")
 		var stored := loaded.acts[0].waves[0].groups[0]
 		check(typeof(stored.start_tick) == TYPE_INT and stored.start_tick == 5 and stored.interval_ticks == 6 and stored.batch_size == 3, "Save/reload changed integer scheduling data")

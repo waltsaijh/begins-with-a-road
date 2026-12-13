@@ -5,7 +5,7 @@ extends SceneTree
 ##   ravager.glb comes from tools/assets/blender/art_slice_g/ravager.py (the others from Blender).
 ##   --use  also points assets/data/troops/<troop>.tres at the new scenes (GPU model cleared).
 const DIR := "res://assets/models/enemies/art_g/"
-const TROOPS := ["soldier", "heavy", "quickfeet", "rook", "bloodmage", "scout", "bomber", "rats", "winged", "ravager"]
+const TROOPS := ["soldier", "heavy", "quickfeet", "rook", "bloodmage", "scout", "bomber", "rats", "large_rats", "winged", "ravager"]
 const Miniature := preload("res://scripts/enemies/rendering/miniature_enemy.gd")
 ## Per-troop motion (see miniature_enemy.gd). "arms" = counter-swing radians per arm.
 const MOTION := {
@@ -97,7 +97,7 @@ func build() -> void:
 		var root := Node3D.new()
 		root.name = root_name(troop)
 		root.set_script(preload("res://scripts/enemies/rendering/ravager_model.gd") if troop == "ravager" else Miniature)
-		var motion: Dictionary = MOTION.get(troop, {})
+		var motion: Dictionary = MOTION.get("rats" if troop == "large_rats" else troop, {})
 		for key in motion:
 			if key != "arms": root.set(key, motion[key])
 		if troop == "winged": root.set("flying", true)

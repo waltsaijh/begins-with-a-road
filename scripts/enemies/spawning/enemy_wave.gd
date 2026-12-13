@@ -307,6 +307,12 @@ func _spawn_entry(data: Dictionary) -> Node3D:
 	_living[enemy] = true
 	enemy.follow(data.id, data.route, data.points, true)
 	if data.has("hop_origin"): enemy.begin_summon_hop(data.hop_origin)
+	if data.has("throw_index"):
+		var index: int = data.throw_index
+		enemy.throw_duration = 0.82 + index * 0.06
+		enemy.summon_hop_remaining = enemy.throw_duration
+		enemy.throw_height = 1.4 + index * 0.23
+		enemy.throw_swerve = data.throw_side * [-0.85, 0.65, -0.55, 0.9][index]
 	if data.route.has("connector"):
 		_show_boss_ground(data.route)
 		enemy.landed.connect(_boss_impact.bind(enemy.enemy_id), CONNECT_ONE_SHOT)
@@ -324,7 +330,7 @@ func can_summon(caster: Node3D, per_caster_limit: int) -> bool:
 	var own := 0
 	var all := 0
 	for unit in living_enemies():
-		if unit.summoner_id < 0: continue
+		if unit.summoner_id < 0 or unit.troop.troop_name != "rats": continue
 		all += 1
 		if unit.summoner_id == caster.enemy_id: own += 1
 	return own < per_caster_limit and all < MAX_SUMMONED_ALIVE
@@ -335,21 +341,63 @@ func spawn_summoned(caster: Node3D, profile: Troop, per_caster_limit: int) -> No
 	if profile == null or profile.troop_name != "rats" or not can_summon(caster, per_caster_limit): return null
 	return _summon_from(caster, profile)
 
-## One rat on the caster's remaining trip; no limit checks (death bursts use it directly).
+## Spread landings along the committed road, including the stretch behind
+## the boss. Never skip ahead across a hairpin or land on the goal itself.
+func throw_elites(caster: Node3D, profile: Troop, radius: int) -> void:
+	if not active or not _living.has(caster) or not caster.can_be_targeted(): return
+	var points: PackedVector3Array = caster.waypoints
+	if points.size() < 2 or caster._next >= points.size(): return
+	var map: GridMap = controller.map
+	var limit := radius * map.cell_size.x * map.global_basis.x.length()
+	var candidates: Array[int] = []
+	for direction in [-1, 1]:
+		var index: int = caster._next - 1 if direction < 0 else caster._next
+		var last := caster.global_position
+		var distance := 0.0
+		while index >= 0 and index < points.size()-1:
+			distance += last.distance_to(points[index])
+			if distance > limit + 0.0001: break
+			candidates.append(index)
+			last = points[index]
+			index += direction
+	if candidates.is_empty(): return
+	var forward: Vector3 = caster.move_direction.normalized()
+	var origin := caster.global_position + Vector3.UP*1.95 + forward*0.85
+	var occupied: Array[Vector3] = [caster.global_position]
+	for i in 4:
+		var best := -1
+		var clearance := -1.0
+		for index in candidates:
+			var nearest := INF
+			for point in occupied:
+				nearest = minf(nearest, points[index].distance_squared_to(point))
+			if nearest > clearance:
+				clearance = nearest
+				best = index
+		occupied.append(points[best])
+		_spawn_reinforcement(caster, profile, best, points.slice(best), origin, i)
+
 func _summon_from(caster: Node3D, profile: Troop) -> Node3D:
 	if not active or profile == null or not is_instance_valid(caster) or caster._next >= caster.waypoints.size(): return null
 	var points := PackedVector3Array([caster.global_position])
 	points.append_array(caster.waypoints.slice(caster._next))
+	return _spawn_reinforcement(caster, profile, maxi(0, caster._next-1), points, visuals.summon_origin(caster))
+
+func _spawn_reinforcement(caster: Node3D, profile: Troop, first: int, points: PackedVector3Array, origin: Vector3, throw_index := -1) -> Node3D:
 	var selected: Dictionary = caster.route.duplicate()
-	selected.cells = caster.route.cells.slice(maxi(0, caster._next-1))
+	selected.cells = caster.route.cells.slice(first)
 	selected.erase("connector")
 	var id := _next_enemy_id
 	_next_enemy_id += 1
 	total += 1
-	return _spawn_entry({"id":id, "profile":profile, "health":profile.max_health,
+	var data := {"id":id, "profile":profile, "health":profile.max_health,
 		"shield":profile.max_shield, "speed":move_speed*profile.speed_multiplier,
 		"combat":profile.combat_snapshot(), "route":selected, "points":points,
-		"kill_gold":0, "summoner_id":caster.enemy_id, "hop_origin":visuals.summon_origin(caster)})
+		"kill_gold":0, "summoner_id":caster.enemy_id, "hop_origin":origin}
+	if throw_index >= 0:
+		data.throw_index = throw_index
+		data.throw_side = caster.move_direction.cross(Vector3.UP).normalized()
+	return _spawn_entry(data)
 
 func _show_boss_ground(route: Dictionary) -> void:
 	var map: GridMap = controller.map

@@ -2,7 +2,7 @@ extends Node
 ## Bounded integration regression: real LevelSession/EnemyWave/EnemyAbilities, manual clock.
 const Fixture = preload("res://tests/fixtures/level_fixture.gd")
 const Artifacts = preload("res://tests/fixtures/test_artifacts.gd")
-const IDS := ["elite_soldier", "elite_heavy", "large_winged", "horn_player", "rat_collector"]
+const IDS := ["elite_soldier", "elite_heavy", "large_winged", "horn_player", "rat_collector", "large_rats"]
 var failures: Array[String] = []
 var checks := 0
 var scene: Node3D
@@ -111,6 +111,7 @@ func verify() -> void:
 			"soldier": ally = enemy
 	var song: HornAbility = horn.ability(HornAbility)
 	var cage: SummonRatsAbility = collector.ability(SummonRatsAbility)
+	check(collector.health == 600, "Rat Collector starts at 600 HP")
 	var start: Vector3 = horn.global_position
 	collector.global_position += Vector3.RIGHT*6.0
 	combat._index.rebuild(wave.living_enemies(), combat.map)
@@ -207,9 +208,41 @@ func verify() -> void:
 	check(wave.spawned == before_abort and not wave.active, "Abort cancels pending summons")
 	await frames(2)
 	check(wave.alive == 0 and wave.visuals.units.is_empty() and finish_count[0] == 1, "Abort clears summons without completing another wave")
+	verify_large_rats(wave, host)
 	scene.queue_free()
 	await frames(2)
 	finish()
+
+func verify_large_rats(wave: Node3D, host: Node) -> void:
+	var profile := TroopCatalog.find("large_rats")
+	var rats := TroopCatalog.find("rats")
+	check(profile.cohort_size == 3 and profile.route_selection == rats.route_selection, "Three large rats use rat routing")
+	check(profile.model_scale.x > rats.model_scale.x and profile.has_tag(&"armored"), "Larger armored model")
+	var group := WaveSpawnGroup.new()
+	group.troop = profile
+	group.enemy_count = 3
+	var recipe := WaveDefinition.new()
+	recipe.groups.assign([group])
+	wave.start_allowed = true
+	check(wave.apply_definition(recipe) and wave.start_wave(), "Start large rat cohort")
+	wave._process(2.0)
+	var pack: Array = wave.living_enemies().duplicate()
+	check(pack.size() == 3, "Spawn exactly three large rats")
+	for rat in pack:
+		check(rat.health == 200 and is_equal_approx(rat.move_speed, wave.move_speed*1.13), "Individual large rat stats")
+		check(rat.waypoints == pack[0].waypoints, "Shared trip")
+		var skill: SummonRatsAbility = rat.ability(SummonRatsAbility)
+		check(skill.describe(true).contains("3 rats") and not skill.describe(true).contains("cage"), "Large rats describe only the death burst")
+		skill.update(host, 30.0)
+		check(not skill.is_casting(), "Never pauses to summon")
+		var before: int = wave.spawned
+		rat.take_damage(200)
+		check(wave.spawned == before+3, "Death releases three rats")
+	check(wave.active and wave.alive == 9, "Nine summons keep wave alive")
+	for child in wave.living_enemies():
+		check(child.troop == rats and child.kill_gold == 0, "Ordinary rat with no bonus gold")
+		child.take_damage(999)
+	check(not wave.active, "Summons do not split again")
 
 func finish() -> void:
 	print("ELITE_ENEMIES "+JSON.stringify({"checks":checks, "failures":failures}))
