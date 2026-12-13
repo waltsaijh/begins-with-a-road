@@ -1,4 +1,6 @@
-[gd_scene format=3]
-[ext_resource type="Script" path="res://tests/enemies/boss_arrival.gd" id="1"]
-[node name="BossArrivalTest" type="Node"]
+[gd_scene format=3 uid="uid://cfc7gi5d7pl8e"]
+
+[ext_resource type="Script" uid="uid://ccd35f3bykpm8" path="res://tests/enemies/boss_arrival.gd" id="1"]
+
+[node name="BossArrivalTest" type="Node" unique_id=367584686]
 script = ExtResource("1")

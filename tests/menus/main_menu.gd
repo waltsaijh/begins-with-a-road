@@ -140,10 +140,8 @@ func verify() -> void:
 	check(selection.get_node("Heading/Title").text == heading_text, "Next replaced the page heading")
 	var options: Node = selection.get_node("Footer/Column/Details/RunOptions")
 	await click(options.get_node("LeftColumn/Group/Difficulty/Choices/Challenge"))
-	await click(options.get_node("RightColumn/Group/StartingHand/Choices/Fixed"))
-	await click(options.get_node("LeftColumn/Group/ExtraEvents/Enabled"))
-	var selected_options := {"difficulty": "challenge", "starting_hand": "fixed", "extra_events": true}
-	check(selection.get_run_options() == selected_options, "Prototype radio and toggle choices did not update: %s" % selection.get_run_options())
+	var selected_options := {"difficulty": "challenge"}
+	check(selection.get_run_options() == selected_options, "Difficulty choice did not update: %s" % selection.get_run_options())
 	for extent in [Vector2i(1280, 800), Vector2i(1000, 750), Vector2i(1600, 900)]:
 		root.size = extent
 		await frames(4)
@@ -294,7 +292,7 @@ func verify() -> void:
 	await click(fresh_menu.start_button)
 	await click(fresh_menu.map_selection.next_button)
 	await click(fresh_menu.map_selection.start_button)
-	check(fresh_menu.map_selection.get_run_options() == {"difficulty": "standard", "starting_hand": "random", "extra_events": false}, "New menu retained the previous run's prototype choices")
+	check(fresh_menu.map_selection.get_run_options() == {"difficulty": "standard"}, "New menu retained the previous run's difficulty")
 	await click(fresh_menu.map_selection.start_button)
 	var fresh_level := current_scene
 	var shop: Node = fresh_level.get_node("CardPlacement/Shop")

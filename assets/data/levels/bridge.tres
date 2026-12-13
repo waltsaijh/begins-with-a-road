@@ -1,16 +1,16 @@
 [gd_resource type="Resource" script_class="LevelDefinition" format=3 uid="uid://trcjgmkgrcrr"]
 
-[ext_resource type="Resource" path="res://assets/data/events/catalog.tres" id="catalog"]
 [ext_resource type="Script" uid="uid://cfka2isrnffdy" path="res://scripts/levels/definitions/act_definition.gd" id="act"]
+[ext_resource type="Script" uid="uid://dhcjt1u0440me" path="res://scripts/events/special_card_definition.gd" id="card_script"]
+[ext_resource type="Resource" path="res://assets/data/events/catalog.tres" id="catalog"]
 [ext_resource type="Script" uid="uid://cahlwhgvymd6c" path="res://scripts/levels/definitions/wave_spawn_group.gd" id="group"]
 [ext_resource type="Script" uid="uid://4q4c3cox24l5" path="res://scripts/levels/definitions/level_definition.gd" id="level"]
-[ext_resource type="Script" uid="uid://cvef4d4fr1kg7" path="res://scripts/levels/definitions/wave_definition.gd" id="wave"]
+[ext_resource type="Resource" path="res://assets/data/rendering/time_of_day/night.tres" id="night"]
 [ext_resource type="PackedScene" uid="uid://dfsnynou7piuy" path="res://scenes/maps/bridge.tscn" id="terrain"]
 [ext_resource type="Resource" path="res://assets/data/rendering/time_of_day/dusk.tres" id="time_of_day"]
 [ext_resource type="Resource" path="res://assets/data/rendering/time_of_day/twilight.tres" id="twilight"]
-[ext_resource type="Resource" path="res://assets/data/rendering/time_of_day/night.tres" id="night"]
+[ext_resource type="Script" uid="uid://cvef4d4fr1kg7" path="res://scripts/levels/definitions/wave_definition.gd" id="wave"]
 [ext_resource type="Resource" path="res://assets/data/events/cards/wood_bridge.tres" id="wood_bridge"]
-[ext_resource type="Script" path="res://scripts/events/special_card_definition.gd" id="card_script"]
 
 [sub_resource type="Resource" id="W1G0"]
 script = ExtResource("group")
@@ -29,7 +29,6 @@ added_start_weight = 0.35
 [sub_resource type="Resource" id="W2G0"]
 script = ExtResource("group")
 troop_path = "res://assets/data/troops/rats.tres"
-enemy_count = 10
 interval_ticks = 11
 start_index = 1
 fixed_start = true
@@ -62,7 +61,6 @@ script = ExtResource("group")
 troop_path = "res://assets/data/troops/heavy.tres"
 start_tick = 8
 enemy_count = 1
-interval_ticks = 1
 fixed_start = true
 
 [sub_resource type="Resource" id="W3"]
@@ -263,7 +261,6 @@ script = ExtResource("group")
 troop_path = "res://assets/data/troops/bomber.tres"
 start_tick = 4
 enemy_count = 1
-interval_ticks = 1
 start_index = 1
 
 [sub_resource type="Resource" id="W9G4"]
@@ -285,8 +282,8 @@ added_start_weight = 0.35
 script = ExtResource("act")
 title = "ui.act.3"
 add_start_after_completion = false
-time_of_day = ExtResource("twilight")
 waves = Array[ExtResource("wave")]([SubResource("W7"), SubResource("W8"), SubResource("W9")])
+time_of_day = ExtResource("twilight")
 
 [sub_resource type="Resource" id="W10G0"]
 script = ExtResource("group")
@@ -379,7 +376,6 @@ added_start_weight = 0.35
 script = ExtResource("group")
 troop_path = "res://assets/data/troops/rat_collector.tres"
 enemy_count = 1
-interval_ticks = 1
 
 [sub_resource type="Resource" id="W12G1"]
 script = ExtResource("group")
@@ -423,13 +419,12 @@ added_start_weight = 0.35
 script = ExtResource("act")
 title = "ui.act.4"
 add_start_after_completion = false
-time_of_day = ExtResource("night")
 waves = Array[ExtResource("wave")]([SubResource("W10"), SubResource("W11"), SubResource("W12")])
+time_of_day = ExtResource("night")
 
 [sub_resource type="Resource" id="W13G0"]
 script = ExtResource("group")
 troop_path = "res://assets/data/troops/soldier.tres"
-enemy_count = 10
 interval_ticks = 3
 
 [sub_resource type="Resource" id="W13G1"]
@@ -444,7 +439,6 @@ script = ExtResource("group")
 troop_path = "res://assets/data/troops/horn_player.tres"
 start_tick = 8
 enemy_count = 1
-interval_ticks = 1
 
 [sub_resource type="Resource" id="W13G3"]
 script = ExtResource("group")
@@ -530,14 +524,12 @@ script = ExtResource("group")
 troop_path = "res://assets/data/troops/rat_collector.tres"
 start_tick = 8
 enemy_count = 1
-interval_ticks = 1
 
 [sub_resource type="Resource" id="W15G3"]
 script = ExtResource("group")
 troop_path = "res://assets/data/troops/horn_player.tres"
 start_tick = 12
 enemy_count = 1
-interval_ticks = 1
 
 [sub_resource type="Resource" id="W15G4"]
 script = ExtResource("group")
@@ -561,7 +553,6 @@ script = ExtResource("group")
 troop_path = "res://assets/data/troops/ravager.tres"
 start_tick = 64
 enemy_count = 1
-interval_ticks = 1
 start_index = 1
 fixed_start = true
 
@@ -583,13 +574,14 @@ level_id = "bridge"
 required_to_complete_levels = PackedStringArray("tutorial", "frontier", "highroad")
 terrain = ExtResource("terrain")
 acts = Array[ExtResource("act")]([SubResource("A1"), SubResource("A2"), SubResource("A3"), SubResource("A4"), SubResource("A5")])
-special_event_catalog = ExtResource("catalog")
 base_health = 20
-starting_gold = 9
+starting_gold = 140
 opening_shop = true
 expansion_wave_interval = 5
+expansion_cards = Array[ExtResource("card_script")]([ExtResource("wood_bridge"), ExtResource("wood_bridge")])
+expansion_intro_key = "ui.expansion.bridge_delivery"
+relic_waves = PackedInt32Array()
+entrance_waves = PackedInt32Array()
 event_waves = PackedInt32Array(6, 11)
 heavy_entrance_troops = PackedStringArray("heavy", "rook", "elite_soldier", "elite_heavy", "large_winged", "ravager")
-expansion_intro_key = "ui.expansion.bridge_delivery"
-expansion_cards = Array[ExtResource("card_script")]([ExtResource("wood_bridge"), ExtResource("wood_bridge")])
 time_of_day = ExtResource("time_of_day")

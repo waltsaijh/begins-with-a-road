@@ -706,6 +706,6 @@ required_to_complete_levels = PackedStringArray("tutorial", "frontier")
 terrain = ExtResource("6_dcxvl")
 acts = Array[ExtResource("1_4wuye")]([SubResource("Resource_dcxvl"), SubResource("Resource_jbsln"), SubResource("Resource_ggpc1"), SubResource("Resource_kv7ig"), SubResource("Resource_ix77p"), SubResource("Resource_717pp")])
 base_health = 20
-starting_gold = 9
+starting_gold = 140
 opening_shop = true
 time_of_day = ExtResource("7_5qudo")

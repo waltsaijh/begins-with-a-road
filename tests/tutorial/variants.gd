@@ -47,7 +47,8 @@ func verify() -> void:
 	check(cards.cards.any(func(c): return c.spell != null and c.spell.damage == 70) and cards.towers.combat.barracks.units.size() == 2,"Skipped mode receives official Shot and the same guards")
 	for unit: Node3D in wave.living_enemies(): unit.take_damage(10000,"variant_fixture")
 	await until(func(): return session.current_wave == 1)
-	check(director.supplies_granted and shop.coins == director.definition.required_budget(shop.reroll_price),"Skipped mode receives the same required budget")
+	check(director.supplies_granted and shop.coins >= maxi(140, director.definition.required_budget(shop.reroll_price)),
+		"Skipped mode keeps its opening gold and can afford the tutorial purchases")
 	check(cards.cards.filter(func(c): return c.tower != null).size() == 4,"Skipped mode receives the reserve sentry and all construction supply cards")
 	check(director.overlay.actions.get_node_or_null("review") == null,"No persistent review action before wave two")
 	director._set_stage(&"arrival")

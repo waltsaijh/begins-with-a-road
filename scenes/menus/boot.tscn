@@ -5,7 +5,7 @@
 [ext_resource type="PackedScene" path="res://scenes/interface/components/loading_display.tscn" id="3"]
 [ext_resource type="Environment" path="res://assets/data/rendering/level_environment.tres" id="4"]
 [ext_resource type="ArrayMesh" path="res://assets/models/towers/sentry_base_mesh.res" id="5"]
-[ext_resource type="PackedScene" path="res://scenes/interface/components/intro_logos.tscn" id="6"]
+[ext_resource type="PackedScene" uid="uid://dih3uv0wrcm60" path="res://scenes/interface/components/intro_logos.tscn" id="6"]
 
 [node name="Boot" type="Node3D" unique_id=460860012]
 script = ExtResource("1")
@@ -24,9 +24,9 @@ transform = Transform3D(0.90630776, 0.34618863, -0.24240388, 0, 0.57357645, 0.81
 light_color = Color(1, 0.9411765, 0.8470588, 1)
 light_energy = 1.12
 shadow_enabled = true
+shadow_normal_bias = 1.2
 shadow_opacity = 0.62
 shadow_blur = 1.4
-shadow_normal_bias = 1.2
 directional_shadow_mode = 0
 directional_shadow_max_distance = 90.0
 
@@ -50,7 +50,7 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 
-[node name="Logos" parent="Interface" instance=ExtResource("6")]
+[node name="Logos" parent="Interface" unique_id=368035694 instance=ExtResource("6")]
 
 [node name="Loading" parent="Interface" unique_id=210641484 instance=ExtResource("3")]
 layout_mode = 3

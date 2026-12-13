@@ -16,19 +16,13 @@ var _unfinished_tween: Tween
 @onready var back_button: Button = $Footer/Column/Actions/Back
 
 func _ready() -> void:
-	# Instanced buttons receive separate scene-local resources; bind each row
-	# to one local group so radios stay exclusive without sharing across runs.
-	for row in ["LeftColumn/Group/Difficulty", "RightColumn/Group/StartingHand"]:
-		var choices := $Footer/Column/Details/RunOptions.get_node(row+"/Choices")
-		var group: ButtonGroup = choices.get_child(0).button_group
-		for button: Button in choices.get_children(): button.button_group = group
+	var choices := $Footer/Column/Details/RunOptions/LeftColumn/Group/Difficulty/Choices
+	var group: ButtonGroup = choices.get_child(0).button_group
+	for button: Button in choices.get_children(): button.button_group = group
 	previous_button.pressed.connect(select_map.bind(-1))
 	next_button.pressed.connect(select_map.bind(1))
 	back_button.pressed.connect(go_back)
 	start_button.pressed.connect(advance)
-	for button: Button in $Footer/Column/Details/RunOptions/LeftColumn/Group/Difficulty/Choices.get_children():
-		button.toggled.connect(func(pressed: bool):
-			if pressed: _refresh_construction_hint())
 	_align_option_keys()
 	_refresh()
 
@@ -87,13 +81,8 @@ func go_back() -> void:
 		back_requested.emit()
 
 func get_run_options() -> Dictionary:
-	# Prototype values are local to this flow, separate from engine settings.
-	var rows := $Footer/Column/Details/RunOptions
-	return {
-		"difficulty": _selected_value(rows.get_node("LeftColumn/Group/Difficulty/Choices")),
-		"starting_hand": _selected_value(rows.get_node("RightColumn/Group/StartingHand/Choices")),
-		"extra_events": rows.get_node("LeftColumn/Group/ExtraEvents/Enabled").button_pressed,
-	}
+	var choices := $Footer/Column/Details/RunOptions/LeftColumn/Group/Difficulty/Choices
+	return {"difficulty": _selected_value(choices)}
 
 func _align_option_keys() -> void:
 	# Center each complete column, keeping its rows and value starts aligned.
@@ -117,7 +106,6 @@ func _set_step(step: Step) -> void:
 	var options := current_step == Step.OPTIONS
 	$Footer/Column/Details/Info.visible = not options
 	$Footer/Column/Details/RunOptions.visible = options
-	$Footer/Column/Details/Divider.visible = options
 	start_button.text = "ui.maps.launch" if options else "ui.run.next"
 	_refresh()
 	# Keep focus on the action the player used. Only replace hidden focus,
@@ -131,7 +119,6 @@ func refresh() -> void:
 func _refresh() -> void:
 	_reset_unfinished()
 	$Footer/Column/Details/Construction.visible = not maps.is_empty() and under_construction.has(maps[selected].id) and current_step == Step.MAP
-	_refresh_construction_hint()
 	previous_button.disabled = current_step != Step.MAP or maps.size() < 2
 	next_button.disabled = current_step != Step.MAP or maps.size() < 2
 	start_button.disabled = maps.is_empty() or not maps[selected].unlocked
@@ -154,10 +141,6 @@ func _refresh() -> void:
 	elif definition.completed:
 		$Footer/Column/Details/Info/Index.text += " · "+tr("ui.maps.completed")
 	$Footer/Column/Details/Info/Summary.text = tr("ui.maps.summary") % [definition.level.acts.size(), definition.level.wave_count()]
-
-func _refresh_construction_hint() -> void:
-	var difficulty := _selected_value($Footer/Column/Details/RunOptions/LeftColumn/Group/Difficulty/Choices)
-	$Footer/Column/Details/RunOptions/LeftColumn/Group/ExtraEvents/Enabled/ConstructionHint.text = "ui.run.construction."+difficulty
 
 func _reset_unfinished() -> void:
 	if _unfinished_tween != null: _unfinished_tween.kill()

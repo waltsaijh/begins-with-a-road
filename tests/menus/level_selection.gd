@@ -62,6 +62,15 @@ func verify():
 	progress.load_progress(save)
 	root.size=Vector2i(1280,800)
 	TranslationServer.set_locale("zh_TW")
+	for definition in LevelCatalog.discover():
+		var session: Node3D = preload("res://scenes/level.tscn").instantiate()
+		session.level = definition
+		add_child(session)
+		var placement := session.get_node("CardPlacement")
+		check(placement.cards.is_empty() and placement.get_node("Shop").coins == 140,
+			"%s must open with 140 gold and no cards" % definition.progress_id())
+		session.queue_free()
+		await frames(1)
 	# Save two *new* Level files. Nothing is registered in the menu scene.
 	var directory:=Artifacts.path("menus/level_selection/resources")
 	DirAccess.make_dir_recursive_absolute(directory)
@@ -90,6 +99,14 @@ func verify():
 	check(menu.map_selection.maps.size()==2 and preview.terrain==null,"Catalog missed a new Level or instantiated previews before selection")
 	await click(menu.start_button)
 	var selection:Control=menu.map_selection
+	var options := selection.get_node("Footer/Column/Details/RunOptions")
+	var choices := options.get_node("LeftColumn/Group/Difficulty/Choices")
+	check(choices.get_child_count() == 2 and choices.has_node("Standard") and choices.has_node("Challenge"),
+		"Run setup offers only Standard and Challenge")
+	check(selection.get_run_options() == {"difficulty": "standard"}, "Standard is the default run option")
+	choices.get_node("Challenge").button_pressed = true
+	check(selection.get_run_options() == {"difficulty": "challenge"}, "Challenge is the only selected run option")
+	choices.get_node("Standard").button_pressed = true
 	check(menu.map_previews.get_child_count()==1 and preview.terrain.get_used_cells().size()==8,"Preview is not one shared, read-only terrain host")
 	var old_terrain:WeakRef=weakref(preview.terrain)
 	check(selection.maps[0].level==first and not selection.start_button.disabled,"New root map was not selectable")

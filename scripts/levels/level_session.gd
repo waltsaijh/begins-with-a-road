@@ -67,9 +67,6 @@ func _enter_tree() -> void:
 	if not error.is_empty():
 		push_error(error)
 		return
-	if level.tutorial != null:
-		get_node("CardPlacement").cards.clear()
-		get_node("CardPlacement").initial_card_count = 0
 	var source_node := level.terrain.instantiate()
 	if not source_node is GridMap:
 		source_node.free()
@@ -108,6 +105,8 @@ func _enter_tree() -> void:
 	for act in level.acts:
 		_waves.append_array(act.waves)
 	_valid = true
+	get_node("CardPlacement").cards.clear()
+	get_node("CardPlacement").initial_card_count = 0
 	get_node("CardPlacement").commander_enabled = true
 	TimeOfDayPreset.claim(self, level.time_of_day, get_node_or_null("Sun") as DirectionalLight3D, get_node_or_null("WorldEnvironment") as WorldEnvironment)
 	add_child(preload("res://scripts/map/road_lamps.gd").new())   # night street lamps (idle by day)

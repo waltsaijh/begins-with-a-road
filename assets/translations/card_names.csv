@@ -40,14 +40,8 @@ ui.run.title,Prepare your defense,本局設定
 ui.run.step_map,01 · Choose map   /   02 · Run settings   /   03 · Begin,01 · 選擇地圖   /   02 · 本局設定   /   03 · 開始
 ui.run.step_options,01 · Map selected   /   02 · Run settings   /   03 · Begin,01 · 地圖已選   /   02 · 本局設定   /   03 · 開始
 ui.run.difficulty,Difficulty,難度
-ui.run.relaxed,Relaxed,輕鬆
 ui.run.standard,Standard,標準
 ui.run.challenge,Challenge,挑戰
-ui.run.starting_hand,Starting hand,起始手牌
-ui.run.random,Random,隨機
-ui.run.fixed,Fixed,固定
-ui.run.extra_events,Extra events,額外事件
-ui.run.prototype_hint,Challenge strengthens enemies · Other options are previews,挑戰難度會強化敵人 · 其他選項仍為暫定
 ui.pause.restart,Restart,重新開始
 ui.pause.settings,Settings,設定
 ui.settings.back,Back,返回
@@ -621,9 +615,6 @@ text.wave_timeline.global_1,"New entrance
 After wave %d · choose a direction and entrance position.","新增出生點
 第 %d 波完成後，選擇擴張方向與入口位置。"
 ui.menu.title,BEGINS WITH A ROAD,BEGINS WITH A ROAD
-ui.run.construction.relaxed,This feature is still under construction (｡A｡),該功能該還在施工(｡A｡)
-ui.run.construction.standard,This feature is still under construction (ﾉ>ω<)ﾉ,該功能該還在施工(ﾉ>ω<)ﾉ
-ui.run.construction.challenge,Challenge: every enemy fights harder (〒︿〒),挑戰：敵人全面強化(〒︿〒)
 ui.maps.construction.prefix,This level is ,關卡還
 ui.maps.construction.word,unfinished,未完成
 ui.maps.construction.suffix, because I bombed my midterms ( ºΔº ), 因為我期中考炸了( ºΔº )
@@ -843,7 +834,7 @@ spell.last.effect,Stun enemies for 2s,癱瘓敵人 2 秒
 ui.maps.title.highroad,Noon Highroad,正午長路
 ui.maps.description.highroad,A long road winds across the noon clouds. Make every bend count.,蜿蜒的長路橫越正午雲海，善用每一個轉角。
 ui.maps.title.lantern_pass,Lantern Pass,燈火隘口
-ui.maps.description.lantern_pass,"Take command of the lantern-lit crossing with 400 gold. Fourteen troop types march through in five waves, with the Siege Behemoth bringing up the rear.","帶上 400 金幣，在燈火下布防。十四種敵軍將分五波穿過隘口，攻城巨獸就在隊伍最後。"
+ui.maps.description.lantern_pass,"Take command of the lantern-lit crossing with 140 gold. Fourteen troop types march through in five waves, with the Siege Behemoth bringing up the rear.","帶上 140 金幣，在燈火下布防。十四種敵軍將分五波穿過隘口，攻城巨獸就在隊伍最後。"
 
 spell.base_level,Base Lv.{level},基地 Lv.{level}
 
@@ -972,7 +963,7 @@ Attack interval　{interval} s","造價　{price} 金幣
 剛才已有五座塔參戰了。點一下升級硬幣吧！"
 "campaign.free.title","The defense is yours","接下來由您指揮"
 "campaign.free.body","Use this preparation phase to strengthen the roads that need help. Click the city for supplies, inspect towers to see their coverage, and open the next wave when ready. I will report when something new requires your attention.","趁準備期補強還缺少火力的道路。點擊城市可以採購補給，點選場上的塔可以查看射程；準備好後，再從入口開啟下一波。遇到新的戰況時，我會再向您報告。"
-"campaign.free.opening","The first wave is handled by your guards and the Shot card issued when combat begins. Click the entrance's exclamation mark to start. The crews will bring building cards and purchase funds after this wave; tower demonstrations will then be available here.","第一波由護衛隊與開波時拿到的「射擊」迎敵。點擊入口驚嘆號即可開始。守住這一波後，建築隊會帶來施工卡與採購金幣，您也能從這裡重看塔種介紹。"
+"campaign.free.opening","The first wave is handled by your guards and the Shot card issued when combat begins. Click the entrance's exclamation mark to start. The crews will bring building cards after this wave; tower demonstrations will then be available here.","第一波由護衛隊與開波時拿到的「射擊」迎敵。點擊入口驚嘆號即可開始。守住這一波後，建築隊會帶來施工卡，您也能從這裡重看塔種介紹。"
 "campaign.relic_brief.title","Supplies from the city stores","城內送來一批珍藏"
 "campaign.relic_brief.body","Every few waves we recover a relic. Choose one to keep its effect for the rest of this battle. It may change where you build your next tower.","每隔幾波，我們就能獲得一件遺物。選定後，它的效果會持續整場戰役。
 看仔細些，下一座塔該蓋在哪裡，也許就取決於這件遺物。"

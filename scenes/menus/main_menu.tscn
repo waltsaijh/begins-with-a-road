@@ -3,12 +3,38 @@
 [ext_resource type="PackedScene" path="res://scenes/progress/progress_page.tscn" id="progress_page"]
 [ext_resource type="Script" path="res://scripts/menus/main_menu.gd" id="1"]
 [ext_resource type="PackedScene" path="res://scenes/menus/components/menu_stage.tscn" id="2"]
-[ext_resource type="PackedScene" path="res://scenes/menus/components/menu_crest.tscn" id="3"]
+[ext_resource type="Texture2D" path="res://assets/sprites/interface/menu_logo.svg" id="3"]
 [ext_resource type="PackedScene" path="res://scenes/settings/components/settings_button.tscn" id="4"]
 [ext_resource type="Theme" path="res://assets/themes/settings.tres" id="5"]
 [ext_resource type="PackedScene" path="res://scenes/settings/settings_page.tscn" id="6"]
 [ext_resource type="PackedScene" path="res://scenes/menus/map_selection.tscn" id="7"]
 [ext_resource type="PackedScene" path="res://scenes/menus/components/map_preview.tscn" id="8"]
+
+[sub_resource type="Shader" id="MenuContrast"]
+code = "shader_type canvas_item;
+
+uniform sampler2D backdrop : hint_screen_texture, repeat_disable, filter_linear;
+uniform float light_edge_trim = 0.0;
+
+void fragment() {
+    vec3 sky = textureLod(backdrop, SCREEN_UV, 0.0).rgb;
+    float brightness = dot(sky, vec3(0.2126, 0.7152, 0.0722));
+    // Only the gold letters and tower diamond have a warm source tint.
+    float gold = smoothstep(0.10, 0.24, COLOR.r - COLOR.b);
+    vec3 ink = mix(vec3(0.09, 0.22, 0.25), vec3(0.48, 0.30, 0.07), gold);
+    vec3 ivory = mix(vec3(1.0, 0.99, 0.96), vec3(1.0, 0.94, 0.72), gold);
+    float light = 1.0 - smoothstep(0.48, 0.58, brightness);
+    COLOR.rgb = mix(ink, ivory, light);
+    COLOR.a *= 1.0 - light_edge_trim * light * (1.0 - COLOR.a);
+}
+"
+
+[sub_resource type="ShaderMaterial" id="MenuInk"]
+shader = SubResource("MenuContrast")
+
+[sub_resource type="ShaderMaterial" id="TaglineInk"]
+shader = SubResource("MenuContrast")
+shader_parameter/light_edge_trim = 0.35
 
 [sub_resource type="Animation" id="Enter"]
 resource_name = "enter"
@@ -46,29 +72,38 @@ theme = ExtResource("5")
 layout_mode = 1
 anchor_left = 0.07
 anchor_top = 0.5
-anchor_right = 0.47
+anchor_right = 0.43
 anchor_bottom = 0.5
-offset_top = -195.0
-offset_bottom = 195.0
+offset_top = -228.0
+offset_bottom = 228.0
+grow_vertical = 2
+alignment = 1
 theme_override_constants/separation = 14
 
-[node name="Crest" parent="Interface/Home/Column" instance=ExtResource("3")]
+[node name="Heading" type="MarginContainer" parent="Interface/Home/Column"]
 layout_mode = 2
-size_flags_horizontal = 0
+mouse_filter = 2
+theme_override_constants/margin_left = 12
 
-[node name="Title" type="Label" parent="Interface/Home/Column"]
+[node name="Brand" type="VBoxContainer" parent="Interface/Home/Column/Heading"]
 layout_mode = 2
-theme_override_colors/font_color = Color(0.125, 0.243, 0.278, 1)
-theme_override_font_sizes/font_size = 30
-text = "ui.menu.title"
+mouse_filter = 2
+theme_override_constants/separation = 14
 
-[node name="Subtitle" type="Label" parent="Interface/Home/Column"]
+[node name="Logo" type="TextureRect" parent="Interface/Home/Column/Heading/Brand"]
+custom_minimum_size = Vector2(0, 112)
 layout_mode = 2
-theme_override_font_sizes/font_size = 22
-text = "ui.menu.subtitle"
+mouse_filter = 2
+material = SubResource("MenuInk")
+texture_filter = 4
+texture = ExtResource("3")
+expand_mode = 1
+stretch_mode = 4
 
-[node name="Tagline" type="Label" parent="Interface/Home/Column"]
+[node name="Tagline" type="Label" parent="Interface/Home/Column/Heading/Brand"]
 layout_mode = 2
+material = SubResource("TaglineInk")
+theme_override_constants/outline_size = 0
 theme_override_font_sizes/font_size = 14
 text = "ui.menu.tagline"
 autowrap_mode = 2
@@ -85,6 +120,7 @@ theme_override_constants/separation = 10
 [node name="Start" parent="Interface/Home/Column/Actions" instance=ExtResource("4")]
 layout_mode = 2
 size_flags_horizontal = 0
+material = SubResource("MenuInk")
 theme_override_font_sizes/font_size = 22
 text = "ui.menu.start"
 alignment = 0
@@ -92,6 +128,7 @@ alignment = 0
 [node name="Progress" parent="Interface/Home/Column/Actions" instance=ExtResource("4")]
 layout_mode = 2
 size_flags_horizontal = 0
+material = SubResource("MenuInk")
 theme_override_font_sizes/font_size = 20
 text = "ui.pause.progress"
 alignment = 0
@@ -99,6 +136,7 @@ alignment = 0
 [node name="Settings" parent="Interface/Home/Column/Actions" instance=ExtResource("4")]
 layout_mode = 2
 size_flags_horizontal = 0
+material = SubResource("MenuInk")
 theme_override_font_sizes/font_size = 20
 text = "ui.pause.settings"
 alignment = 0
@@ -106,6 +144,7 @@ alignment = 0
 [node name="Exit" parent="Interface/Home/Column/Actions" instance=ExtResource("4")]
 layout_mode = 2
 size_flags_horizontal = 0
+material = SubResource("MenuInk")
 theme_override_font_sizes/font_size = 20
 text = "ui.pause.exit"
 alignment = 0
