@@ -154,7 +154,9 @@ func _option_summary(effects: Array[Dictionary]) -> Dictionary:
 			"health": costs.append(GameText.text("event.ui.health_cost", {"amount": effect.amount}))
 			"remove": conditions.append(tr("event.ui.tower_remove"))
 			"ceasefire": conditions.append(tr("event.ui.tower_pause"))
-			"downgrade": conditions.append(tr("event.ui.tower_downgrade"))
+			"downgrade":
+				if not manager.eligible_towers(effect.type).is_empty():
+					conditions.append(tr("event.ui.tower_downgrade"))
 			"card":
 				if effect.id == "rubble":
 					conditions.append(tr("event.ui.rubble_risk"))

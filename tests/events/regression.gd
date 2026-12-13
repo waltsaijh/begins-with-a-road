@@ -112,14 +112,20 @@ func run() -> void:
 	TranslationServer.set_locale("zh_TW")
 	check(LevelDefinition.default_event_due(5,15) and LevelDefinition.default_event_due(10,15) and not LevelDefinition.default_event_due(15,15) and LevelDefinition.default_event_due(20,25),"Every fifth non-final wave")
 	check(host.timeline.special_indices() == PackedInt32Array([4,9]),"Timeline has two special icons")
+	var before: int = shop.coins
+	resolve(7,1)
+	check(shop.coins == before+20,"Strike rejection pays even with no towers")
 	var a := build(Vector3i(5,0,3))
 	var b := build(Vector3i(9,0,3))
 	var c := build(Vector3i(13,0,3))
 	check(a != null and b != null and c != null,"Three real towers built")
 	await wait_graph()
+	before = shop.coins
+	resolve(7,1)
+	check(shop.coins == before+20 and a.level == 1 and b.level == 1 and c.level == 1,"Strike pays and leaves level one towers unchanged")
 	resolve(2,0)
 	check(a.level == 2 and b.level == 2 and c.level == 2,"Supply upgrades distinct eligible towers")
-	var before: int = shop.coins
+	before = shop.coins
 	resolve(7,1)
 	check(shop.coins == before+20 and a.level+b.level+c.level == 5,"Strike rejection downgrades exactly one tower")
 	before = shop.coins

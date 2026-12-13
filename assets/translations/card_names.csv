@@ -513,6 +513,7 @@ enemy.story.bomber,A saboteur that briefly disables nearby defenses.,潛入火�
 enemy.route.boss,Lands in a clearing beside a heavily defended road and follows that road to the base.,降落在密集防線旁的空地，接上道路後向基地推進。
 enemy.story.ravager,A siege beast whose arrival at the goal breaks the defense.,向終點緩慢逼近的攻城巨獸，足以撕開整條防線。
 enemy.story.generic,An enemy advancing along the road.,沿道路接近防線的敵軍。
+enemy.story.breaker,Advances along the road toward your defenses. Its massive axe can deal heavy damage to several soldiers at once.,沿道路接近防線的敵軍，巨斧能同時對多個士兵造成大量傷害。
 enemy.intelligence.bloodmage,Heals allies within 2.5 tiles for 18 every 3 seconds,每 3 秒治療 2.5 格內友軍 18 生命。
 enemy.intelligence.bomber,"Every 3 seconds targets a tower within 3 tiles, winds up for 2 seconds, then disables it for 10 seconds. Its death removes the effect.",每 3 秒選附近 3 格內一塔，前搖 2 秒後癱瘓 10 秒。死亡即解除。
 enemy.intelligence.heavy,Shielded heavy infantry. Prefers heavily defended routes.,帶護盾的重裝步兵，偏好火力密集的路線。
@@ -710,7 +711,7 @@ event.strike.description,"The engineers demand higher wages, citing the increasi
 event.strike.a.name,Pay the Wages,支付薪資
 event.strike.a.effect,Pay {a_amount} Gold. Upgrade up to {a_count} eligible random towers by one level.,支付 {a_amount} Gold，隨機最多 {a_count} 座可升級的塔各升一級。
 event.strike.b.name,Reject the Demand,拒絕要求
-event.strike.b.effect,"Gain {b_amount} Gold. Downgrade one random tower by one level, never below Lv.1.",獲得 {b_amount} Gold，隨機一座塔降一級，不低於 Lv.1。
+event.strike.b.effect,"Gain {b_amount} Gold. If any towers are above Lv.1, one of them loses a level at random.",獲得 {b_amount} Gold。若有已升級的塔，隨機選一座降一級。
 event.payroll.title,Lost Payroll,遺失的軍餉
 event.payroll.description,"A wagon carrying military wages has gone missing. Fortunately, your soldiers seem to know where it is.",一輛運送軍餉的馬車失蹤了。幸運的是，你的士兵似乎知道它在哪裡。
 event.payroll.a.name,Requisition the Funds,收歸軍用
