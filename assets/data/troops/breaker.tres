@@ -1,11 +1,13 @@
-[gd_resource type="Resource" script_class="Troop" format=3]
+[gd_resource type="Resource" script_class="Troop" format=3 uid="uid://b4b7im17ltmu1"]
 
 [ext_resource type="Script" uid="uid://dgcrivy0014vd" path="res://scripts/enemies/troops/troop.gd" id="1"]
-[ext_resource type="Texture2D" path="res://assets/sprites/enemies/breaker.png" id="1_jymb2"]
+[ext_resource type="Script" uid="uid://6lmw73mlflxf" path="res://scripts/enemies/abilities/enemy_ability.gd" id="1_8q1lp"]
+[ext_resource type="Texture2D" uid="uid://bkaswyp0kxl4p" path="res://assets/sprites/enemies/breaker.png" id="1_jymb2"]
 [ext_resource type="PackedScene" path="res://assets/models/enemies/elite/breaker.tscn" id="3"]
 
 [resource]
 script = ExtResource("1")
+base_damage = 2
 ability_text = "巨斧每秒對攔截者及其 0.9 格內最近的一名守衛各造成 28 傷害。突破防線扣 2 點。"
 ability_text_en = "Axe strikes deal 28 damage each second to its blocker and the nearest other guard within 0.9 cells. Leaks cost 2 defense."
 body_size = "large"
@@ -17,12 +19,10 @@ icon = ExtResource("1_jymb2")
 accent_color = Color(0.56, 0.31, 0.39, 1)
 melee_damage = 28.0
 melee_splash_radius = 0.9
-base_damage = 2
 debug_color = Color(0.56, 0.31, 0.39, 1)
+max_health = 560.0
 speed_multiplier = 0.8
-
 score_threshold = 20.0
 path_base_cost = -0.25
 threat_weight = -1.0
 model = ExtResource("3")
-max_health = 560.0

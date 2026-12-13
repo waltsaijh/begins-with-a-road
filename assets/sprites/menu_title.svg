@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="864" height="324" viewBox="0 0 288 108" fill="none" stroke="#203e47">
+  <title>Begins with a Road</title>
+  <!-- BEGINS WITH A -->
+  <g stroke-width="1.65">
+    <path d="M2 2h5a3.5 3.5 0 0 1 0 7H2m0-7v14h5.5a3.5 3.5 0 0 0 0-7H7"/>
+    <path d="M33 2h-9v14h9m-9-7h8"/>
+    <path d="M57 4a7.3 7.3 0 1 0 0 10V9h-5"/>
+    <path d="M71 1.2v15.6M85 16.8V2h.5L96 16h.5V1.2"/>
+    <path d="M119 3.6c-3-3-9-2.4-9 1.5 0 5.2 9.5 2.2 9.5 7.4 0 4.3-6.5 5-10 1.6"/>
+    <path d="M155 1.5l4 14.5h.5L164 2h.5l4.5 14h.5l4-14.5M187 1.2v15.6M200 2h12m-6 0v14.8M225 1.2v15.6m0-8h11m0-7.6v15.6"/>
+    <path d="M272 16.5L278.2 2h.6l6.2 14.5M274 12h9"/>
+  </g>
+  <!-- ROAD -->
+  <g stroke-width="6">
+    <path d="M4 107V37h23c28 0 28 39 0 39H4m22 0 23 30"/>
+    <circle cx="104" cy="71" r="34"/>
+    <path d="M156 106l30-69h1l30 69"/>
+    <path d="M236 37h14a34 34 0 0 1 0 68h-14z"/>
+  </g>
+  <path fill="#bc883a" stroke="none" d="M159 79h55v5h-8v10h-5c-2-13-27-13-29 0h-5V84h-8z"/>
+</svg>

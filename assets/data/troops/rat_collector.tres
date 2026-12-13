@@ -1,8 +1,8 @@
 [gd_resource type="Resource" script_class="Troop" format=3 uid="uid://ddsa2d1gsf4xt"]
 
 [ext_resource type="Script" uid="uid://dgcrivy0014vd" path="res://scripts/enemies/troops/troop.gd" id="1"]
+[ext_resource type="Texture2D" uid="uid://bw1thcvv5tf3v" path="res://assets/sprites/enemies/rat_collectors.png" id="4_ljoyw"]
 [ext_resource type="Script" uid="uid://6lmw73mlflxf" path="res://scripts/enemies/abilities/enemy_ability.gd" id="ability"]
-[ext_resource type="Texture2D" uid="uid://dvf5rdlht84ys" path="res://assets/sprites/enemies/rat_collector.svg" id="icon"]
 [ext_resource type="PackedScene" path="res://assets/models/enemies/elite/rat_collector.tscn" id="model"]
 [ext_resource type="Resource" uid="uid://nlewhl04qto1" path="res://assets/data/troops/rats.tres" id="rats"]
 [ext_resource type="Script" uid="uid://dtbssgt5aoiuj" path="res://scripts/enemies/abilities/summon_rats_ability.gd" id="skill"]
@@ -18,8 +18,8 @@ tags = Array[StringName]([&"ground", &"support"])
 troop_name = "rat_collector"
 name_key = "troop.rat_collector.name"
 sort_order = 34
-icon = ExtResource("icon")
-accent_color = Color(0.52, 0.39, 0.53, 1)
+icon = ExtResource("4_ljoyw")
+accent_color = Color(0.6583083, 0.51853555, 0.6660323, 1)
 melee_damage = 3.0
 max_health = 600.0
 speed_multiplier = 0.7

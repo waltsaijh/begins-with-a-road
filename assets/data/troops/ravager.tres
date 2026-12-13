@@ -5,13 +5,8 @@
 [ext_resource type="PackedScene" path="res://assets/models/enemies/art_g/ravager.tscn" id="2"]
 [ext_resource type="Script" uid="uid://by1vmxx24hncs" path="res://scripts/enemies/abilities/sabotage_ability.gd" id="2_ntb4u"]
 [ext_resource type="Texture2D" uid="uid://dqpfhn8k2ljvn" path="res://assets/sprites/enemies/ravager.png" id="3"]
-
-[ext_resource type="Script" path="res://scripts/enemies/abilities/roar_ability.gd" id="call"]
+[ext_resource type="Script" uid="uid://bflepkbj72fhg" path="res://scripts/enemies/abilities/roar_ability.gd" id="call"]
 [ext_resource type="Resource" path="res://assets/data/troops/elite_soldier.tres" id="elite"]
-
-[sub_resource type="Resource" id="Call"]
-script = ExtResource("call")
-summoned_troop = ExtResource("elite")
 
 [sub_resource type="Resource" id="Resource_h6hxj"]
 script = ExtResource("2_ntb4u")
@@ -22,6 +17,10 @@ targets = 2
 until_wave_end = true
 beam_origin = Vector3(0.04, 2.33, 1.06)
 lightning = true
+
+[sub_resource type="Resource" id="Call"]
+script = ExtResource("call")
+summoned_troop = ExtResource("elite")
 
 [resource]
 script = ExtResource("1")

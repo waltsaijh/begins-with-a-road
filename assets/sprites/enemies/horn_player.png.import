@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://dvf5rdlht84ys"
-path="res://.godot/imported/rat_collector.svg-2e27de099a2da2d12175ad677ad4a4ef.ctex"
+uid="uid://dvtkd3y6rydue"
+path="res://.godot/imported/horn_player.png-aa4909339e63eb52fd853cc7a168a62d.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/sprites/enemies/rat_collector.svg"
-dest_files=["res://.godot/imported/rat_collector.svg-2e27de099a2da2d12175ad677ad4a4ef.ctex"]
+source_file="res://assets/sprites/enemies/horn_player.png"
+dest_files=["res://.godot/imported/horn_player.png-aa4909339e63eb52fd853cc7a168a62d.ctex"]
 
 [params]
 
@@ -38,6 +38,3 @@ process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
 process/size_limit=0
 detect_3d/compress_to=1
-svg/scale=1.0
-editor/scale_with_editor_scale=false
-editor/convert_colors_with_editor_theme=false

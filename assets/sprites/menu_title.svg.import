@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://d0qalns4s2qkk"
-path="res://.godot/imported/horn_player.svg-490c18c7469ed35a81ef37e3319dcd53.ctex"
+uid="uid://b8bitpcngytr1"
+path="res://.godot/imported/menu_title.svg-64782467d1ee7b6853136e4666b4b674.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/sprites/enemies/horn_player.svg"
-dest_files=["res://.godot/imported/horn_player.svg-490c18c7469ed35a81ef37e3319dcd53.ctex"]
+source_file="res://assets/sprites/menu_title.svg"
+dest_files=["res://.godot/imported/menu_title.svg-64782467d1ee7b6853136e4666b4b674.ctex"]
 
 [params]
 
