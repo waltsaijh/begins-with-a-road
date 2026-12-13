@@ -1,0 +1,33 @@
+[gd_resource type="Resource" script_class="Troop" format=3 uid="uid://d3yu5dws0lw26"]
+
+[ext_resource type="Script" uid="uid://dgcrivy0014vd" path="res://scripts/enemies/troops/troop.gd" id="1"]
+[ext_resource type="Script" uid="uid://6lmw73mlflxf" path="res://scripts/enemies/abilities/enemy_ability.gd" id="ability"]
+[ext_resource type="Texture2D" uid="uid://ciyl4h3wseqyp" path="res://assets/sprites/enemies/large_rats.png" id="icon"]
+[ext_resource type="PackedScene" path="res://assets/models/enemies/art_g/large_rats.tscn" id="model"]
+[ext_resource type="Resource" uid="uid://nlewhl04qto1" path="res://assets/data/troops/rats.tres" id="rats"]
+[ext_resource type="Script" uid="uid://dtbssgt5aoiuj" path="res://scripts/enemies/abilities/summon_rats_ability.gd" id="skill"]
+
+[sub_resource type="Resource" id="DeathBurst"]
+script = ExtResource("skill")
+summoned_troop = ExtResource("rats")
+death_only = true
+death_burst = 3
+
+[resource]
+script = ExtResource("1")
+cohort_size = 3
+abilities = Array[ExtResource("ability")]([SubResource("DeathBurst")])
+tags = Array[StringName]([&"ground", &"swarm", &"armored"])
+troop_name = "large_rats"
+name_key = "troop.large_rats.name"
+sort_order = 35
+icon = ExtResource("icon")
+accent_color = Color(0.46, 0.57, 0.7, 1)
+melee_damage = 0.5
+melee_interval = 0.5
+debug_color = Color(0.46, 0.57, 0.7, 1)
+max_health = 200.0
+speed_multiplier = 1.13
+route_selection = 0
+model = ExtResource("model")
+model_scale = Vector3(1.05, 1.05, 1.05)

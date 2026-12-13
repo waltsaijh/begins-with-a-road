@@ -32,6 +32,18 @@ var troop: Troop:
 @export var fixed_start := false
 ## Spawn only at the latest player-placed camp. Fall back to start_index if no camp fits.
 @export var latest_added_start := false
+## One-based placement order. Zero keeps the original entrance policy.
+@export_range(0, 32, 1, "or_greater") var added_start_number := 0
+
+## A single editor Undo action must restore the entire entrance selection.
+var entrance_settings: Dictionary:
+	get:
+		return {"base": start_index, "fixed": fixed_start, "latest": latest_added_start, "added": added_start_number}
+	set(value):
+		start_index = value.base
+		fixed_start = value.fixed
+		latest_added_start = value.latest
+		added_start_number = value.added
 
 @warning_ignore("integer_division")
 func spawn_tick(index: int) -> int:
@@ -61,4 +73,5 @@ func configuration_error() -> String:
 	if start_tick < 0 or interval_ticks < 0: return "開始刻度與間隔不可小於 0"
 	if enemy_count < 1 or batch_size < 1: return "出生數量與批次大小必須大於 0"
 	if start_index < 0: return "入口索引不可小於 0"
+	if added_start_number < 0 or (added_start_number > 0 and latest_added_start): return "新增入口設定有衝突"
 	return ""

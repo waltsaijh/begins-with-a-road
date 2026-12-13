@@ -6,6 +6,7 @@ const CONTACT := 1.0
 @onready var stomp: AnimationPlayer = $Stomp
 var _recovery := -1.0
 var _attacking := false
+var _calling := false
 
 func _ready() -> void:
 	super()
@@ -16,7 +17,23 @@ func advance_motion(delta: float, blend: float) -> void:
 	if _recovery >= 0.0:
 		_recovery += delta
 
-func update_melee_pose(progress: float) -> void:
+func play_roar() -> void:
+	$Stomp/Roar.play()
+
+func update_melee_pose(progress: float, call_progress := -1.0) -> void:
+	if call_progress >= 0.0:
+		if not _calling:
+			$Arrival.stop(true)
+			_recovery = -1.0
+			_attacking = false
+			stomp.play(&"call")
+			_calling = true
+		stomp.seek(call_progress*stomp.get_animation(&"call").length, true)
+		return
+	if _calling:
+		stomp.seek(0.0, true)
+		stomp.stop(true)
+		_calling = false
 	# Walk motion updates the same rig first. Sample the authored pose last,
 	# using the simulation's interception timer rather than a second windup.
 	if _recovery >= 0.0:

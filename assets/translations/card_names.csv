@@ -525,7 +525,7 @@ enemy.intelligence.heavy,Shielded heavy infantry. Prefers heavily defended route
 enemy.intelligence.quickfeet,Small and fast. Prefers lightly defended routes.,體型小、腳程快，偏好防守薄弱的路線。
 enemy.intelligence.rats,Low health. Cohorts of five share a route; each rat takes damage separately.,低生命，每群 5 隻共用路線，個別承受傷害。
 enemy.stomp,"When blocked, rears for 1s and instantly kills all soldiers within 1 tile in front.",被攔截時起揚 1 秒，重踏秒殺正面 1 格內所有士兵。
-enemy.intelligence.ravager,"Charges for 1.2s, then disables up to two towers within 3 tiles until the wave ends, even after it dies; 8s cooldown after casting or cancellation. Follows its fixed road and can be slowed and blocked. Immune to Hunting execution. Reaching the goal ends the run.","蓄力 1.2 秒後，癱瘓 3 格內最多兩座塔直到波次結束，即使牠死亡也不會解除；施放或取消後冷卻 8 秒。
+enemy.intelligence.ravager,"Every 6s, stops and roars, flinging 4 Elite Soldiers onto the road within 5 tiles. Charges for 1.2s, then disables up to two towers within 3 tiles until the wave ends, even after it dies. The cooldown is 8s after casting or cancellation. Follows its fixed road and can be slowed and blocked. Immune to Hunting execution. Reaching the goal ends the run.","每 6 秒停下大吼，將 4 名精銳士兵拋到周圍 5 格內的道路上。蓄力 1.2 秒後，癱瘓 3 格內最多兩座塔直到波次結束，即使牠死亡也不會解除。施放或取消後冷卻 8 秒。
 可被減速與攔截，無法被處決；抵達終點即失敗。"
 enemy.intelligence.rook,"Follows the roads most allies take. Draws eligible single-target fire within 3.5 tiles until its shield breaks; priority, distance, then spawn order break ties.",跟著多數友軍走的道路。護盾破裂前吸引3.5 格內的單體火力。
 enemy.intelligence.scout,Uses the newest surviving complete routes. Routes established in the same wave can share traffic.,只走最新一批仍有效的完整道路
@@ -1020,3 +1020,8 @@ Guard respawn　{respawn} s","造價　{price} 金幣
 "campaign.upgrade_open.body","Click the base and look at its progress bar.","點擊基地，看看等級旁的進度條吧。"
 "campaign.upgrade_choose.body","Choose one new command ability. Your choice shapes which spells arrive in future waves.","每次升級都能選一項新能力。看看各項能力會提供哪些法術牌，再決定您想怎麼支援防線。"
 troop.breaker.name,Linebreaker,破陣兵
+troop.large_rats.name,Armored Rat Pack,大老鼠群
+enemy.story.large_rats,Three broad backs clad in steel lead a trail of tiny paws.,三副鋼甲沿路起伏，甲片下藏著更多細碎的腳步聲。
+enemy.intelligence.large_rats,Three armored rats share a route. Each has 200 HP and releases three ordinary rats on death.,每群 3 隻共用路線，每隻有 200 點生命，死亡時各召喚 3 隻普通老鼠。
+enemy.ability.ravager_call,"Every {interval}s, stops and roars, flinging 4 Elite Soldiers onto the road within {radius} tiles. Summoned soldiers grant no kill gold.",每 {interval} 秒停下大吼，將 4 名精銳士兵拋到周圍 {radius} 格內的道路上。擊殺召喚士兵不提供金幣。
+enemy.ability.rats_on_death,On death releases {count} rats that follow the remaining road and grant no kill gold.,死亡時召喚 {count} 隻老鼠，沿剩餘道路前進，擊殺召喚鼠不提供金幣。

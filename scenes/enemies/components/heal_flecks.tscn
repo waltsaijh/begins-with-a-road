@@ -1,0 +1,35 @@
+[gd_scene format=3]
+
+[sub_resource type="StandardMaterial3D" id="Spark"]
+transparency = 1
+shading_mode = 0
+cull_mode = 2
+vertex_color_use_as_albedo = true
+
+[sub_resource type="PrismMesh" id="Fleck"]
+material = SubResource("Spark")
+size = Vector3(0.044, 0.099, 0.038)
+
+[sub_resource type="Gradient" id="Colors"]
+offsets = PackedFloat32Array(0, 0.13, 0.55, 1)
+colors = PackedColorArray(0.75, 0.015, 0.045, 0, 1, 0.055, 0.07, 1, 1, 0.2, 0.17, 1, 0.94, 0.025, 0.09, 0)
+
+[node name="HealFlecks" type="CPUParticles3D"]
+cast_shadow = 0
+emitting = false
+one_shot = true
+local_coords = true
+amount = 15
+lifetime = 0.68
+explosiveness = 0.75
+mesh = SubResource("Fleck")
+emission_shape = 3
+emission_box_extents = Vector3(0.4, 0.24, 0.4)
+direction = Vector3(0, 1, 0)
+spread = 10.0
+gravity = Vector3(0, 0.45, 0)
+initial_velocity_min = 1.1
+initial_velocity_max = 1.85
+scale_amount_min = 0.6
+scale_amount_max = 1.2
+color_ramp = SubResource("Colors")

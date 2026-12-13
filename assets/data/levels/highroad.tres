@@ -409,9 +409,16 @@ start_tick = 56
 enemy_count = 1
 fixed_start = true
 
+[sub_resource type="Resource" id="LargeRatPack"]
+script = ExtResource("3_xdshe")
+troop_path = "res://assets/data/troops/large_rats.tres"
+start_tick = 24
+enemy_count = 3
+interval_ticks = 4
+
 [sub_resource type="Resource" id="Resource_ryw66"]
 script = ExtResource("2_ln8wr")
-groups = Array[ExtResource("3_xdshe")]([SubResource("BreakerIntro"), SubResource("Resource_cfkhs"), SubResource("Resource_jrnfs"), SubResource("Resource_lkskt"), SubResource("Resource_ygw28"), SubResource("Resource_nwg2l")])
+groups = Array[ExtResource("3_xdshe")]([SubResource("BreakerIntro"), SubResource("Resource_cfkhs"), SubResource("Resource_jrnfs"), SubResource("Resource_lkskt"), SubResource("Resource_ygw28"), SubResource("Resource_nwg2l"), SubResource("LargeRatPack")])
 move_speed = 1.5
 reward = 20
 

@@ -2,8 +2,17 @@
 
 [ext_resource type="Animation" path="res://assets/models/enemies/art_g/ravager_stomp.tres" id="stomp"]
 
+[ext_resource type="Animation" path="res://assets/models/enemies/art_g/ravager_call.tres" id="call"]
+[ext_resource type="AudioStream" path="res://assets/audio/enemies/ravager_roar.mp3" id="roar"]
+
 [sub_resource type="AnimationLibrary" id="stomp_library"]
-_data = {&"stomp": ExtResource("stomp")}
+_data = {&"stomp": ExtResource("stomp"), &"call": ExtResource("call")}
 
 [node name="Stomp" type="AnimationPlayer"]
 libraries/ = SubResource("stomp_library")
+
+[node name="Roar" type="AudioStreamPlayer" parent="."]
+stream = ExtResource("roar")
+bus = &"Combat"
+volume_db = -8.0
+playback_type = 1

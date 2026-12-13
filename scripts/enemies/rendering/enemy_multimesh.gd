@@ -29,6 +29,8 @@ var _batches := {}
 const HIT_FLASH_SECONDS := 0.12
 const HEAL_FLASH_SECONDS := 0.9
 const HIT_PUSH := 0.05
+const Flight := preload("res://assets/models/enemies/art_g/elite_flight.tres")
+const HealFlecks := preload("res://scenes/enemies/components/heal_flecks.tscn")
 
 func _ready() -> void:
 	# Sample a coherent snapshot after all logical movement, then submit once/frame.
@@ -71,6 +73,7 @@ func add_enemy(enemy: Node3D, formation := Vector3.ZERO) -> void:
 	var appearance := Appearance.new(enemy.troop,self,_poses[-1].walk_phase)
 	if is_instance_valid(appearance.instance) and appearance.instance.has_method("play_stomp_impact"):
 		enemy.stomped.connect(appearance.instance.play_stomp_impact)
+		enemy.roared.connect(appearance.instance.play_roar)
 	if enemy.route.has("connector") and is_instance_valid(appearance.instance):
 		var arrival := appearance.instance.get_node_or_null("Arrival") as AnimationPlayer
 		if arrival != null:
@@ -92,7 +95,23 @@ func add_enemy(enemy: Node3D, formation := Vector3.ZERO) -> void:
 	enemy.tree_exiting.connect(remove_enemy.bind(enemy), CONNECT_ONE_SHOT)
 	enemy.arrived.connect(remove_enemy, CONNECT_ONE_SHOT)
 	enemy.died.connect(_on_enemy_died, CONNECT_ONE_SHOT)
+	enemy.healed.connect(_show_heal.bind(enemy))
 	update_enemy(enemy)
+
+func _show_heal(enemy: Node3D) -> void:
+	if not _slots.has(enemy): return
+	var flecks := enemy.get_node_or_null("HealFlecks") as CPUParticles3D
+	if flecks == null:
+		flecks = HealFlecks.instantiate()
+		enemy.add_child(flecks)
+		flecks.finished.connect(flecks.queue_free)
+	var height: float = _appearances[_slots[enemy]].head.y
+	var size := clampf(height, 0.65, 2.0)
+	flecks.scale = Vector3.ONE * size
+	flecks.global_position = death_position(enemy) + Vector3.UP * (height * 0.42)
+	flecks.speed_scale = CombatClock.speed(enemy)
+	flecks.restart()
+	flecks.emitting = true
 
 func _play_boss_arrival(_point: Vector3, arrival: AnimationPlayer) -> void:
 	arrival.play(&"landing_roar")
@@ -127,6 +146,12 @@ func update_enemy(enemy: Node3D) -> void:
 		back.y = 0.0
 		if back.length_squared() > 0.0001: push = back.normalized()*HIT_PUSH*flash*flash*display.basis.get_scale().x
 	display.origin += enemy.summon_display_offset()
+	if enemy.throw_duration > 0.0 and enemy.summon_hop_remaining > 0.0:
+		var t: float = 1.0 - enemy.summon_hop_remaining / enemy.throw_duration
+		var roll := Basis(Flight.rotation_track_interpolate(0, t*Flight.length))
+		var pivot := Vector3.UP * 0.5
+		display.origin += display.basis * (pivot - roll*pivot)
+		display.basis = display.basis * roll
 	var appearance: RefCounted = _appearances[slot]
 	var model_transform: Transform3D = appearance.transform_for(display)
 	if is_instance_valid(appearance.instance) and appearance.instance.has_method("update_ability_pose"):
@@ -135,7 +160,7 @@ func update_enemy(enemy: Node3D) -> void:
 		var progress := 0.0
 		if is_instance_valid(enemy.engaged_by):
 			progress = clampf(1.0-enemy.engaged_by.enemy_timer/enemy.melee_interval,0.0,1.0)
-		appearance.instance.update_melee_pose(progress)
+		appearance.instance.update_melee_pose(progress, enemy.call_progress)
 	head_positions[slot] = model_transform*appearance.head
 	if push != Vector3.ZERO:
 		model_transform.origin += push
@@ -207,7 +232,7 @@ func _on_enemy_died(enemy: Node3D) -> void:
 		basis = map.global_basis*Basis.from_scale(map.cell_size)
 		shift = basis*shift
 	# Keep the last visual avoidance offset when logical death removes the model.
-	death_effects.emit_at(enemy.global_position+shift, basis)
+	death_effects.emit_at(enemy.global_position+shift+enemy.summon_display_offset(), basis)
 	remove_enemy(enemy)
 
 func remove_enemy(enemy: Node3D) -> void:

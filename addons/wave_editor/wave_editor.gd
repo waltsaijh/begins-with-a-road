@@ -2,7 +2,7 @@
 extends VBoxContainer
 ## Scene-authored editor surface. Resource edits participate in Godot Undo/Redo.
 const VIEW_PATH := "res://addons/wave_editor/wave_editor.tscn"
-const VIEW_CONTROLS := [&"ActPicker", &"AddAct", &"DeleteAct", &"AddWave", &"DeleteWave", &"ExpandAfterAct"]
+const VIEW_CONTROLS := [&"ActPicker", &"AddAct", &"DeleteAct", &"AddWave", &"DeleteWave", &"ExpandAfterAct", &"EntranceField"]
 var editor_plugin: EditorPlugin
 var level: LevelDefinition
 var selected_act := 0
@@ -15,6 +15,8 @@ var _saved_signatures := {}
 var _pending_level: LevelDefinition
 var _watched: Array[Resource] = []
 var _profiles: Array[Troop] = []
+var _base_count := 0
+var _planned_starts := PackedInt32Array()
 var _local_undo := UndoRedo.new()
 var _rebuilding_view := false
 
@@ -92,7 +94,7 @@ func _bind_view() -> void:
 	%Duplicate.pressed.connect(duplicate_group)
 	%Delete.pressed.connect(delete_group)
 	%TroopPicker.item_selected.connect(_choose_troop)
-	%EntrancePicker.item_selected.connect(func(index: int): edit_group_property("start_index", index))
+	%EntrancePicker.item_selected.connect(_choose_entrance)
 	for entry in [[%StartTick, "start_tick"], [%Count, "enemy_count"], [%Batch, "batch_size"], [%IntervalTicks, "interval_ticks"]]:
 		entry[0].value_changed.connect(_number_changed.bind(entry[1]))
 	%Reward.value_changed.connect(func(value: float):
@@ -165,6 +167,51 @@ func _number_changed(value: float, property: String) -> void:
 func edit_group_property(property: String, value: Variant) -> void:
 	if _refreshing or current_group() == null: return
 	_change(current_group(), property, value, "修改出生群組")
+
+func _choose_entrance(index: int) -> void:
+	edit_group_property("entrance_settings", %EntrancePicker.get_item_metadata(index))
+
+func _entrance_option(label: String, settings: Dictionary, selected: bool, hint: String) -> void:
+	var picker: OptionButton = %EntrancePicker
+	var index := picker.item_count
+	picker.add_item(label)
+	picker.set_item_metadata(index, settings)
+	picker.set_item_tooltip(index, hint)
+	if selected:
+		picker.select(index)
+		picker.tooltip_text = hint
+
+func _refresh_entrances(group: WaveSpawnGroup) -> void:
+	%EntrancePicker.clear()
+	%EntrancePicker.tooltip_text = ""
+	_planned_starts.clear()
+	_base_count = 0
+	if level == null: return
+	var cells = level.endpoint_layout().start_cells
+	_base_count = cells.size()
+	var completed := selected_wave
+	for i in selected_act:
+		if level.acts[i] != null: completed += level.acts[i].waves.size()
+	for n in range(1, completed+1):
+		if level.expands_after(n): _planned_starts.append(_base_count + _planned_starts.size())
+	if group == null: return
+	var base := group.start_index
+	var original := not group.latest_added_start and group.added_start_number == 0
+	for i in _base_count:
+		var here := original and base == i
+		_entrance_option("固定入口 %d" % (i+1), {"base":i,"fixed":true,"latest":false,"added":0},
+			here and group.fixed_start, "只從入口 %d %s 出兵" % [i+1,cells[i]])
+		_entrance_option("入口 %d＋自動分流" % (i+1), {"base":i,"fixed":false,"latest":false,"added":0},
+			here and not group.fixed_start, "入口 %d %s 與玩家新增的入口依權重分配" % [i+1,cells[i]])
+	var fallback := "若未建成，改從入口 %d 出兵" % (base+1)
+	for number in range(1, _planned_starts.size()+1):
+		_entrance_option("新增入口 %d" % number, {"base":base,"fixed":true,"latest":false,"added":number},
+			group.added_start_number == number, "玩家第 %d 個新增入口。%s" % [number,fallback])
+	if group.added_start_number > _planned_starts.size():
+		_entrance_option("新增入口 %d（未開放）" % group.added_start_number, group.entrance_settings, true, fallback)
+	if not _planned_starts.is_empty() or group.latest_added_start:
+		_entrance_option("最新入口", {"base":base,"fixed":true,"latest":true,"added":0},
+			group.latest_added_start, "只從玩家最後新增的入口出兵。"+fallback)
 
 func _choose_troop(index: int) -> void:
 	if _refreshing or index < 0 or index >= _profiles.size(): return
@@ -283,15 +330,18 @@ func _refresh_preview() -> void:
 	%PreviewSlider.set_value_no_signal(preview_tick)
 	%PreviewTick.set_value_no_signal(preview_tick)
 	%PreviewLabel.text = "%d 格 = %.2f 秒" % [preview_tick, preview_tick*WaveSpawnGroup.TICK_SECONDS]
-	var counts := {}
-	if wave != null:
-		for group in wave.groups:
-			if group == null: continue
-			var name := group.troop.troop_name if group.troop != null else "未設定"
-			counts[name] = int(counts.get(name, 0))+group.count_at(preview_tick)
+	var counts := WaveSpawnSchedule.counts_by_origin(wave, _planned_starts, preview_tick)
 	var parts := PackedStringArray()
-	for name in counts: parts.append("%s %d 隻" % [name, counts[name]])
-	%PreviewCounts.text = "預覽已出生："+" · ".join(parts)
+	var origins := counts.keys()
+	origins.sort()
+	for origin: int in origins:
+		var label := "入口 %d" % (origin+1) if origin < _base_count else "新增入口 %d" % (origin-_base_count+1)
+		var roster := PackedStringArray()
+		for profile: Troop in counts[origin]:
+			roster.append("%s %d 隻" % [profile.troop_name, counts[origin][profile]])
+		parts.append(label+"　"+"、".join(roster))
+	%PreviewCounts.text = "預覽已出生：" + ("0 隻" if parts.is_empty() else "　｜　".join(parts))
+	%PreviewCounts.tooltip_text = "假設預定入口皆已建成。自動分流按洗牌前的順序預覽，實戰各入口的出兵先後可能不同。"
 	%Schedule.configure(wave, selected_group, preview_tick)
 
 func _refresh() -> void:
@@ -352,10 +402,7 @@ func _refresh() -> void:
 		%TroopPicker.add_icon_item(profile.icon, profile.localized_name())
 		%TroopPicker.set_item_tooltip(%TroopPicker.item_count-1, profile.resource_path)
 		%TroopPicker.get_popup().set_item_icon_modulate(%TroopPicker.item_count-1, profile.accent_color)
-	%EntrancePicker.clear()
-	if level != null:
-		var layout := level.endpoint_layout()
-		for i in layout.start_cells.size(): %EntrancePicker.add_item("入口 %d · %s" % [i+1, layout.start_cells[i]])
+	_refresh_entrances(group)
 	if group != null:
 		var profile_index := -1
 		for i in _profiles.size():
@@ -369,7 +416,6 @@ func _refresh() -> void:
 		%Count.value = group.enemy_count
 		%Batch.value = group.batch_size
 		%IntervalTicks.value = group.interval_ticks
-		if group.start_index < %EntrancePicker.item_count: %EntrancePicker.select(group.start_index)
 		%StartSeconds.text = "%.2f 秒" % (group.start_tick*0.25)
 		%IntervalSeconds.text = "%.2f 秒" % (group.interval_ticks*0.25)
 		%RangeLabel.text = "出生區間：%.2f–%.2f 秒 · %s" % [group.start_tick*0.25, group.end_tick()*0.25, "Uniform" if group.troop != null and group.troop.route_selection == Troop.RouteSelection.UNIFORM else "Softmax"]
@@ -413,7 +459,7 @@ func _signature(document: LevelDefinition) -> String:
 			data.append([wave.reward, wave.move_speed, wave.boss_min_goal_distance, wave.boss_min_route_length, wave.groups.size()])
 			for group in wave.groups:
 				if group == null: data.append(null); continue
-				data.append([_profile_signature(group.troop), group.start_tick, group.enemy_count, group.batch_size, group.interval_ticks, group.start_index])
+				data.append([_profile_signature(group.troop), group.start_tick, group.enemy_count, group.batch_size, group.interval_ticks, group.entrance_settings])
 	return var_to_str(data)
 
 func _profile_signature(profile: Troop) -> Array:
