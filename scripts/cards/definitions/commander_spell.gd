@@ -112,4 +112,4 @@ func hit_enemies(combat: Node, cell: Vector3i, direction := Vector3.ZERO) -> voi
 		match kind:
 			&"lightning": enemy.stun(1)
 			&"last": enemy.stun(2)
-			&"bind": enemy.apply_slow(0.7,3,preload("res://assets/sprites/effects/slowness.png"))
+			&"bind": enemy.apply_slow(0.7,3,EffectIcons.SLOWNESS)

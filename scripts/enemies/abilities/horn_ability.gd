@@ -7,7 +7,7 @@ extends EnemyAbility
 @export_range(0.1, 10.0, 0.1) var radius := 2.5
 @export_range(0.0, 2.0, 0.05) var speed_bonus := 0.4
 @export_range(0.1, 10.0, 0.1) var duration := 2.0
-@export var icon: Texture2D = preload("res://assets/sprites/effects/agile.png")
+@export var icon: Texture2D = EffectIcons.AGILE
 var clock := 0.0
 var remaining := 0.0
 

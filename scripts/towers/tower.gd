@@ -92,8 +92,8 @@ func _refresh_disable_visual() -> void:
 	var disabled := is_disabled()
 	if disabled and not is_instance_valid(_disable_icon):
 		_disable_icon = Sprite3D.new()
-		_disable_icon.texture = preload("res://assets/sprites/effects/disabled.svg")
-		_disable_icon.pixel_size = 0.009
+		_disable_icon.texture = EffectIcons.DISABLED
+		_disable_icon.pixel_size = EffectIcons.TOWER_ICON_WIDTH / _disable_icon.texture.get_width()
 		_disable_icon.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 		_disable_icon.no_depth_test = true
 		_disable_icon.hide()

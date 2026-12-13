@@ -163,8 +163,8 @@ func _warm_world() -> void:
 	# StandardMaterial3D code; the first bomber hit compiled it mid-wave.
 	for at in [Vector3(1.8, 0.9, 0.6), Vector3(-1.6, 0.9, 0.6)]:
 		var icon := Sprite3D.new()
-		icon.texture = preload("res://assets/sprites/effects/disabled.svg")
-		icon.pixel_size = 0.009
+		icon.texture = EffectIcons.DISABLED
+		icon.pixel_size = EffectIcons.TOWER_ICON_WIDTH / icon.texture.get_width()
 		icon.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 		icon.no_depth_test = true
 		icon.position = at

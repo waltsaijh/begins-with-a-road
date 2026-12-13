@@ -12,7 +12,7 @@ const RoadTrail = preload("res://scripts/enemies/abilities/road_trail.gd")
 ## Strip width in tiles.
 @export_range(0.05, 1.0, 0.01) var width := 0.16
 @export_range(0.0, 1.0, 0.01) var opacity := 0.35
-@export var icon: Texture2D = preload("res://assets/sprites/effects/agile.png")
+@export var icon: Texture2D = EffectIcons.AGILE
 var _last: Variant = null
 
 func start() -> void:

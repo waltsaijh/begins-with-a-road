@@ -42,7 +42,7 @@ var stun_remaining := 0.0
 
 func stun(seconds: float) -> void:
 	stun_remaining = maxf(stun_remaining, seconds)
-	set_effect_icon(&"stun", preload("res://assets/sprites/effects/disabled.svg"))
+	set_effect_icon(&"stun", EffectIcons.DISABLED)
 var _haste_bonus := 0.0
 var _haste_remaining := 0.0
 var _haste_effects: Dictionary[StringName, Dictionary] = {}
@@ -161,13 +161,12 @@ func _refresh_haste() -> void:
 ## Temporary extra damage reduction from a shielded guardian (strongest wins).
 var _guard_reduction := 0.0
 var _guard_remaining := 0.0
-const GUARD_ICON: Texture2D = preload("res://assets/sprites/effects/guarded.svg")
 
 func apply_guard(reduction: float, duration: float) -> void:
 	if not can_be_targeted() or not is_finite(reduction) or not is_finite(duration) or reduction <= 0 or duration <= 0: return
 	_guard_reduction = maxf(_guard_reduction if _guard_remaining > 0.0 else 0.0, clampf(reduction, 0.0, 0.95))
 	_guard_remaining = maxf(_guard_remaining, duration)
-	set_effect_icon(&"guard", GUARD_ICON)
+	set_effect_icon(&"guard", EffectIcons.GUARDED)
 
 func _speed_factor(delta: float) -> float:
 	if _guard_remaining > 0.0:
@@ -200,7 +199,7 @@ func apply_frost(strength: float, duration: float, cap: float) -> void:
 	if not can_be_targeted() or not is_finite(strength) or not is_finite(duration) or strength <= 0 or duration <= 0 or not is_finite(cap) or cap <= 0 or cap >= 1: return
 	_frost.append({"strength":strength,"remaining":duration,"cap":cap})
 	if BalanceTrace.enabled: BalanceTrace.event("debuff",str(enemy_id),{"kind":"frost","strength":strength,"seconds":duration})
-	set_effect_icon(&"frost",preload("res://assets/sprites/effects/slowness.png"))
+	set_effect_icon(&"frost",EffectIcons.SLOWNESS)
 
 func knock_back(distance: float) -> void:
 	if not can_be_targeted() or not is_finite(distance) or distance <= 0 or waypoints.size() < 2: return
