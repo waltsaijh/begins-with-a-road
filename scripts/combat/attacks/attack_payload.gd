@@ -38,7 +38,8 @@ func apply(target: Node3D) -> void:
 		var at: Vector3 = target.global_position+Vector3.UP*height
 		HitSparks.hit(at, source.global_position if is_instance_valid(source) else at+Vector3.BACK, spark_kind, target)
 	target.take_damage(actual,source_id)
-	if not target.can_be_targeted():
+	# Check each victim, including splash and piercing hits. Spells apply separately.
+	if not target.can_be_targeted() or (target.troop != null and target.troop.has_tag(&"boss")):
 		return
 	if not frost.is_empty(): target.apply_frost(float(frost.strength), float(frost.duration), float(frost.maximum_slow))
 	if knockback > 0: target.knock_back(knockback)

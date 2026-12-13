@@ -193,7 +193,8 @@ func card_ground(card: BuildCard, anchor: Vector2i, turns: int) -> Array[Vector2
 		# The entrance remains on top; omit only the card's ground beneath it.
 		# A tower body on the entrance still reaches the terminal rejection below.
 		if pos in starts and not pos in footprint: continue
-		if occupied.has(pos) and pos in roads and not pos in footprint: continue
+		# Existing towers and special tiles stay on top of overlapping road cells.
+		if (occupied.has(pos) or special_occupied.has(pos)) and pos in roads and not pos in footprint: continue
 		result.append(pos)
 	return result
 
