@@ -519,8 +519,8 @@ enemy.intelligence.heavy,Shielded heavy infantry. Prefers heavily defended route
 enemy.intelligence.quickfeet,Small and fast. Prefers lightly defended routes.,體型小、腳程快，偏好防守薄弱的路線。
 enemy.intelligence.rats,Low health. Cohorts of five share a route; each rat takes damage separately.,低生命，每群 5 隻共用路線，個別承受傷害。
 enemy.stomp,"When blocked, rears for 1s and instantly kills all soldiers within 1 tile in front.",被攔截時起揚 1 秒，重踏秒殺正面 1 格內所有士兵。
-enemy.intelligence.ravager,"Every 6s, stops and roars, flinging 4 Elite Soldiers onto the road within 5 tiles. Charges for 1.2s, then disables up to two towers within 3 tiles until the wave ends, even after it dies. The cooldown is 8s after casting or cancellation. Follows its fixed road and can be slowed and blocked. Immune to Hunting execution. Reaching the goal ends the run.","每 6 秒停下大吼，將 4 名精銳士兵拋到周圍 5 格內的道路上。蓄力 1.2 秒後，癱瘓 3 格內最多兩座塔直到波次結束，即使牠死亡也不會解除。施放或取消後冷卻 8 秒。
-可被減速與攔截，無法被處決；抵達終點即失敗。"
+enemy.intelligence.ravager,"Every 6s, stops and roars, flinging 4 Elite Soldiers onto the road within 5 tiles. Charges for 1.2s, then disables up to two towers within 3 tiles until the wave ends, even after it dies. The cooldown is 8s after casting or cancellation. Ignores tower effects such as slows and knockback. Spells and interception still work. Immune to Hunting execution. Reaching the goal ends the run.","每 6 秒停下大吼，將 4 名精銳士兵拋到周圍 5 格內的道路上。蓄力 1.2 秒後，癱瘓 3 格內最多兩座塔直到波次結束，即使牠死亡也不會解除。施放或取消後冷卻 8 秒。
+免疫防禦塔的緩速、擊退等附加效果，法術與攔截仍有效，無法被處決；抵達終點即失敗。"
 enemy.intelligence.rook,"Follows the roads most allies take. Draws eligible single-target fire within 3.5 tiles until its shield breaks; priority, distance, then spawn order break ties.",跟著多數友軍走的道路。護盾破裂前吸引3.5 格內的單體火力。
 enemy.intelligence.scout,Uses the newest surviving complete routes. Routes established in the same wave can share traffic.,只走最新一批仍有效的完整道路
 enemy.intelligence.soldier,"Standard infantry, spread evenly across the routes.",標準步兵，平均分散在各條路線。
@@ -576,7 +576,7 @@ text.trail_ability.1,Leaves a road trail that speeds up other ground enemies by 
 text.enemy_codex_text.1,Shield %d,護盾 %d
 text.enemy_codex_text.2,Incoming damage reduced by %s%%.,受到的傷害降低 %s%%。
 text.enemy_codex_text.3,Cannot be intercepted by soldiers. Mortars require Air Strike to hit it; other shooting towers can attack it.,不能被士兵攔截。迫擊砲需要空襲遺物才能命中，其他射擊塔仍可攻擊。
-text.enemy_codex_text.4,"Can be slowed and intercepted, but Hunting cannot execute it. Reaching the goal ends the run immediately.",可被減速與攔截，但不能被狩獵處決；抵達終點便立即戰敗。
+text.enemy_codex_text.4,"Ignores tower effects such as slows and knockback. Spells and interception still work. Hunting cannot execute it. Reaching the goal ends the run immediately.",免疫防禦塔的緩速、擊退等附加效果，法術與攔截仍有效，但不能被狩獵處決；抵達終點便立即戰敗。
 text.enemy_codex_text.5,"Route behavior
 ","行進路線
 "

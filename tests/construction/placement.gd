@@ -50,7 +50,9 @@ func verify() -> void:
 	check(map.get_used_cells().size() == built_count and controller.revision == built_revision, "Upgrade regenerated a different preset's roads")
 	var changed_tower := Fixture.card("pocket", "crossfire")
 	check(towers.place_card(changed_tower, anchor) == null and map.get_used_cells().size() == built_count, "Wrong tower kind overlapped a built tower")
-	check(towers.place_card(Fixture.card("pocket"), Vector3i(3, 0, 0)) == null, "Compound footprint covered protected entrance")
+	check(towers.place_card(card, Vector3i.ZERO) == null, "Tower body cannot cover the entrance")
+	check(not Vector2i.ZERO in towers.card_ground(card,Vector2i(3,0),0), "Clip the road under the entrance")
+	check(towers.place_card(card, Vector3i(3,0,0)) != null, "Road overlap preserves the entrance")
 	scene.queue_free()
 	await get_tree().process_frame
 	for turn in 4:

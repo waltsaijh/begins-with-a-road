@@ -27,10 +27,10 @@ func display(profile: Troop) -> void:
 	instance.position = profile.model_offset
 	instance.rotation_degrees = profile.model_rotation_degrees
 	_fit_height = true
-	display_node(instance, profile.troop_name == "large_rats")
+	display_node(instance, profile.troop_name in ["large_rats", "breaker"])
 	_fit_height = false
 
-func display_node(instance: Node3D, fit_long_tail := false) -> void:
+func display_node(instance: Node3D, fit_full_turn := false) -> void:
 	_turn_width = 0.0
 	if _pivot != null:
 		_pivot.free()
@@ -56,7 +56,7 @@ func display_node(instance: Node3D, fit_long_tail := false) -> void:
 	if not is_zero_approx(spin_degrees_per_second):
 		# Every turn must fit, so frame the footprint diagonal.
 		var footprint := Vector2(bounds.size.x,bounds.size.z).length()
-		if fit_long_tail: _turn_width = footprint * 1.08
+		if fit_full_turn: _turn_width = footprint * 1.08
 		extent = maxf(0.3,maxf(bounds.size.y,footprint*0.62)) if _fit_height else maxf(extent,footprint)
 		_pivot.position = Vector3(center.x,0.0,center.z)
 		model.position -= _pivot.position

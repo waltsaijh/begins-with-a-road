@@ -290,6 +290,17 @@ func run() -> void:
 			check(not towers.validate_card(card,Vector3i(3,0,6)).is_empty(),"Special card cannot overlap rubble: "+id)
 	var same: BuildCard = BuildCard.from_parts(a.definition,a.definition.first_tile_preset())
 	check(not towers.validate_card(same,Vector3i(3,0,6)).is_empty(),"Normal tower cannot overwrite permanent event tiles")
+	var straight := preload("res://tests/construction/fixture.gd").card("straight")
+	var occupied: Dictionary = towers.special_occupied.duplicate()
+	for anchor in [Vector3i(3,0,7), Vector3i(9,0,8)]:
+		var plan: Dictionary = towers.construction_plan([{"card":straight,"anchor":anchor,"turns":0}])
+		check(plan.ok, "Road may overlap rubble or gems: "+plan.error)
+		if not plan.ok: continue
+		for pos in occupied:
+			check(not plan.ground.has(pos) and not plan.ports.has(pos), "Preview clips covered roads")
+		check(towers.place_card(straight,anchor) != null,"Allow clipped tower road")
+		check(towers.special_occupied == occupied,"Keep special objects after placement")
+		await wait_graph()
 	# Prefer unused eligible events before allowing a new cycle.
 	manager.seen.clear()
 	var drawn := {}

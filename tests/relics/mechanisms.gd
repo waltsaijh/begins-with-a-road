@@ -291,6 +291,22 @@ func verify_ballista() -> void:
 	a.global_position = world(Vector2i(2,1))+Vector3(0,0,0.2)
 	a.knock_back(0.5)
 	check(a.global_position.is_equal_approx(world(Vector2i(2,1))-Vector3(0.3,0,0)) and a._next == 1, "Knockback follows corners instead of leaving road")
+	var boss := enemy(Vector2i(3,3), "large", [&"ground", &"boss"])
+	boss.global_position = world(Vector2i(5,3))
+	var shot := AttackPayload.new(ballista, a, ballista.attack)
+	shot.knockback = 1.0
+	shot.frost = {"strength":0.1,"duration":2.0,"maximum_slow":0.5}
+	shot.effects.append(SlowEffect.new())
+	shot.apply(boss)
+	check(boss.health < 1000 and boss.global_position == world(Vector2i(5,3)), "Boss takes piercing damage without knockback")
+	check(boss._frost.is_empty() and boss._slow_multiplier == 1.0, "Boss ignores frost and tower slow")
+	var spell := CommanderSpell.new()
+	spell.kind = &"bind"
+	spell.hit_enemies(combat, Vector3i(5,0,3))
+	check(is_equal_approx(boss._slow_multiplier, 0.7), "Spell slow still affects boss")
+	spell.kind = &"lightning"
+	spell.hit_enemies(combat, Vector3i(5,0,3))
+	check(boss.stun_remaining == 1.0, "Spell stun still affects boss")
 
 func verify_barracks() -> void:
 	var barracks := build("barracks",Vector2i(20,15))
