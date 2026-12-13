@@ -73,7 +73,8 @@ func option_error(definition: SpecialEventDefinition, index: int) -> String:
 				if balance < 0: return tr("event.unavailable.gold")
 			"health":
 				if session.base_health <= int(effect.amount): return tr("event.unavailable.health")
-			"upgrade", "downgrade", "remove", "ceasefire":
+			# Strike pays out even when there is no tower to downgrade.
+			"upgrade", "remove", "ceasefire":
 				if eligible_towers(effect.type).is_empty(): return tr("event.unavailable.tower")
 			"relic":
 				if available_relics().is_empty(): return tr("event.unavailable.relic")
