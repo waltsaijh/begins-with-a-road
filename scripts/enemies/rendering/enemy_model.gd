@@ -41,6 +41,7 @@ func _init(profile: Troop, parent: Node3D, initial_phase := 0.0) -> void:
 		parent.add_child(instance)
 		imported_transform = instance.transform
 		head = Vector3(0, _model_height()+EnemyStatusConstants.HEAD_MARGIN, 0)
+		preload("res://scripts/enemies/rendering/enemy_lantern.gd").dress(instance)
 		if TimeOfDayPreset.lights_on: _carry_torch(profile.troop_name)
 		var players := instance.find_children("*", "AnimationPlayer", true, false)
 		for player: AnimationPlayer in players:

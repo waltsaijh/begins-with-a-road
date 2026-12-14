@@ -13,7 +13,7 @@ func _init(target: MultiMeshInstance3D, model: EnemyGpuModel) -> void:
 	view.multimesh.use_colors = true
 	view.multimesh.use_custom_data = true
 	view.multimesh.mesh = model.mesh
-	view.material_override = model.material()
+	view.material_override = preload("res://scripts/enemies/rendering/enemy_lantern.gd").material(model.material())
 	reserve(EnemyRenderConstants.INITIAL_CAPACITY)
 
 func reserve(count: int) -> void:

@@ -22,6 +22,8 @@ var status_row_rect := Rect2()
 const SPEEDS := [1.0, 2.0, 4.0]
 const StartCallout = preload("res://scenes/levels/components/start_wave_callout.tscn")
 var start_callouts: Array[Button] = []
+## Dusk / night: callouts use the light palette (set by HudTextPalette.apply_light).
+var light_callouts := false
 var start_markers: Array[Node3D] = []
 const PauseIcon = preload("res://assets/sprites/interface/pause.png")
 const SPEED_ICONS: Array[Texture2D] = [
@@ -222,6 +224,7 @@ func sync_start_callouts(markers: Array[Node3D]) -> void:
 		var action := StartCallout.instantiate() as Button
 		action.name = "EarlyStart%d" % (start_callouts.size()+1)
 		action.disabled = early_start.disabled
+		if light_callouts: action.use_light_palette()
 		$WorldActions.add_child(action)
 		action.pressed.connect(_request_from_callout)
 		start_callouts.append(action)

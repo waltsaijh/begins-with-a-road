@@ -31,6 +31,11 @@ const HEAL_FLASH_SECONDS := 0.9
 const HIT_PUSH := 0.05
 const Flight := preload("res://assets/models/enemies/art_g/elite_flight.tres")
 const HealFlecks := preload("res://scenes/enemies/components/heal_flecks.tscn")
+const Lantern = preload("res://scripts/enemies/rendering/enemy_lantern.gd")
+## Dusk / night: a warm pool of lantern light on the road under every enemy.
+## Off for now: enemies are only lit from above. Set true to bring the pools back.
+const LANTERN_POOLS := false
+var _pools: MultiMeshInstance3D
 
 func _ready() -> void:
 	# Sample a coherent snapshot after all logical movement, then submit once/frame.
@@ -263,6 +268,7 @@ func remove_enemy(enemy: Node3D) -> void:
 	if units.is_empty(): status_overlay.clear()
 	else: status_overlay.request_update()
 	if units.is_empty():
+		if _pools != null: _pools.multimesh.visible_instance_count = 0
 		set_process(false)
 		status_overlay.set_process(false)
 		# One redraw: the overlay resumes itself if injured barracks soldiers remain.
@@ -330,3 +336,31 @@ func _process(delta: float) -> void:
 		else:
 			_offset_velocities[i] = Vector2.ZERO
 		update_enemy(units[i])
+	_update_lantern_pools()
+
+func _update_lantern_pools() -> void:
+	var lit := LANTERN_POOLS and TimeOfDayPreset.current_lanterns > 0.0
+	if _pools == null:
+		if not lit: return
+		_pools = MultiMeshInstance3D.new()
+		_pools.name = "LanternPools"
+		_pools.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		_pools.multimesh = MultiMesh.new()
+		_pools.multimesh.transform_format = MultiMesh.TRANSFORM_3D
+		_pools.multimesh.mesh = Lantern.pool_mesh()
+		add_child(_pools)
+	var pools := _pools.multimesh
+	if not lit:
+		pools.visible_instance_count = 0
+		return
+	if pools.instance_count < units.size(): pools.instance_count = maxi(16, maxi(units.size(), pools.instance_count*2))
+	pools.visible_instance_count = units.size()
+	var to_local := global_transform.affine_inverse()
+	for i in units.size():
+		var unit := units[i]
+		var shift := Vector3(_offsets[i].x, 0, _offsets[i].y)
+		if map != null: shift = map.global_basis*Vector3(_offsets[i].x*map.cell_size.x, 0, _offsets[i].y*map.cell_size.z)
+		var ground: Vector3 = unit.global_position + shift + Vector3.UP*0.02
+		# The light from above falls on a patch a little wider than the enemy itself.
+		var reach := clampf((head_positions[i].y - unit.global_position.y) * 0.9, 0.35, 1.2)
+		pools.set_instance_transform(i, to_local * Transform3D(Basis.from_scale(Vector3(reach, 1.0, reach)), ground))

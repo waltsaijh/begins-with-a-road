@@ -45,6 +45,7 @@ static var current_sun_glow := 0.0
 func apply(sun: DirectionalLight3D, world: WorldEnvironment) -> void:
 	lights_on = tower_lights
 	set_sky_extras(1.0 if stars else 0.0, sun_glow)
+	set_lanterns(1.0 if tower_lights else 0.0)
 	if sun != null:
 		sun.light_color = sun_color
 		sun.light_energy = sun_energy
@@ -69,6 +70,7 @@ static func claim(owner: Object, preset: TimeOfDayPreset, sun: DirectionalLight3
 	else:
 		lights_on = false
 		set_sky_extras(0.0, 0.0)
+		set_lanterns(0.0)
 		reset_clouds()
 
 static func release(owner: Object) -> void:
@@ -76,6 +78,7 @@ static func release(owner: Object) -> void:
 	_owner_id = 0
 	lights_on = false
 	set_sky_extras(0.0, 0.0)
+	set_lanterns(0.0)
 	reset_clouds()
 
 static func set_sky_extras(stars_amount: float, glow: float) -> void:
@@ -83,6 +86,12 @@ static func set_sky_extras(stars_amount: float, glow: float) -> void:
 	current_sun_glow = glow
 	RenderingServer.global_shader_parameter_set(&"night_sky", stars_amount)
 	RenderingServer.global_shader_parameter_set(&"sun_glow", glow)
+
+## Enemy lanterns (solid_color_body lantern fill, enemy_multimesh ground pools).
+static var current_lanterns := 0.0
+static func set_lanterns(amount: float) -> void:
+	current_lanterns = amount
+	RenderingServer.global_shader_parameter_set(&"lantern_light", amount)
 
 ## Eases the level's sun, environment, clouds, stars and sun glow from their
 ## current values to `target` over `seconds`, then claims it for `owner` (lamps,
@@ -92,7 +101,7 @@ static func blend_to(owner: Node, target: TimeOfDayPreset, sun: DirectionalLight
 	var clouds: Array[Color] = current_clouds if current_clouds.size() == 2 else default_clouds()
 	var from := {"sun_color": sun.light_color if sun != null else target.sun_color, "sun_energy": sun.light_energy if sun != null else target.sun_energy,
 		"sun_rotation": sun.rotation if sun != null else Vector3.ZERO, "low": clouds[0], "high": clouds[1],
-		"stars": current_stars, "glow": current_sun_glow}
+		"stars": current_stars, "glow": current_sun_glow, "lanterns": current_lanterns}
 	if world != null and world.environment != null:
 		world.environment = world.environment.duplicate()
 		from["background"] = world.environment.background_color
@@ -112,7 +121,8 @@ static func blend_to(owner: Node, target: TimeOfDayPreset, sun: DirectionalLight
 			world.environment.ambient_light_color = (from.ambient as Color).lerp(target.ambient_color, k)
 			world.environment.ambient_light_energy = lerpf(from.ambient_energy, target.ambient_energy, k)
 		set_clouds((from.low as Color).lerp(target.cloud_low, k), (from.high as Color).lerp(target.cloud_high, k))
-		set_sky_extras(lerpf(from.stars, 1.0 if target.stars else 0.0, k), lerpf(from.glow, target.sun_glow, k)), 0.0, 1.0, seconds)
+		set_sky_extras(lerpf(from.stars, 1.0 if target.stars else 0.0, k), lerpf(from.glow, target.sun_glow, k))
+		set_lanterns(lerpf(from.lanterns, 1.0 if target.tower_lights else 0.0, k)), 0.0, 1.0, seconds)
 	tween.tween_callback(func():
 		if is_instance_valid(owner): claim(owner, target, sun, world))
 	return tween

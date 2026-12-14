@@ -6,6 +6,13 @@ varying vec2 surface_response;
 // shared material. A plain uniform: WebGL ignores instance uniforms here, and a
 // copy of the same shader adds no program, only another uniform value.
 uniform float dim = 0.0;
+// Dusk / night (enemy_lantern.gd): enemy copies of the shared material set lantern = 1,
+// as if a lantern hung above each one. TimeOfDayPreset fades the lantern_light global
+// in with the lamps. A warm, banded light from above keeps characters readable
+// against dark roads; everything else keeps lantern = 0.
+uniform float lantern = 0.0;
+global uniform float lantern_light;
+const vec3 LANTERN_COLOR = vec3(1.0, 0.72, 0.42);
 
 // COLOR: palette. UV.y / UV2: rigid pivot. CUSTOM0: signed limb amplitude,
 // body bob, body sway, keyframe intervals + 1. Zero w means static geometry.
@@ -51,6 +58,13 @@ void vertex() {
 
 void fragment() {
 	ALBEDO = COLOR.rgb * (1.0 - dim) * (1.0 - cloud_shadow(shadow_world, TIME));
+	float lit = lantern * lantern_light;
+	if (lit > 0.0) {
+		// Lit from above: heads, shoulders and backs (what the high camera sees most)
+		// take the full light, sides a middle band and undersides little.
+		float up = dot(NORMAL, normalize((VIEW_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xyz));
+		EMISSION += ALBEDO * LANTERN_COLOR * lit * (0.12 + 0.33 * smoothstep(-0.25, -0.15, up) + 0.5 * smoothstep(0.45, 0.55, up));
+	}
 	ROUGHNESS = surface_response.x;
 	SPECULAR = surface_response.y;
 }

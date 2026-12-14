@@ -119,6 +119,7 @@ func _ready() -> void:
 
 const LAMP_COLOR := Color(0.92, 0.95, 1.0)   ## tower lamps: cool white
 const BEACON_COLOR := Color(1.0, 0.86, 0.5)
+const TOWER_LANTERN_COLOR := Color(1.0, 0.74, 0.46)
 static var _flame_mesh: SphereMesh
 static var _halo_mesh: SphereMesh
 static var _beacon_mesh: SphereMesh
@@ -162,6 +163,29 @@ func _light_lamps() -> void:
 			# wall tops, merlons and weapons as well as the walls, so tops stay readable.
 			var spot := at+out.normalized()*.22+Vector3.UP*.45 if out.length() > .01 else at+Vector3.UP*.45
 			_add_light(holder, spot, LAMP_COLOR, 0.55, 1.7)   # soft, wide white wash
+	_tower_lantern()
+
+## Dusk / night: one warm lantern on the camera side of every tower, whatever its
+## level, so the tower's own walls and the road beside it read clearly at a glance.
+func _tower_lantern() -> void:
+	var toward := Vector3(1, 0, 1)
+	var camera := get_viewport().get_camera_3d()
+	if camera != null: toward = Vector3(camera.global_basis.z.x, 0, camera.global_basis.z.z)
+	if toward.length_squared() < 0.001: toward = Vector3(1, 0, 1)
+	_add_light(self, global_position+toward.normalized()*0.8+Vector3.UP*0.7, TOWER_LANTERN_COLOR, 1.1, 2.1)
+	# A second lantern hangs just above the roof, so the tower top (merlons, weapon,
+	# roof) is lit as clearly as the walls.
+	var top := _top_height()
+	_add_light(self, global_position+toward.normalized()*0.3+Vector3.UP*(top-global_position.y+0.45), TOWER_LANTERN_COLOR, 1.3, 1.6)
+
+## Highest point of the tower as currently shown (hidden upgrade groups ignored).
+func _top_height() -> float:
+	var top := global_position.y+0.8
+	for node in find_children("*", "MeshInstance3D", true, false):
+		var part := node as MeshInstance3D
+		if part.mesh == null or not part.is_visible_in_tree(): continue
+		top = maxf(top, (part.global_transform*part.get_aabb()).end.y)
+	return top
 
 ## The nearest Level<N> group above a node (or this visual when it has none).
 func _level_group(node: Node) -> Node3D:

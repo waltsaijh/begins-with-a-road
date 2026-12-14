@@ -4,6 +4,8 @@ extends Node3D
 ## flame and a warm light at every "...Lamp" node. Works both inside a terrain
 ## GridMap (map previews) and on a LevelSession (marker beside "TileMap").
 const LAMP_COLOR := Color(1.0, 0.62, 0.3)
+## Castle only (the base): two warm lanterns like every tower's (imported_tower_visual.gd).
+const LANTERN_COLOR := Color(1.0, 0.74, 0.46)
 const STEPS := [Vector3i(0, 0, -1), Vector3i(1, 0, 0), Vector3i(0, 0, 1), Vector3i(-1, 0, 0)]
 const BodyVisual = preload("res://scripts/towers/body_visual.gd")
 ## Castle sides that can open a second gate, by their model-local outward direction
@@ -148,3 +150,34 @@ func _light() -> void:
 		var flicker := light.create_tween().set_loops()
 		flicker.tween_property(light, "light_energy", 0.85, .2+timing.randf()*.1).set_trans(Tween.TRANS_SINE)
 		flicker.tween_property(light, "light_energy", 1.25, .26+timing.randf()*.1).set_trans(Tween.TRANS_SINE)
+	if scene_file_path.get_file() == "castle.tscn": _base_lanterns()
+
+## Dusk / night: one lantern on the camera side lights the castle walls and one hangs
+## above the keep so the roofs and towers read, sized to the castle as shown.
+func _base_lanterns() -> void:
+	var box := AABB()
+	var first := true
+	for node in find_children("*", "MeshInstance3D", true, false):
+		var part := node as MeshInstance3D
+		if part.mesh == null or not part.is_visible_in_tree(): continue
+		var bounds := part.global_transform*part.get_aabb()
+		box = bounds if first else box.merge(bounds)
+		first = false
+	if first: return
+	var toward := Vector3(1, 0, 1)
+	var camera := get_viewport().get_camera_3d()
+	if camera != null: toward = Vector3(camera.global_basis.z.x, 0, camera.global_basis.z.z)
+	if toward.length_squared() < 0.001: toward = Vector3(1, 0, 1)
+	toward = toward.normalized()
+	var centre := box.get_center()
+	var half := maxf(box.size.x, box.size.z)*0.5
+	_lantern(Vector3(centre.x, box.position.y, centre.z)+toward*(half+0.35)+Vector3.UP*box.size.y*0.6, 1.2, half+1.6)
+	_lantern(Vector3(centre.x, box.end.y+0.8, centre.z)+toward*0.3, 0.9, half+1.4)
+
+func _lantern(at: Vector3, energy: float, reach: float) -> void:
+	var light := OmniLight3D.new()
+	light.name = "BaseLantern"
+	light.light_color = LANTERN_COLOR; light.light_energy = energy; light.omni_range = reach
+	light.shadow_enabled = false
+	add_child(light)
+	light.global_position = at

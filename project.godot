@@ -64,6 +64,10 @@ limits/opengl/max_lights_per_object=16
 
 [shader_globals]
 
+lantern_light={
+"type": "float",
+"value": 0.0
+}
 night_sky={
 "type": "float",
 "value": 0.0
