@@ -115,10 +115,28 @@ func _animate_hover(hovered: bool) -> void:
 	_hover_motion = create_tween().set_ignore_time_scale(true).set_pause_mode(Tween.TWEEN_PAUSE_STOP)
 	_hover_motion.tween_property(self,"hover_amount",1.0 if hovered else 0.0,0.14).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 
+## Dusk / night (HudTextPalette): light diamond and "!" over a dark filled diamond,
+## so the start button reads on orange dusk clouds and dark night clouds alike.
+func use_light_palette() -> void:
+	if has_node("Backing"): return
+	var backing := Polygon2D.new()
+	backing.name = "Backing"
+	backing.polygon = ($Diamond as Line2D).points
+	backing.color = Color(HudTextPalette.SHADE, 0.62)
+	add_child(backing)
+	move_child(backing, 0)
+	$Diamond.default_color = HudTextPalette.TEXT
+	$Diamond.width = 2.2
+	$Title.add_theme_color_override("font_color", HudTextPalette.TEXT)
+	HudTextPalette.outline($Title)
+	_update_visuals()
+
 func _update_visuals() -> void:
 	if not is_node_ready(): return
 	$Title.visible = _intel_available or Engine.is_editor_hint()
 	$Diamond.visible = $Title.visible
+	var backing := get_node_or_null("Backing") as CanvasItem
+	if backing != null: backing.visible = $Title.visible
 	$Title.modulate = Color.WHITE.lerp(Color(0.45,0.62,0.62),hover_amount)
 	var reveal := hover_amount > 0.001 and _intel_available and not disabled and not get_tree().paused
 	$Popup.visible = reveal

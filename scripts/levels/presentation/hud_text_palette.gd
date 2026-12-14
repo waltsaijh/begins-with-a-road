@@ -33,6 +33,11 @@ static func apply_light(session: Node) -> void:
 		top.offset_bottom = SHADE_HEIGHT
 		layer.add_child(top)
 		session.add_child(layer)
+	var hud := session.get_node_or_null("LevelHUD")
+	if hud != null and "light_callouts" in hud:
+		hud.light_callouts = true
+		for action: Button in hud.start_callouts:
+			if is_instance_valid(action): action.use_light_palette()
 	var timeline := session.get_node_or_null("LevelHUD/Header/WaveTimeline") as WaveTimeline
 	if timeline != null: timeline.set_palette(TEXT, MUTED, TEXT, DOT_FILL, OUTLINE)
 	_text(session.get_node_or_null("LevelHUD/Header/Balance/Amount"))
