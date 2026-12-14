@@ -9,7 +9,7 @@
 [ext_resource type="ArrayMesh" path="res://assets/models/enemies/art_g/large_rats_legfl.res" id="7_7rdck"]
 [ext_resource type="ArrayMesh" path="res://assets/models/enemies/art_g/large_rats_legfr.res" id="8_gr0sc"]
 
-[node name="LargeRats" type="Node3D" unique_id=164806147]
+[node name="LargeRats" type="Node3D" unique_id=133278104]
 script = ExtResource("1_opf0s")
 style = "gallop"
 rate = 20.0
@@ -21,37 +21,37 @@ swing = 0.5
 lift = 0.015
 wag = 0.25
 
-[node name="Rig" type="Node3D" parent="." unique_id=1163578964]
+[node name="Rig" type="Node3D" parent="." unique_id=1319936582]
 
-[node name="Body" type="MeshInstance3D" parent="Rig" unique_id=369682563]
+[node name="Body" type="MeshInstance3D" parent="Rig" unique_id=147889841]
 material_override = ExtResource("2_u1l0h")
 mesh = ExtResource("3_4r0s2")
 
-[node name="Tail" type="MeshInstance3D" parent="Rig" unique_id=1487491905]
+[node name="Tail" type="MeshInstance3D" parent="Rig" unique_id=318053010]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.099481106, 0.22580382)
 material_override = ExtResource("2_u1l0h")
 mesh = ExtResource("4_c03sw")
 metadata/tail = 1
 
-[node name="LegBL" type="MeshInstance3D" parent="." unique_id=1195903023]
+[node name="LegBL" type="MeshInstance3D" parent="." unique_id=1980389392]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.05703124, 0.11134143, 0.14814095)
 material_override = ExtResource("2_u1l0h")
 mesh = ExtResource("5_8cmcu")
 metadata/gait = -1
 
-[node name="LegBR" type="MeshInstance3D" parent="." unique_id=938315411]
+[node name="LegBR" type="MeshInstance3D" parent="." unique_id=606465133]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.057031263, 0.11134143, 0.14814094)
 material_override = ExtResource("2_u1l0h")
 mesh = ExtResource("6_nob5t")
 metadata/gait = 1
 
-[node name="LegFL" type="MeshInstance3D" parent="." unique_id=599964852]
+[node name="LegFL" type="MeshInstance3D" parent="." unique_id=1674316750]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.04406961, 0.12711567, -0.07591925)
 material_override = ExtResource("2_u1l0h")
 mesh = ExtResource("7_7rdck")
 metadata/gait = 1
 
-[node name="LegFR" type="MeshInstance3D" parent="." unique_id=1073113474]
+[node name="LegFR" type="MeshInstance3D" parent="." unique_id=894183784]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.044069603, 0.12711567, -0.07591926)
 material_override = ExtResource("2_u1l0h")
 mesh = ExtResource("8_gr0sc")

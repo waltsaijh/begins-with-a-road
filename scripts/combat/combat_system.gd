@@ -64,7 +64,7 @@ func _process(delta: float) -> void:
 		shot.age += step
 		if shot.age >= shot.duration:
 			if shot.has("spell"):
-				shot.spell.hit_enemies(self,shot.cell,shot.aim_direction)
+				shot.spell.land(self,shot)
 			elif shot.get("mortar",false):
 				_impact_mortar(shot)
 			elif not shot.get("visual_only",false):
@@ -101,6 +101,14 @@ func _process(delta: float) -> void:
 		tower.next_attack_time = elapsed+tower.attack_interval
 		shots_fired += 1
 		if BalanceTrace.enabled: BalanceTrace.event("attack",BalanceTrace.tower_id(tower),{"target":target.enemy_id,"damage":tower.damage})
+
+## Lands every commander spell still in flight at once (tests and instant resolution).
+func land_spells() -> void:
+	for i in range(projectiles.size()-1, -1, -1):
+		var shot: Dictionary = projectiles[i]
+		if not shot.has("spell"): continue
+		projectiles.remove_at(i)
+		shot.spell.land(self,shot)
 
 func _fire_gun_lines(tower: DefenseTower, step: float) -> void:
 	var attack: VolleyAttack = tower.attack

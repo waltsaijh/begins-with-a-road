@@ -1,9 +1,32 @@
 [gd_scene format=3]
 
-[ext_resource type="Script" path="res://scripts/map/terrain/endpoint_visual.gd" id="1_5chji"]
-[ext_resource type="ArrayMesh" path="res://assets/models/endpoints/castle_part_00.res" id="2_25dpb"]
+[ext_resource type="Script" path="res://scripts/map/terrain/endpoint_visual.gd" id="1_rsli1"]
+[ext_resource type="ArrayMesh" path="res://assets/models/endpoints/castle_part_00.res" id="2_wldot"]
+[ext_resource type="ArrayMesh" path="res://assets/models/endpoints/castle_part_01.res" id="3_mxbme"]
+[ext_resource type="ArrayMesh" path="res://assets/models/endpoints/castle_part_02.res" id="4_dc37h"]
+[ext_resource type="ArrayMesh" path="res://assets/models/endpoints/castle_part_03.res" id="5_c7h46"]
+[ext_resource type="ArrayMesh" path="res://assets/models/endpoints/castle_part_04.res" id="6_lpjyf"]
+[ext_resource type="ArrayMesh" path="res://assets/models/endpoints/castle_part_05.res" id="7_jktix"]
+[ext_resource type="ArrayMesh" path="res://assets/models/endpoints/castle_part_06.res" id="8_hivg3"]
+[ext_resource type="ArrayMesh" path="res://assets/models/endpoints/castle_part_07.res" id="9_wd6iq"]
+[ext_resource type="ArrayMesh" path="res://assets/models/endpoints/castle_part_08.res" id="10_7i3r6"]
+[ext_resource type="ArrayMesh" path="res://assets/models/endpoints/castle_part_09.res" id="11_hoa3s"]
+[ext_resource type="ArrayMesh" path="res://assets/models/endpoints/castle_part_10.res" id="12_14llq"]
+[ext_resource type="ArrayMesh" path="res://assets/models/endpoints/castle_part_11.res" id="13_scm8w"]
+[ext_resource type="ArrayMesh" path="res://assets/models/endpoints/castle_part_12.res" id="14_0fnnn"]
+[ext_resource type="ArrayMesh" path="res://assets/models/endpoints/castle_part_13.res" id="15_uhc12"]
+[ext_resource type="ArrayMesh" path="res://assets/models/endpoints/castle_part_14.res" id="16_6nbon"]
+[ext_resource type="ArrayMesh" path="res://assets/models/endpoints/castle_part_15.res" id="17_sowub"]
+[ext_resource type="ArrayMesh" path="res://assets/models/endpoints/castle_part_16.res" id="18_ct342"]
+[ext_resource type="ArrayMesh" path="res://assets/models/endpoints/castle_part_17.res" id="19_uwf75"]
+[ext_resource type="ArrayMesh" path="res://assets/models/endpoints/castle_part_18.res" id="20_j4u5v"]
+[ext_resource type="ArrayMesh" path="res://assets/models/endpoints/castle_part_19.res" id="21_4w65i"]
+[ext_resource type="ArrayMesh" path="res://assets/models/endpoints/castle_part_20.res" id="22_4tflm"]
+[ext_resource type="ArrayMesh" path="res://assets/models/endpoints/castle_part_21.res" id="23_neq15"]
+[ext_resource type="ArrayMesh" path="res://assets/models/endpoints/castle_part_22.res" id="24_6iois"]
+[ext_resource type="ArrayMesh" path="res://assets/models/endpoints/castle_part_23.res" id="25_h2jyf"]
 
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_c723y"]
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_d21wy"]
 resource_name = "cyan"
 vertex_color_use_as_albedo = true
 albedo_color = Color(0.56078434, 0.827451, 0.85882354, 1)
@@ -13,59 +36,234 @@ emission_enabled = true
 emission = Color(0.56078434, 0.827451, 0.85882354, 1)
 emission_energy_multiplier = 0.25
 
-[sub_resource type="CylinderMesh" id="CylinderMesh_0nkb4"]
-material = SubResource("StandardMaterial3D_c723y")
+[sub_resource type="CylinderMesh" id="CylinderMesh_6m48v"]
+material = SubResource("StandardMaterial3D_d21wy")
 top_radius = 0.12
 bottom_radius = 0.12
 height = 0.12
 radial_segments = 6
 rings = 1
 
-[sub_resource type="CylinderMesh" id="CylinderMesh_plq73"]
-material = SubResource("StandardMaterial3D_c723y")
+[sub_resource type="CylinderMesh" id="CylinderMesh_oi0qb"]
+material = SubResource("StandardMaterial3D_d21wy")
 top_radius = 0.0
 bottom_radius = 0.12
 height = 0.34
 radial_segments = 6
 rings = 1
 
-[sub_resource type="CylinderMesh" id="CylinderMesh_go6du"]
-material = SubResource("StandardMaterial3D_c723y")
+[sub_resource type="CylinderMesh" id="CylinderMesh_r60c7"]
+material = SubResource("StandardMaterial3D_d21wy")
 top_radius = 0.0
 bottom_radius = 0.12
 height = 0.2
 radial_segments = 6
 rings = 1
 
-[node name="Castle" type="Node3D" unique_id=1077465597]
-script = ExtResource("1_5chji")
+[node name="Castle" type="Node3D" unique_id=1845613215]
+script = ExtResource("1_rsli1")
 
-[node name="castle" type="Node3D" parent="." unique_id=1672405084]
+[node name="castle" type="Node3D" parent="." unique_id=1301938203]
 
-[node name="BWAR_G_castle__Model" type="Node3D" parent="castle" unique_id=1315743773]
+[node name="BWAR_G_castle__Model" type="Node3D" parent="castle" unique_id=1377755658]
 
-[node name="GateTorchm1Lamp" type="Node3D" parent="castle/BWAR_G_castle__Model" unique_id=1381620999]
+[node name="Level3FM" type="Node3D" parent="castle/BWAR_G_castle__Model" unique_id=1193790668]
+
+[node name="StaticAssembly" type="MeshInstance3D" parent="castle/BWAR_G_castle__Model/Level3FM" unique_id=613619368]
+mesh = ExtResource("2_wldot")
+
+[node name="Below3FL" type="Node3D" parent="castle/BWAR_G_castle__Model" unique_id=1954791750]
+
+[node name="StaticAssembly" type="MeshInstance3D" parent="castle/BWAR_G_castle__Model/Below3FL" unique_id=1143161052]
+mesh = ExtResource("3_mxbme")
+
+[node name="GildC" type="Node3D" parent="castle/BWAR_G_castle__Model" unique_id=31774195]
+
+[node name="StaticAssembly" type="MeshInstance3D" parent="castle/BWAR_G_castle__Model/GildC" unique_id=1455731955]
+mesh = ExtResource("4_dc37h")
+
+[node name="StoneB" type="Node3D" parent="castle/BWAR_G_castle__Model" unique_id=1569405671]
+
+[node name="StaticAssembly" type="MeshInstance3D" parent="castle/BWAR_G_castle__Model/StoneB" unique_id=1714675428]
+mesh = ExtResource("5_c7h46")
+
+[node name="RoofA" type="Node3D" parent="castle/BWAR_G_castle__Model" unique_id=1651888914]
+
+[node name="StaticAssembly" type="MeshInstance3D" parent="castle/BWAR_G_castle__Model/RoofA" unique_id=636463676]
+mesh = ExtResource("6_lpjyf")
+
+[node name="SideF" type="Node3D" parent="castle/BWAR_G_castle__Model" unique_id=903807890]
+
+[node name="Level3FE" type="Node3D" parent="castle/BWAR_G_castle__Model/SideF" unique_id=1865851223]
+
+[node name="BWAR_G_castle__RoyalGateFBanner" type="MeshInstance3D" parent="castle/BWAR_G_castle__Model/SideF/Level3FE" unique_id=409087935]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.88, -1.545)
+gi_mode = 0
+mesh = ExtResource("7_jktix")
+
+[node name="Below3FD" type="Node3D" parent="castle/BWAR_G_castle__Model/SideF" unique_id=2071399192]
+
+[node name="BWAR_G_castle__GateFBanner" type="MeshInstance3D" parent="castle/BWAR_G_castle__Model/SideF/Below3FD" unique_id=1852099457]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.88, -1.545)
+gi_mode = 0
+mesh = ExtResource("8_hivg3")
+
+[node name="GateFTorchm1Lamp" type="Node3D" parent="castle/BWAR_G_castle__Model/SideF" unique_id=831900531]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.66, 0.6, -1.665)
 
-[node name="GateTorch1Lamp" type="Node3D" parent="castle/BWAR_G_castle__Model" unique_id=2122567743]
+[node name="GateFTorch1Lamp" type="Node3D" parent="castle/BWAR_G_castle__Model/SideF" unique_id=114293819]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.66, 0.6, -1.665)
 
-[node name="KeepTorchLamp" type="Node3D" parent="castle/BWAR_G_castle__Model" unique_id=341099566]
+[node name="StaticAssembly" type="MeshInstance3D" parent="castle/BWAR_G_castle__Model/SideF" unique_id=451497263]
+mesh = ExtResource("9_wd6iq")
+
+[node name="SideR" type="Node3D" parent="castle/BWAR_G_castle__Model" unique_id=346876487]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 0, 0, 0)
+
+[node name="SideRWall" type="Node3D" parent="castle/BWAR_G_castle__Model/SideR" unique_id=358282511]
+
+[node name="StaticAssembly" type="MeshInstance3D" parent="castle/BWAR_G_castle__Model/SideR/SideRWall" unique_id=1416114785]
+mesh = ExtResource("10_7i3r6")
+
+[node name="SideRGate" type="Node3D" parent="castle/BWAR_G_castle__Model/SideR" unique_id=1618818340]
+
+[node name="Level3FG" type="Node3D" parent="castle/BWAR_G_castle__Model/SideR/SideRGate" unique_id=1236582558]
+
+[node name="BWAR_G_castle__RoyalGateRBanner" type="MeshInstance3D" parent="castle/BWAR_G_castle__Model/SideR/SideRGate/Level3FG" unique_id=987288740]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.88, -1.545)
+gi_mode = 0
+mesh = ExtResource("11_hoa3s")
+
+[node name="Below3FF" type="Node3D" parent="castle/BWAR_G_castle__Model/SideR/SideRGate" unique_id=698296542]
+
+[node name="BWAR_G_castle__GateRBanner" type="MeshInstance3D" parent="castle/BWAR_G_castle__Model/SideR/SideRGate/Below3FF" unique_id=612987422]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.88, -1.545)
+gi_mode = 0
+mesh = ExtResource("12_14llq")
+
+[node name="GateRTorchm1Lamp" type="Node3D" parent="castle/BWAR_G_castle__Model/SideR/SideRGate" unique_id=1341390168]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.66, 0.6, -1.665)
+
+[node name="GateRTorch1Lamp" type="Node3D" parent="castle/BWAR_G_castle__Model/SideR/SideRGate" unique_id=132536926]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.66, 0.6, -1.665)
+
+[node name="StaticAssembly" type="MeshInstance3D" parent="castle/BWAR_G_castle__Model/SideR/SideRGate" unique_id=1990009330]
+mesh = ExtResource("13_scm8w")
+
+[node name="SideL" type="Node3D" parent="castle/BWAR_G_castle__Model" unique_id=2070385829]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 0, 0, 0)
+
+[node name="SideLWall" type="Node3D" parent="castle/BWAR_G_castle__Model/SideL" unique_id=934033035]
+
+[node name="StaticAssembly" type="MeshInstance3D" parent="castle/BWAR_G_castle__Model/SideL/SideLWall" unique_id=2115133943]
+mesh = ExtResource("14_0fnnn")
+
+[node name="SideLGate" type="Node3D" parent="castle/BWAR_G_castle__Model/SideL" unique_id=533969308]
+
+[node name="Level3FI" type="Node3D" parent="castle/BWAR_G_castle__Model/SideL/SideLGate" unique_id=809098158]
+
+[node name="BWAR_G_castle__RoyalGateLBanner" type="MeshInstance3D" parent="castle/BWAR_G_castle__Model/SideL/SideLGate/Level3FI" unique_id=623037300]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.88, -1.545)
+gi_mode = 0
+mesh = ExtResource("15_uhc12")
+
+[node name="Below3FH" type="Node3D" parent="castle/BWAR_G_castle__Model/SideL/SideLGate" unique_id=625934446]
+
+[node name="BWAR_G_castle__GateLBanner" type="MeshInstance3D" parent="castle/BWAR_G_castle__Model/SideL/SideLGate/Below3FH" unique_id=801601236]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.88, -1.545)
+gi_mode = 0
+mesh = ExtResource("16_6nbon")
+
+[node name="GateLTorchm1Lamp" type="Node3D" parent="castle/BWAR_G_castle__Model/SideL/SideLGate" unique_id=1365279915]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.66, 0.6, -1.665)
+
+[node name="GateLTorch1Lamp" type="Node3D" parent="castle/BWAR_G_castle__Model/SideL/SideLGate" unique_id=393833542]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.66, 0.6, -1.665)
+
+[node name="StaticAssembly" type="MeshInstance3D" parent="castle/BWAR_G_castle__Model/SideL/SideLGate" unique_id=2101119767]
+mesh = ExtResource("17_sowub")
+
+[node name="SideB" type="Node3D" parent="castle/BWAR_G_castle__Model" unique_id=314808482]
+transform = Transform3D(-1, 0, 1.2246469e-16, 0, 1, 0, -1.2246469e-16, 0, -1, 0, 0, 0)
+
+[node name="SideBWall" type="Node3D" parent="castle/BWAR_G_castle__Model/SideB" unique_id=313663988]
+
+[node name="StaticAssembly" type="MeshInstance3D" parent="castle/BWAR_G_castle__Model/SideB/SideBWall" unique_id=176768679]
+mesh = ExtResource("18_ct342")
+
+[node name="SideBGate" type="Node3D" parent="castle/BWAR_G_castle__Model/SideB" unique_id=1588927275]
+
+[node name="Level3FK" type="Node3D" parent="castle/BWAR_G_castle__Model/SideB/SideBGate" unique_id=2059795501]
+
+[node name="BWAR_G_castle__RoyalGateBBanner" type="MeshInstance3D" parent="castle/BWAR_G_castle__Model/SideB/SideBGate/Level3FK" unique_id=1880343394]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.88, -1.545)
+gi_mode = 0
+mesh = ExtResource("19_uwf75")
+
+[node name="Below3FJ" type="Node3D" parent="castle/BWAR_G_castle__Model/SideB/SideBGate" unique_id=1332335391]
+
+[node name="BWAR_G_castle__GateBBanner" type="MeshInstance3D" parent="castle/BWAR_G_castle__Model/SideB/SideBGate/Below3FJ" unique_id=981476617]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.88, -1.545)
+gi_mode = 0
+mesh = ExtResource("20_j4u5v")
+
+[node name="GateBTorchm1Lamp" type="Node3D" parent="castle/BWAR_G_castle__Model/SideB/SideBGate" unique_id=561230815]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.66, 0.6, -1.665)
+
+[node name="GateBTorch1Lamp" type="Node3D" parent="castle/BWAR_G_castle__Model/SideB/SideBGate" unique_id=495753798]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.66, 0.6, -1.665)
+
+[node name="StaticAssembly" type="MeshInstance3D" parent="castle/BWAR_G_castle__Model/SideB/SideBGate" unique_id=1099322951]
+mesh = ExtResource("21_4w65i")
+
+[node name="KeepTorchLamp" type="Node3D" parent="castle/BWAR_G_castle__Model" unique_id=1085165610]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.3, 0.6, -0.525)
 
-[node name="StaticAssembly" type="MeshInstance3D" parent="castle/BWAR_G_castle__Model" unique_id=133386305]
-mesh = ExtResource("2_25dpb")
+[node name="Level2Dress" type="Node3D" parent="castle/BWAR_G_castle__Model" unique_id=841336265]
 
-[node name="Crystal" type="Node3D" parent="castle" unique_id=105683007]
+[node name="Below3Dress" type="Node3D" parent="castle/BWAR_G_castle__Model/Level2Dress" unique_id=632838258]
 
-[node name="CrystalCyan" type="MeshInstance3D" parent="castle/Crystal" unique_id=115619412]
+[node name="StaticAssembly" type="MeshInstance3D" parent="castle/BWAR_G_castle__Model/Level2Dress/Below3Dress" unique_id=1469203006]
+mesh = ExtResource("22_4tflm")
+
+[node name="Level3Dress" type="Node3D" parent="castle/BWAR_G_castle__Model" unique_id=269018521]
+
+[node name="KeepStandardBeaconLamp" type="Node3D" parent="castle/BWAR_G_castle__Model/Level3Dress" unique_id=1319748882]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.36, 2.27, -0.36)
+
+[node name="StaticAssembly" type="MeshInstance3D" parent="castle/BWAR_G_castle__Model/Level3Dress" unique_id=2066258911]
+mesh = ExtResource("23_neq15")
+
+[node name="Level4Dress" type="Node3D" parent="castle/BWAR_G_castle__Model" unique_id=1801585642]
+
+[node name="Towerm1m1StandardBeaconLamp" type="Node3D" parent="castle/BWAR_G_castle__Model/Level4Dress" unique_id=1774284094]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.3, 2.31, 1.3)
+
+[node name="Towerm11StandardBeaconLamp" type="Node3D" parent="castle/BWAR_G_castle__Model/Level4Dress" unique_id=2139317496]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.3, 2.31, -1.3)
+
+[node name="Tower1m1StandardBeaconLamp" type="Node3D" parent="castle/BWAR_G_castle__Model/Level4Dress" unique_id=54389726]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.3, 2.31, 1.3)
+
+[node name="Tower11StandardBeaconLamp" type="Node3D" parent="castle/BWAR_G_castle__Model/Level4Dress" unique_id=844030963]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.3, 2.31, -1.3)
+
+[node name="StaticAssembly" type="MeshInstance3D" parent="castle/BWAR_G_castle__Model/Level4Dress" unique_id=2027040972]
+mesh = ExtResource("24_6iois")
+
+[node name="StaticAssembly" type="MeshInstance3D" parent="castle/BWAR_G_castle__Model" unique_id=35737614]
+mesh = ExtResource("25_h2jyf")
+
+[node name="Crystal" type="Node3D" parent="castle" unique_id=829316852]
+
+[node name="CrystalCyan" type="MeshInstance3D" parent="castle/Crystal" unique_id=1685540387]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.8, 0)
-mesh = SubResource("CylinderMesh_0nkb4")
+mesh = SubResource("CylinderMesh_6m48v")
 
-[node name="ConeCyan" type="MeshInstance3D" parent="castle/Crystal" unique_id=336248192]
+[node name="ConeCyan" type="MeshInstance3D" parent="castle/Crystal" unique_id=2016172557]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.03, 0)
-mesh = SubResource("CylinderMesh_plq73")
+mesh = SubResource("CylinderMesh_oi0qb")
 
-[node name="ConeCyan2" type="MeshInstance3D" parent="castle/Crystal" unique_id=989711903]
+[node name="ConeCyan2" type="MeshInstance3D" parent="castle/Crystal" unique_id=1586797234]
 transform = Transform3D(1, 0, 0, 0, -1, 8.742278e-08, 0, -8.742278e-08, -1, 0, 1.64, 0)
-mesh = SubResource("CylinderMesh_go6du")
+mesh = SubResource("CylinderMesh_r60c7")

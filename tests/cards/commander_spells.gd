@@ -133,6 +133,8 @@ func run() -> void:
 		enemies[1].global_position = center + Vector3(1, 2, 0)
 		enemies[2].global_position = center + Vector3(1.01, 0, 0)
 		check(cards.place_selected(Vector3i.ZERO) != null, "Cast on road")
+		check(enemies[0].shield == 150 and towers.combat.projectiles.any(func(s): return s.has("spell")), "The shot flies out of the castle before it hits")
+		towers.combat.land_spells()
 		check(enemies[0].shield == 80 and enemies[1].shield == 80 and enemies[2].shield == 150, "Saved shot deals 70 within radius")
 		check(cards.selected == -1 and cards.cards.size() == starting_count + 1 and cards.cards.back().quantity == 2, "Consuming the single basic shot preserves the upgraded stack")
 		cards._append_spell(cards.cards.back().spell)
@@ -200,22 +202,40 @@ func run() -> void:
 	cards.select_card(cards.cards.size()-1)
 	var count: int = cards.cards.back().quantity
 	var stack: BuildCard = cards.cards.back()
-	check(cards.place_selected(outside) != null and victim.shield == 30, "Outside cast consumes a spell and deals 70 damage")
+	check(cards.place_selected(outside) != null, "Outside cast consumes a spell")
+	var launch: Variant = shot.launch_origin(combat)
+	var flights: Array = combat.projectiles.filter(func(s): return s.has("spell"))
+	check(launch != null and flights.size() == 1 and flights[0].start == launch, "Attack spells launch from the castle keep")
+	var goal: Node3D = session.get_node("Goal")
+	check(launch != null and launch.y > goal.global_position.y, "Launch point sits on top of the castle")
+	check(victim.shield == 100, "Damage waits for the arrows to land")
+	combat.land_spells()
+	check(victim.shield == 30, "Outside shot deals 70 damage on landing")
 	check((stack.quantity == count-1) if count > 1 else not stack in cards.cards, "Outside cast spends exactly one charge")
 	check(cards.selected == -1 and not cards._spell_ring.visible, "Successful outside cast clears targeting")
 	var feedback: Node3D = combat.visuals
 	check(feedback.spell_arrows.size() >= 6, "Shooting presents a volley beyond the island")
 	for arrow: Dictionary in feedback.spell_arrows.slice(-6):
-		var travel: Vector3 = arrow.end - arrow.start
-		check(travel.y < 0 and Vector2(travel.x,travel.z).length() > 0.5, "Each spell arrow falls diagonally")
-	check(feedback._spell_players.any(func(voice): return voice.stream == feedback.SPELL_SHOOTING), "Shooting uses its dedicated sound")
+		check(arrow.start.distance_to(launch) < map.cell_size.x and arrow.arc > 0, "Each spell arrow arcs out of the castle")
+		check(arrow.outline > 0 and arrow.width >= 0.06*map.cell_size.x, "Spell arrows are thick with a dark rim")
+	check(feedback._spell_players.any(func(voice): return voice.stream == feedback.SPELL_SHOOTING and voice.playing), "Shooting sounds the moment the arrows leave the castle")
 	var cannon: CommanderSpell = preload("res://assets/data/spells/cannon.tres")
 	victim.shield = 300
 	cards._append_spell(cannon)
 	cards.select_card(cards.cards.size()-1)
-	check(cards.place_selected(outside) != null and victim.shield == 100, "Cannon casts outside the island and deals 200 once")
-	check(feedback.cannon_blasts.size() == 1 and combat.projectiles.is_empty(), "Cannon flight is cosmetic and does not add a second damaging projectile")
-	feedback._process(0.13)
+	check(cards.place_selected(outside) != null and victim.shield == 300, "Cannon casts outside the island and waits to land")
+	var shell: Dictionary = feedback.spell_shells.back()
+	check(not feedback._spell_players.any(func(voice): return voice.stream == feedback.SPELL_CANNON and voice.playing), "Cannon is silent until the shell lands")
+	check(feedback.spell_shells.size() == 1 and shell.start == launch and shell.ground_radius > 0 and combat.projectiles.size() == 1, "Cannon shell is lobbed from the castle like a mortar shell, as one damaging flight")
+	check(is_equal_approx(combat.projectiles[0].duration, shell.duration), "Cannon damage lands with the shell")
+	var bursts_before: int = feedback.restored_bursts.bursts.size()
+	combat.land_spells()
+	check(victim.shield == 100, "Cannon deals 200 once on landing")
+	check(feedback.restored_bursts.bursts.size() > bursts_before, "Cannon lands with the mortar blast")
+	var blast_sound: Array = feedback._pending_sounds.filter(func(p): return p.stream == feedback.SPELL_CANNON)
+	check(blast_sound.size() == 1 and is_equal_approx(blast_sound[0].delay, shell.duration - feedback.AUDIO_LEAD) and is_equal_approx(blast_sound[0].from, feedback.BLAST_SKIP), "The whole cannon blast is timed to the landing")
+	feedback._process(shell.duration)
+	check(feedback.spell_shells.is_empty(), "Landed shells are released")
 	check(feedback._spell_players.any(func(voice): return voice.stream == feedback.SPELL_CANNON), "Cannon impact uses the dedicated sound")
 	var voice_cursor: int = feedback._spell_voice
 	feedback._process(0.02)
@@ -238,11 +258,15 @@ func run() -> void:
 			enemy.global_position = floor_point
 		else: ground += 1
 	preload("res://assets/data/spells/volley.tres").resolve(combat,rally)
+	combat.land_spells()
 	check(air == 1 and ground == 3 and wave.living_enemies().all(func(e): return e.shield == 60), "Volley hits air and ground for 140")
 	preload("res://assets/data/spells/lightning.tres").resolve(combat,rally)
 	check(wave.living_enemies().all(func(e): return e.stun_remaining == 1), "Lightning stuns all surviving targets")
-	check(feedback.lightning_bolts.size() == 1 and feedback._bolt_triangles.size() == (feedback.BOLT_SHAPE.size()-2)*3, "Lightning has a complete solid silhouette")
+	var bolt: Dictionary = feedback.lightning_bolts.back() if feedback.lightning_bolts.size() == 1 else {}
+	check(not bolt.is_empty() and bolt.main.size() > 32 and bolt.branches.size() >= 2 and bolt.main[-1] == bolt.center, "Lightning is a jagged forked channel that reaches the target")
+	check(feedback._bolt_flash(0.07) < feedback._bolt_flash(0.12), "Lightning flickers with a return stroke")
 	check(feedback._spell_players.any(func(voice): return voice.stream == feedback.SPELL_THUNDER), "Lightning uses its dedicated sound")
+	feedback._process(2.0)
 	var before_delay: float = wave.living_enemies()[0].health
 	preload("res://assets/data/spells/delayed.tres").resolve(combat,rally)
 	check(combat.projectiles.size() > 0, "Delayed spell creates a live flight")
@@ -252,7 +276,7 @@ func run() -> void:
 	check(not wave.active and combat.barracks.units.is_empty(), "Reinforcements leave at wave end")
 	# Delayed shell impacts at 0.8 s, then its cosmetic blast lasts another 0.46 s.
 	await get_tree().create_timer(0.5).timeout
-	check(feedback.spell_arrows.is_empty() and feedback.lightning_bolts.is_empty() and feedback.cannon_blasts.is_empty(), "Short-lived spell geometry is released after casting")
+	check(feedback.spell_arrows.is_empty() and feedback.lightning_bolts.is_empty() and feedback.cannon_blasts.is_empty() and feedback.spell_shells.is_empty(), "Short-lived spell geometry is released after casting")
 	check(feedback.spell_patterns.active.is_empty() and feedback.spell_patterns.anchor.is_empty(), "Glyphs and the first-area marker are released")
 	check(feedback._spell_players.any(func(v): return v.stream == feedback.SPELL_SOUNDS[&"delayed"]), "Delayed shell plays its explosion at the real hit")
 	for i in 30: feedback.spell_patterns.add(&"bind",Vector3.ZERO,1,map,Vector3.RIGHT)
@@ -274,6 +298,7 @@ func remaining_feedback(cards: Node, combat: Node, map: GridMap, victim: Node3D,
 		cards._append_spell(spell)
 		cards.select_card(cards.cards.find_custom(func(card): return card.spell != null and card.spell.stacks_with(spell)))
 		check(cards.place_selected(outside) != null, "Cast "+id+" through the hand")
+		combat.land_spells()
 		check(victim.shield == 1000-spell.damage, id+" retains its damage rule")
 		check(feedback._spell_players.any(func(v): return v.stream == feedback.SPELL_SOUNDS[spell.kind]), id+" uses its own sound")
 		if id == "bind": check(victim._slow_multiplier == 0.7 and victim._slow_remaining == 3, "Bind keeps its 30 percent slow for three seconds")
@@ -287,8 +312,12 @@ func remaining_feedback(cards: Node, combat: Node, map: GridMap, victim: Node3D,
 	second.shield = 1000
 	cards._append_spell(preload("res://assets/data/spells/snipe.tres"))
 	cards.select_card(cards.cards.size()-1)
-	check(cards.place_selected(outside) != null and victim.shield == 600 and second.shield == 1000, "Snipe still hits only the nearest enemy")
+	check(cards.place_selected(outside) != null, "Cast snipe")
 	check(feedback.spell_arrows.back().end.is_equal_approx(victim.global_position+Vector3.UP*0.12), "Snipe arrow ends on the actual target")
+	victim.global_position += Vector3(1.5,0,0)
+	combat.land_spells()
+	check(victim.shield == 600 and second.shield == 1000, "Snipe still hits only the nearest enemy, even after it walks on")
+	victim.global_position -= Vector3(1.5,0,0)
 	var twin: CommanderSpell = preload("res://assets/data/spells/double.tres")
 	cards._append_spell(twin)
 	cards._append_spell(twin)
@@ -304,9 +333,10 @@ func remaining_feedback(cards: Node, combat: Node, map: GridMap, victim: Node3D,
 	second.global_position = map.to_global(map.map_to_local(other))
 	victim.shield = 500
 	second.shield = 500
-	var blasts_before: int = feedback.cannon_blasts.size()
+	var blasts_before: int = feedback.spell_shells.size()
 	check(cards.place_selected(other) != null and cards.selected == index and cards.cards[index].quantity == 1 and feedback.spell_patterns.anchor.is_empty(), "Completing both areas readies the next barrage")
-	check(victim.shield == 280 and second.shield == 280 and feedback.cannon_blasts.size() == blasts_before+2, "Both barrage areas receive 220 damage and their own blast")
+	combat.land_spells()
+	check(victim.shield == 280 and second.shield == 280 and feedback.spell_shells.size() == blasts_before+2, "Both barrage areas receive 220 damage and their own shell")
 	check(cards.place_selected(outside) == null and not feedback.spell_patterns.anchor.is_empty(), "Next barrage can start at the previous first area")
 	check(cards.place_selected(other) != null and cards.selected == -1 and cards.cards.size() == count-1, "Last barrage exits targeting")
 	second.global_position = second_original

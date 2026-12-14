@@ -304,6 +304,7 @@ func begin_base_upgrade() -> bool:
 	if not commander_enabled or not _shop_open or not $Shop.can_open() or not allows_action(&"upgrade"): return false
 	if pending_upgrade_tier != 0 or not milestone_counts.has(base_level): return false
 	pending_upgrade_tier = base_level
+	_show_base_level()
 	return true
 
 func accept_upgrade(id: String) -> bool:
@@ -312,12 +313,19 @@ func accept_upgrade(id: String) -> bool:
 	if not Upgrades.eligible(id, milestone_counts[pending_upgrade_tier]): return false
 	pending_upgrade_tier = 0
 	upgrades.append(id)
+	_show_base_level()
 	base_upgraded.emit(id)
 	if base_level == 4:
 		_append_spell(Upgrades.SPELLS[id])
 		_refresh_input_state()
 		cards_changed.emit()
 	return true
+
+## The castle wears the look of the current base level (from the moment the upgrade starts).
+func _show_base_level() -> void:
+	var goal := get_node_or_null("../Goal")
+	var visual := goal.get_node_or_null("Visual") if goal != null else null
+	if visual != null and visual.has_method("set_base_level"): visual.set_base_level(base_level)
 
 func add_card(card: BuildCard) -> bool:
 	if towers.card_filter.is_valid() and not String(towers.card_filter.call(card)).is_empty(): return false

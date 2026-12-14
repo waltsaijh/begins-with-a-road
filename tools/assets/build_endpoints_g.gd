@@ -59,8 +59,12 @@ func build() -> void:
 		root.add_child(model)
 		for n in model.find_children("*", "MeshInstance3D", true, false):
 			n.mesh = Baker.mesh(n.mesh)
-		for n in model.find_children("*Lamp", "Node3D", true, false):
-			n.name = String(n.name).get_slice("__", 1)
+		# Lamps, castle sides (gate / wall alternatives) and base-upgrade groups (dressing and
+		# recoloured roofs and corner towers) keep short names:
+		# endpoint_visual.gd finds them by name.
+		for pattern in ["*Lamp", "*__Side*", "*__Level*", "*__Below*", "*__Roof*", "*__Stone*", "*__Gild*"]:
+			for n in model.find_children(pattern, "Node3D", true, false):
+				n.name = String(n.name).get_slice("__", 1)
 		merge(model, model)
 		var index := 0
 		for mesh: MeshInstance3D in model.find_children("*", "MeshInstance3D", true, false):

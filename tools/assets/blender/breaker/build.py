@@ -1,5 +1,5 @@
 from pathlib import Path
-from math import sin, cos, tau
+from math import sin, cos, tau, radians
 import bpy
 import bmesh
 from mathutils import Vector as V
@@ -33,15 +33,17 @@ class Part:
         self.colors.extend([color]*(len(self.faces)-len(self.colors)))
 
     def stack(self, color, rows, n=8):
+        n = max(12, n*2)   # rounder sections, shaded smooth (see finish)
         angles = [tau*(i+.5)/n for i in range(n)]
         self.loft(color, [[(x+rx*cos(a), y+ry*sin(a), z) for a in angles]
                           for x,y,z,rx,ry in rows])
 
     def bulk(self, color, x,y,z,w,d,h, n=8):
         self.stack(color, [(x,y,z+t*h,w*r,d*r) for t,r in
-                            [(-1,.48),(-.35,1),(.38,1),(1,.53)]], n)
+                            [(-1,.42),(-.8,.78),(-.45,.97),(0,1),(.45,.97),(.8,.8),(1,.47)]], n)
 
     def rod(self, color, a,b,r, end=None, n=8):
+        n = max(10, n*2)
         axis = (V(b)-V(a)).normalized()
         u = axis.cross(V((0,1,0)) if abs(axis.y)<.9 else V((1,0,0))).normalized()
         v = axis.cross(u)
@@ -64,6 +66,9 @@ class Part:
         bmesh.ops.recalc_face_normals(bm, faces=list(bm.faces))
         bm.to_mesh(mesh)
         bm.free()
+        # Smooth like the Art G enemies; caps, blade bevels and plates keep hard edges.
+        for poly in mesh.polygons: poly.use_smooth = True
+        mesh.set_sharp_from_angle(angle=radians(46))
         obj = bpy.data.objects.new(self.name, mesh)
         scene.collection.objects.link(obj)
         obj.location = self.pivot
@@ -100,6 +105,18 @@ def body():
     p.rod(hair,(0,-.183,1.142),(0,-.253,.858),.112,.079)
     p.rod(gold,(0,-.25,.897),(0,-.261,.849),.087,.083)
     p.rod(locks,(0,-.261,.849),(0,-.263,.711),.081,.027,6)
+    # leather baldric across the chest with iron studs
+    start, end = V((-.215,.2,.83)), V((.2,.215,.47))
+    p.rod(hide,start,end,.03)
+    for t in (.18,.39,.6,.81):
+        a = start.lerp(end,t)
+        p.bulk(silver,a.x,a.y+.03,a.z,.019,.012,.019,5)
+    # studs along the belt, and a fur pelt over the free shoulder
+    for x in (-.15,-.075,.075,.15):
+        p.bulk(silver,x,.205,.463,.017,.012,.017,5)
+    p.bulk(fur,-.245,-.01,.85,.2,.21,.085,9)
+    for dx,dy in ((-.33,.1),(-.33,-.12),(-.18,.15),(-.2,-.17)):
+        p.rod(fur,(dx,dy,.86),(dx*1.08,dy*1.2,.76),.04,.012,5)
     return p
 
 
@@ -156,7 +173,8 @@ def limbs(s):
     return leg,arm
 
 
-def build():
+def build(export=True, keep=False):
+    """keep=True leaves the scene open (for a look in the viewport)."""
     window = bpy.context.window
     original = window.scene
     scene = bpy.data.scenes.new("BWAR_Breaker")
@@ -165,12 +183,14 @@ def build():
         for part in (body(), *limbs(-1), *limbs(1)):
             part.finish(scene)
         bpy.context.view_layer.update()
+        if not export: return
         bpy.data.libraries.write(str(HERE/"model.blend"),{scene},fake_user=True,compress=True)
         bpy.ops.export_scene.gltf(filepath=str(OUT),export_format='GLB',use_active_scene=True,
             export_yup=True,export_animations=False,export_vertex_color='ACTIVE',
             export_active_vertex_color_when_no_material=True)
         print(OUT, sum(len(o.data.loop_triangles) for o in scene.objects), "triangles")
     finally:
+        if keep: return
         window.scene = original
         for obj in list(scene.objects):
             mesh = obj.data

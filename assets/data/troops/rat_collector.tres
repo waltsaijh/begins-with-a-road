@@ -25,3 +25,4 @@ max_health = 600.0
 speed_multiplier = 0.7
 route_selection = 0
 model = ExtResource("model")
+detail_model_path = "res://assets/models/enemies/elite/rat_collector_detail.tscn"

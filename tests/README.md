@@ -8,6 +8,8 @@
 
 敵軍情報手動試玩：在 Godot 開啟 `tests/enemies/intelligence_playground.tscn`，按 **F6**。場景會先模擬一種新敵人，點頂部情報圖示即可查看；左側工具可指定兵種、下一種、三種同時出現、重複已知兵種及重設。點基地也能查看商店，F8 停止。使用 `.godot/test-results/enemies/intelligence-playground/progress.cfg`，不寫正式存檔；離場恢復原記憶體進度。這裡模擬通知來源，不驗戰鬥出兵，正式出兵由下列回歸驗證。可加 `--headless -- --verify` 有限驗證工具流程及原存檔雜湊不變。
 
+法術試驗場手動試玩：在 Godot 開啟 `tests/cards/spell_playground.tscn`，按 **F6**。左側選法術、左鍵點地圖施放（拖曳仍轉鏡頭），空白鍵在同一格再放一次；可放出慢速敵人當靶子、預設關掉背景音樂以便聽法術音效，F8 停止。卡牌不消耗，進度寫入測試檔。加 `-- --verify` 會逐一施放每種法術並檢查。
+
 敵軍情報：`godot --headless --path . --max-fps 60 res://tests/ui_slice_a/hud.tscn`。驗證未知敵人實際出生才出現按鈕、點擊消除通知、獨立視窗不開進度頁、多種切換、暫停期間模型旋轉、Tab／Esc、關閉釋放預覽、下一種再通知及跨局已知種類不重複。真實畫面需另外使用 renderer 驗收。
 
 單位檢視：`godot --path . --script res://tests/levels/unit_inspection.gd`（可加 `--headless`）。驗證真實滑鼠／鏡頭 click 仲裁、六塔與方向／多格原點、升級／加成即時數值、選取不暫停、敵人血量／護盾／主堡傷害、正常移動、UI 不穿透、持牌優先、Esc 與暫停、空白／離場清除及死亡敵人的無 Node 快照、重疊的深度優先、固定資料不重建、準備期避讓手牌及 800×600 英文。截圖 `.godot/test-results/levels/inspection_*.png`。

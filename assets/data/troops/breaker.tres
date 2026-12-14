@@ -26,3 +26,4 @@ score_threshold = 20.0
 path_base_cost = -0.25
 threat_weight = -1.0
 model = ExtResource("3")
+detail_model_path = "res://assets/models/enemies/elite/breaker_detail.tscn"

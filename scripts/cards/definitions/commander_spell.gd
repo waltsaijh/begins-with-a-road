@@ -9,6 +9,11 @@ extends Resource
 @export_range(0, 1000, 1, "or_greater") var damage := 70
 @export_range(0.25, 5.0, 0.25) var radius := 1.0
 
+## Attack spells fly out of the castle and deal their damage when they land.
+const LAUNCHED: Array[StringName] = [&"shot", &"support", &"volley", &"snipe", &"cannon", &"double"]
+## Height of the castle keep above the goal cell, in tiles.
+const LAUNCH_HEIGHT := 1.15
+
 func localized_name() -> String:
 	return tr(name_key)
 
@@ -38,11 +43,19 @@ func resolve(combat: Node, cell: Vector3i) -> void:
 	var visuals: Node3D = combat.visuals
 	var center := map.map_to_local(cell)
 	var impact := map.to_global(center + Vector3.UP * 0.12)
+	var feedback_impact := impact
+	var locked: Node3D
+	if kind == &"snipe":
+		var targets := targets_in(combat,cell)
+		if not targets.is_empty():
+			locked = targets[0]
+			feedback_impact = aim_position(combat,locked) + Vector3.UP*0.12
+	var origin: Variant = launch_origin(combat)
+	if kind in LAUNCHED and origin != null:
+		var flight: float = visuals.spell_launch(origin, feedback_impact, radius, kind, accent_color, map, locked)
+		combat.projectiles.append({"spell":self,"cell":cell,"aim_direction":_aim_direction(map),"start":origin,"end":feedback_impact,"age":0.0,"duration":flight,"hidden":true,"radius":radius,"color":accent_color,"target":locked})
+		return
 	if kind != &"delayed":
-		var feedback_impact := impact
-		if kind == &"snipe":
-			var targets := targets_in(combat,cell)
-			if not targets.is_empty(): feedback_impact = aim_position(combat,targets[0]) + Vector3.UP*0.12
 		visuals.spell_feedback(feedback_impact, radius, kind, accent_color, map)
 	match kind:
 		&"reinforce":
@@ -67,6 +80,31 @@ func resolve(combat: Node, cell: Vector3i) -> void:
 			combat.projectiles.append({"spell":self,"cell":cell,"aim_direction":_aim_direction(map),"start":impact+Vector3.UP*3,"end":impact,"age":0.0,"duration":0.8,"arc":0.4,"visual_size":0.14,"color":accent_color,"radius":radius})
 			return
 	hit_enemies(combat, cell)
+
+## Top of the castle keep, or null when the level has no castle (spells then fall from the sky).
+func launch_origin(combat: Node) -> Variant:
+	if kind not in LAUNCHED or combat.tower_map == null: return null
+	var goal := combat.tower_map.get_node_or_null("../Goal") as Node3D
+	if goal == null or not goal.is_inside_tree(): return null
+	var map: GridMap = combat.map
+	return goal.global_position + map.global_basis.y * map.cell_size.y * LAUNCH_HEIGHT
+
+## A launched spell reaches its target: show the landing and resolve the damage now.
+func land(combat: Node, shot: Dictionary) -> void:
+	if not shot.has("hidden"):
+		hit_enemies(combat, shot.cell, shot.aim_direction)
+		return
+	var end: Vector3 = shot.end
+	var target: Variant = shot.get("target")
+	if target != null and not is_instance_valid(target): target = null
+	if kind == &"snipe" and target != null:
+		end = aim_position(combat,target) + Vector3.UP*0.12
+	combat.visuals.spell_landed(end, radius, kind, accent_color, combat.map)
+	if kind == &"snipe":
+		if target != null and target.can_be_targeted():
+			target.take_damage(damage, "commander_snipe")
+			return
+	hit_enemies(combat, shot.cell, shot.aim_direction)
 
 func aim_position(combat: Node, enemy: Node3D) -> Vector3:
 	if enemy.troop != null and enemy.troop.flight_height > 0:
