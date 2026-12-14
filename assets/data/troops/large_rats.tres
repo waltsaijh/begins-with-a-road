@@ -30,4 +30,5 @@ max_health = 200.0
 speed_multiplier = 1.13
 route_selection = 0
 model = ExtResource("model")
+detail_model_path = "res://assets/models/enemies/art_g/large_rats_detail.tscn"
 model_scale = Vector3(1.05, 1.05, 1.05)

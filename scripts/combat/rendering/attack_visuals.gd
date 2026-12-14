@@ -13,10 +13,9 @@ var _rng := RandomNumberGenerator.new()
 ## The arrow sounds swell for ~0.2 s before their loud release; start at the release
 ## so it is heard the moment the arrows leave the castle.
 const ARROW_SOUND_LEAD := {&"shot":0.18, &"support":0.13, &"volley":0.2, &"snipe":0.11}
-## The cannon spell sounds are a firing crack followed by the blast: the crack plays as the
-## shell leaves the castle and the blast (from this offset on) when it lands.
-const CANNON_SPLIT := 0.125
-var _voice_stop_at := {}
+## Cannon spells are silent at launch and play their whole blast when the shell lands.
+## The blast recordings open with ~10 ms of silence; skip it so the bang hits with the shell.
+const BLAST_SKIP := 0.01
 ## Audio output lags the picture by a few frames; blasts start this much early so they land together.
 const AUDIO_LEAD := 0.05
 var _pending_sounds: Array[Dictionary] = []
@@ -130,8 +129,7 @@ func spell_launch(origin: Vector3, center: Vector3, radius: float, kind: StringN
 		var flight := clampf(0.45 + distance * 0.035, 0.5, 1.1)
 		if spell_shells.size() >= 8: spell_shells.pop_front()
 		var boom: AudioStream = SPELL_CANNON if kind == &"cannon" else SPELL_SOUNDS[kind]
-		_play_spell(boom, 0.0, CANNON_SPLIT)
-		_pending_sounds.append({"stream":boom, "from":CANNON_SPLIT, "delay":maxf(0.0, flight - AUDIO_LEAD)})
+		_pending_sounds.append({"stream":boom, "from":BLAST_SKIP, "delay":maxf(0.0, flight - AUDIO_LEAD)})
 		spell_shells.append({"start":origin,"end":center,"arc":clampf(distance * 0.3, 1.2, 5.0) * tile,"age":0.0,"duration":flight,"visual_size":0.17 * tile,"ground_radius":radius * tile,"special":false})
 		return flight
 	var flight := clampf(0.3 + distance * 0.028, 0.35, 0.95)
@@ -173,14 +171,12 @@ func spell_charge(center: Vector3, radius: float, map: GridMap) -> void:
 	spell_patterns.add(&"charge",center,radius,map,_screen_right())
 	_play_spell(SPELL_SOUNDS[&"charge"])
 
-func _play_spell(stream: AudioStream, from := 0.0, length := 0.0) -> void:
+func _play_spell(stream: AudioStream, from := 0.0) -> void:
 	var voice := _spell_players[_spell_voice]
 	_spell_voice = (_spell_voice + 1) % _spell_players.size()
 	voice.stop()
 	voice.stream = stream
 	voice.play(from)
-	if length > 0.0: _voice_stop_at[voice] = Time.get_ticks_msec() + int(length * 1000.0)
-	else: _voice_stop_at.erase(voice)
 
 func _screen_right() -> Vector3:
 	var camera := get_viewport().get_camera_3d()
@@ -280,12 +276,6 @@ func _process(delta: float) -> void:
 	delta *= CombatClock.speed(self)
 	$ImpactEffects.advance(delta)
 	spell_patterns.advance(delta)
-	if not _voice_stop_at.is_empty():
-		var now := Time.get_ticks_msec()
-		for voice: AudioStreamPlayer in _voice_stop_at.keys():
-			if now >= int(_voice_stop_at[voice]):
-				voice.stop()
-				_voice_stop_at.erase(voice)
 	for i in range(_pending_sounds.size()-1, -1, -1):
 		_pending_sounds[i].delay -= maxf(0.0, delta)
 		if _pending_sounds[i].delay <= 0.0:

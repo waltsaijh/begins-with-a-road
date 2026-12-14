@@ -1013,7 +1013,7 @@ Guard respawn　{respawn} s","造價　{price} 金幣
 "campaign.upgrade_choose.body","Choose one new command ability. Your choice shapes which spells arrive in future waves.","每次升級都能選一項新能力。看看各項能力會提供哪些法術牌，再決定您想怎麼支援防線。"
 troop.breaker.name,Linebreaker,破陣兵
 troop.large_rats.name,Armored Rat Pack,大老鼠群
-enemy.story.large_rats,Three broad backs clad in steel lead a trail of tiny paws.,三副鋼甲沿路起伏，甲片下藏著更多細碎的腳步聲。
+enemy.story.large_rats,Three broad backs in rusted iron plates lead a trail of tiny paws.,三副生鏽鐵甲沿路起伏，甲片下藏著更多細碎的腳步聲。
 enemy.intelligence.large_rats,Three armored rats share a route. Each has 200 HP and releases three ordinary rats on death.,每群 3 隻共用路線，每隻有 200 點生命，死亡時各召喚 3 隻普通老鼠。
 enemy.ability.ravager_call,"Every {interval}s, stops and roars, flinging 4 Elite Soldiers onto the road within {radius} tiles. Summoned soldiers grant no kill gold.",每 {interval} 秒停下大吼，將 4 名精銳士兵拋到周圍 {radius} 格內的道路上。擊殺召喚士兵不提供金幣。
 enemy.ability.rats_on_death,On death releases {count} rats that follow the remaining road and grant no kill gold.,死亡時召喚 {count} 隻老鼠，沿剩餘道路前進，擊殺召喚鼠不提供金幣。
