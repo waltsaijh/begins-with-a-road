@@ -5,10 +5,17 @@ extends Node3D
 ## GridMap (map previews) and on a LevelSession (marker beside "TileMap").
 const LAMP_COLOR := Color(1.0, 0.62, 0.3)
 const STEPS := [Vector3i(0, 0, -1), Vector3i(1, 0, 0), Vector3i(0, 0, 1), Vector3i(-1, 0, 0)]
+const BodyVisual = preload("res://scripts/towers/body_visual.gd")
+## Castle sides that can open a second gate, by their model-local outward direction
+## (Blender +X / -X / -Y = Godot +X / -X / +Z). The front (-Z) always has the gate.
+const SIDES := {"R": Vector3.RIGHT, "L": Vector3.LEFT, "B": Vector3.BACK}
 static var _flame: SphereMesh
 static var _halo: SphereMesh
+var base_level := 1
 
 func _ready() -> void:
+	set_base_level(base_level)
+	_open_gates([])
 	face_road.call_deferred()
 	if TimeOfDayPreset.lights_on and not Engine.is_editor_hint(): _light.call_deferred()
 
@@ -28,6 +35,74 @@ func face_road() -> void:
 	if d == Vector3i.ZERO: return
 	var world := (map.global_transform.basis*Vector3(d)).normalized()
 	global_rotation.y = atan2(-world.x, -world.z)
+	# Every other road into the castle gets its own gate (the Bridge base has two).
+	var extra: Array[Vector3] = []
+	for step: Vector3i in STEPS:
+		if step == d or map.get_cell_item(cell+step) <= 0: continue
+		extra.append(global_basis.inverse()*(map.global_transform.basis*Vector3(step)).normalized())
+	_open_gates(extra)
+
+## Shows a gate on each castle side facing one of `directions` (model-local), walls elsewhere.
+func _open_gates(directions: Array[Vector3]) -> void:
+	for key: String in SIDES:
+		var wall := find_child("Side%sWall" % key, true, false) as Node3D
+		var gate := find_child("Side%sGate" % key, true, false) as Node3D
+		if wall == null or gate == null: continue
+		var open := directions.any(func(v: Vector3): return v.dot(SIDES[key]) > 0.7)
+		gate.visible = open
+		wall.visible = not open
+
+## Castle upgrade look: Level<N> / Below<N> dressing (the same rule as the towers), and
+## groups recoloured in place (tools/assets/blender/art_slice_g/endpoints.py keeps one
+## copy of those parts instead of one per level): the corner towers turn dark grey at
+## level 2 and near-black with a gold cornice at level 3, like an upgraded tower, and the
+## roofs turn crimson at level 4. Walls and keep stay light, like the early towers.
+const SOURCE_COLORS := {"stone_light": Color("CBCAC2"), "stone_mid": Color("B3B2AA"), "stone_dark": Color("878883"), "grout": Color("8E8E87"),
+	"roof": Color("A4573C"), "roof_dark": Color("7A3F2C")}
+const FORT := {"stone_light": Color("6E727A"), "stone_mid": Color("5D6169"), "stone_dark": Color("3F4247"), "grout": Color("474A50")}
+const ROYAL := {"stone_light": Color("3E4046"), "stone_mid": Color("34363B"), "stone_dark": Color("28292D"), "grout": Color("2E3034")}
+const GOLD := {"stone_light": Color("D1A53C"), "stone_mid": Color("D1A53C"), "stone_dark": Color("D1A53C"), "grout": Color("D1A53C")}
+## Colour swaps per group kind, for base levels 1..4.
+const RECOLOR := {
+	"Stone": [{}, FORT, ROYAL, ROYAL],
+	"Gild": [{}, {}, GOLD, GOLD],
+	"Roof": [{}, {}, {}, {"roof": Color("8A2430"), "roof_dark": Color("5E1820")}],
+}
+static var _recolored := {}
+var _original_meshes := {}
+
+func set_base_level(level: int) -> void:
+	base_level = level
+	BodyVisual.set_level(self, level)
+	var look := clampi(level, 1, 4) - 1
+	for kind: String in RECOLOR:
+		for group: Node in find_children(kind + "*", "Node3D", true, false):
+			for piece: MeshInstance3D in group.find_children("*", "MeshInstance3D", true, false):
+				if not _original_meshes.has(piece): _original_meshes[piece] = piece.mesh
+				piece.mesh = _recolor(_original_meshes[piece], RECOLOR[kind][look])
+
+static func _recolor(source: Mesh, swap: Dictionary) -> Mesh:
+	if swap.is_empty() or source == null: return source
+	var key := [source.get_rid().get_id(), swap.hash()]
+	if _recolored.has(key): return _recolored[key]
+	var result := ArrayMesh.new()
+	for surface in source.get_surface_count():
+		var arrays := source.surface_get_arrays(surface)
+		var colors: PackedColorArray = arrays[Mesh.ARRAY_COLOR]
+		if colors != null:
+			for i in colors.size():
+				var c := colors[i]
+				for name: String in swap:
+					var from: Color = SOURCE_COLORS[name]
+					if absf(c.r-from.r) + absf(c.g-from.g) + absf(c.b-from.b) < 0.03:
+						colors[i] = Color(swap[name], c.a)
+						break
+			arrays[Mesh.ARRAY_COLOR] = colors
+		var custom: int = source.surface_get_format(surface) & ((Mesh.ARRAY_FORMAT_CUSTOM_MASK << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT) | (Mesh.ARRAY_FORMAT_CUSTOM_MASK << Mesh.ARRAY_FORMAT_CUSTOM1_SHIFT))
+		result.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays, [], {}, custom)
+		result.surface_set_material(surface, source.surface_get_material(surface))
+	_recolored[key] = result
+	return result
 
 const HitSparks = preload("res://scripts/combat/rendering/hit_sparks.gd")
 const PITCH_SECONDS := 0.95
